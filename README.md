@@ -27,6 +27,10 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 ![The side bar, the Insert panel and the symbols in English, German and Simplified Chinese, side by side.](docs/images/languages.png)
 
+## Upcoming features
+
+- NiimBlue connection and integration
+
 ## Supported printers
 
 The app works with 69 NIIMBOT (Nimmbot) models, including the D11, D110, D101, H1S, B18, B21, B1, B3S, B31, B32, K3, M2 and M3 series. [docs/supported-printers.md](docs/supported-printers.md) lists each model with its resolution, print width and label types.
