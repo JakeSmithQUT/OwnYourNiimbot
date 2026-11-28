@@ -18,7 +18,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 - **Photos and logos**: conversion to black and white with dithering, threshold, brightness and contrast.
 - **Printer status and settings**: battery, roll, labels left on genuine rolls, power-off time, sounds and calibration.
 - **22 languages**: the app starts in the language of your system, and the globe button at the bottom of the side bar changes it.
-- **AI assistants**: an optional local MCP server lets an assistant such as Claude make, preview and print labels.
+- **AI assistants**: an optional local MCP server lets AI assistants such as Claude, Mistral Vibe, GLM, Gemini and Codex make, preview and print labels.
 - **Automatic updates** with a progress window, on Windows and Linux.
 
 | Template library | Batch printing from a spreadsheet |
@@ -115,9 +115,9 @@ An AI assistant on the same computer can make labels, look at a preview and prin
 2. Copy the setup for your assistant from the same section:
    - **Claude Code**: run the **Claude Code command** in a terminal.
    - **Claude Desktop**: add the JSON to `claude_desktop_config.json`, then restart Claude Desktop.
-   - **Other MCP clients**: use `http://127.0.0.1:47821/mcp` with the header `Authorization: Bearer <token>`.
+   - **Other MCP clients**, for example Mistral Vibe, Gemini CLI, Codex, Cursor or a client that runs GLM: use `http://127.0.0.1:47821/mcp` with the header `Authorization: Bearer <token>`.
 
-The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. It gets the print area of each label. The server accepts connections from this computer only and needs the token, and by default the app asks you before an assistant prints. After an app update, reconnect the assistant (in Claude Code, run `/mcp`).
+The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. It gets the print area of each label. The server accepts connections from this computer only and needs the token, and by default the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
 
 ## Updates
 
