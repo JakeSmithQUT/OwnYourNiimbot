@@ -29,6 +29,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 ## Upcoming features
 
+- Multi-tab editing to work on and print multiple labels at once (kinda like Photoshop)
 - [NiimBlue-Node](https://github.com/MultiMote/niimblue-node) connection and integration
 
 ## Supported printers
