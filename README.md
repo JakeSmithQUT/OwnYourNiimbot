@@ -29,7 +29,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 ## Upcoming features
 
-- NiimBlue connection and integration
+- [NiimBlue-Node](https://github.com/MultiMote/niimblue-node) connection and integration
 
 ## Supported printers
 
