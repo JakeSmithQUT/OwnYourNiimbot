@@ -9,7 +9,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 ## Features
 
 - **Label editor**: text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place.
-- **Template library**: 532 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use.
+- **Template library**: 535 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use.
 - **Batch printing**: one label for each row of an Excel, CSV or TSV file, or of a table that you paste.
 - **Serial numbers and dates**: count up on each label, and calculate best-before or expiry dates.
 - **Automatic label size**: the app reads the roll in the printer and sizes a new label to match.

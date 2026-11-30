@@ -141,6 +141,12 @@ const HOME: TemplateDesign[] = [
   d('gas-shutoff', 'Gas shut-off valve', 'Home and kitchen', 'Marks the gas valve and gives the direction to close it.', SIGN, sign('flammable', 'GAS SHUT-OFF', 'Quarter turn to close', 'info')),
   d('smoke-alarm', 'Smoke alarm record', 'Home and kitchen', 'Date that the smoke alarm was fitted, the date to replace it (ten years later) and the date of the last test.', CARD,
     card('SMOKE ALARM', [['Fitted', today], ['Replace by', inDays(3652)], ['Last tested', '']])),
+  d('termite-inspection', 'Termite inspection', 'Home and kitchen', 'Date of the last termite inspection, the next date (one year later) and the inspector.', CARD,
+    card('TERMITE CHECK', [['Inspected', today], ['Next due', inDays(365)], ['Inspector', '']])),
+  d('gutter-clean', 'Gutter clean', 'Home and kitchen', 'Date that the gutters were cleaned and the next date, six months later.', CARD,
+    card('GUTTERS', [['Cleaned', today], ['Next clean', inDays(182)]])),
+  d('septic-pump-out', 'Septic tank pump-out', 'Home and kitchen', 'Date of the last pump-out, the next date (three years later) and the tank size.', CARD,
+    card('SEPTIC TANK', [['Pumped out', today], ['Next due', inDays(1095)], ['Tank size', '3000 L']])),
   d('opened-on', 'Opened on', 'Home and kitchen', 'Date that a jar or packet was opened and how long it keeps.', [...SMALL, ...NARROW_SHORT, [40, 30]], {
     base: { align: 'left', rows: [{ kv: ['Opened', today] }, { kv: ['Use within', '3 days'] }] },
     narrow: { rows: [{ cols: [{ t: 'Opened', bold: true }, { date: 'DD/MM/YY' }] }] },
