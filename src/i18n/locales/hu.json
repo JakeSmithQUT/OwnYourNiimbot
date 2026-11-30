@@ -627,6 +627,7 @@
   "state.dataName": "Adatok",
   "state.roll.unknownSize": "Ismeretlen méret",
   "state.roll.sizeSet": "Címkeméret beállítva a behelyezett tekercs alapján: {width} × {height} mm",
+  "changelog.1.11.1.templates": "Három új sablon: termeszellenőrzési nyilvántartás, ereszcsatorna-tisztítási nyilvántartás és szikkasztóakna-ürítési nyilvántartás.",
   "changelog.1.11.0.replaceImage": "Kattintson duplán egy képre, vagy kattintson rá a jobb gombbal, és válassza a Kép cseréje parancsot, ha új képet szeretne ugyanarra a helyre, ugyanabban a méretben.",
   "changelog.1.11.0.newLabel": "Új címkét a Tervezés nézetben az Új címke gombbal vagy a Ctrl+N billentyűkombinációval hozhat létre, az utolsó címke méretével és típusával.",
   "changelog.1.11.0.sideBar": "A Címkék most a Sablonok fölött van az oldalsávon.",

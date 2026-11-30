@@ -640,6 +640,7 @@
   "state.dataName": "Dados",
   "state.roll.unknownSize": "Tamanho desconhecido",
   "state.roll.sizeSet": "Tamanho da etiqueta definido como {width} × {height} mm com base no rolo carregado",
+  "changelog.1.11.1.templates": "Três novos modelos: um registro de inspeção de cupins, um registro de limpeza de calhas e um registro de esgotamento da fossa séptica.",
   "changelog.1.11.0.replaceImage": "Clique duas vezes em uma imagem, ou clique nela com o botão direito e escolha Substituir imagem, para colocar uma nova imagem na mesma posição e no mesmo tamanho.",
   "changelog.1.11.0.newLabel": "Crie uma nova etiqueta na página Design com Nova etiqueta ou Ctrl+N, com o tamanho e o tipo da sua última etiqueta.",
   "changelog.1.11.0.sideBar": "Etiquetas agora ficam acima de Modelos na barra lateral.",

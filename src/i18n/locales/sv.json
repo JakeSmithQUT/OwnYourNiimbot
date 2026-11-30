@@ -627,6 +627,7 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Okänd storlek",
   "state.roll.sizeSet": "Etikettstorleken har ställts in på {width} × {height} mm från den isatta rullen",
+  "changelog.1.11.1.templates": "Tre nya mallar: en journal för termitkontroll, en för rengöring av hängrännor och en för tömning av slambrunn.",
   "changelog.1.11.0.replaceImage": "Dubbelklicka på en bild, eller högerklicka på den och välj Ersätt bild, för att lägga in en ny bild på samma plats och i samma storlek.",
   "changelog.1.11.0.newLabel": "Skapa en ny etikett från Design med Ny etikett eller Ctrl+N, med samma storlek och typ som din senaste etikett.",
   "changelog.1.11.0.sideBar": "Etiketter ligger nu ovanför Mallar i sidofältet.",

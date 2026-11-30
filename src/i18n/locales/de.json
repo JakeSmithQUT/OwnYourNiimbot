@@ -627,6 +627,7 @@
   "state.dataName": "Daten",
   "state.roll.unknownSize": "Unbekannte Größe",
   "state.roll.sizeSet": "Etikettengröße anhand der eingelegten Rolle auf {width} × {height} mm festgelegt",
+  "changelog.1.11.1.templates": "Drei neue Vorlagen: ein Protokoll für die Termitenprüfung, ein Protokoll für die Dachrinnenreinigung und ein Protokoll für das Abpumpen der Klärgrube.",
   "changelog.1.11.0.replaceImage": "Doppelklicken Sie auf ein Bild oder klicken Sie mit der rechten Maustaste darauf und wählen Sie „Bild ersetzen“, um ein neues Bild an derselben Stelle und in derselben Größe einzufügen.",
   "changelog.1.11.0.newLabel": "Erstellen Sie in der Ansicht „Entwurf“ mit „Neues Etikett“ oder Strg+N ein neues Etikett mit der Größe und dem Typ Ihres letzten Etiketts.",
   "changelog.1.11.0.sideBar": "„Etiketten“ steht in der Seitenleiste jetzt über „Vorlagen“.",

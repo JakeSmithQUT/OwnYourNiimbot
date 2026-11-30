@@ -640,6 +640,7 @@
   "state.dataName": "Datos",
   "state.roll.unknownSize": "Tamaño desconocido",
   "state.roll.sizeSet": "Tamaño de etiqueta establecido en {width} × {height} mm según el rollo cargado",
+  "changelog.1.11.1.templates": "Tres plantillas nuevas: un registro de inspección de termitas, uno de limpieza de canalones y uno de vaciado de la fosa séptica.",
   "changelog.1.11.0.replaceImage": "Haz doble clic en una imagen, o haz clic con el botón derecho en ella y elige Reemplazar imagen, para poner una imagen nueva en el mismo lugar y con el mismo tamaño.",
   "changelog.1.11.0.newLabel": "Crea una etiqueta nueva desde Diseño con Nueva etiqueta o Ctrl+N, con el tamaño y el tipo de tu última etiqueta.",
   "changelog.1.11.0.sideBar": "Etiquetas ahora está encima de Plantillas en la barra lateral.",

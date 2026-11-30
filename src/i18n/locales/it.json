@@ -640,6 +640,7 @@
   "state.dataName": "Dati",
   "state.roll.unknownSize": "Dimensioni sconosciute",
   "state.roll.sizeSet": "Dimensioni dell'etichetta impostate su {width} × {height} mm in base al rotolo caricato",
+  "changelog.1.11.1.templates": "Tre nuovi modelli: una scheda di ispezione per le termiti, una scheda di pulizia delle grondaie e una scheda di svuotamento della fossa settica.",
   "changelog.1.11.0.replaceImage": "Fai doppio clic su un'immagine, oppure fai clic con il pulsante destro e scegli Sostituisci immagine, per mettere una nuova immagine nella stessa posizione e con le stesse dimensioni.",
   "changelog.1.11.0.newLabel": "Crea una nuova etichetta dalla vista Design con Nuova etichetta o Ctrl+N, con le dimensioni e il tipo dell'ultima etichetta.",
   "changelog.1.11.0.sideBar": "La voce Etichette ora si trova sopra Modelli nella barra laterale.",

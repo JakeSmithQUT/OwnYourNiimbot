@@ -653,6 +653,7 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Neznámá velikost",
   "state.roll.sizeSet": "Velikost štítku byla podle vložené role nastavena na {width} × {height} mm",
+  "changelog.1.11.1.templates": "Tři nové šablony: záznam o kontrole na termity, záznam o čištění okapů a záznam o vyvážení septiku.",
   "changelog.1.11.0.replaceImage": "Poklikáním na obrázek nebo příkazem Nahradit obrázek v nabídce pravého tlačítka vložíte nový obrázek na stejné místo a ve stejné velikosti.",
   "changelog.1.11.0.newLabel": "Nový štítek vytvoříte v zobrazení Návrh tlačítkem Nový štítek nebo klávesami Ctrl+N, s velikostí a typem posledního štítku.",
   "changelog.1.11.0.sideBar": "Štítky jsou nyní v postranním panelu nad Šablonami.",

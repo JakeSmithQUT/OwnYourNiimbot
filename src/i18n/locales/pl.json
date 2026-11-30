@@ -653,6 +653,7 @@
   "state.dataName": "Dane",
   "state.roll.unknownSize": "Nieznany rozmiar",
   "state.roll.sizeSet": "Ustawiono rozmiar etykiety {width} × {height} mm na podstawie włożonej rolki",
+  "changelog.1.11.1.templates": "Trzy nowe szablony: karta przeglądu pod kątem termitów, karta czyszczenia rynien i karta opróżniania szamba.",
   "changelog.1.11.0.replaceImage": "Kliknij dwukrotnie obraz lub kliknij go prawym przyciskiem i wybierz Zamień obraz, aby wstawić nowy obraz w tym samym miejscu i rozmiarze.",
   "changelog.1.11.0.newLabel": "Utwórz nową etykietę w widoku Edytor przyciskiem Nowa etykieta lub skrótem Ctrl+N, z rozmiarem i typem ostatniej etykiety.",
   "changelog.1.11.0.sideBar": "Etykiety są teraz nad Szablonami na pasku bocznym.",

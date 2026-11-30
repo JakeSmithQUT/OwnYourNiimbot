@@ -640,6 +640,7 @@
   "state.dataName": "Podaci",
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
+  "changelog.1.11.1.templates": "Tri nova predloška: zapis o pregledu na termite, zapis o čišćenju oluka i zapis o pražnjenju septičke jame.",
   "changelog.1.11.0.replaceImage": "Dvaput kliknite sliku ili je kliknite desnom tipkom miša i odaberite Zamijeni sliku da biste stavili novu sliku na isto mjesto i u istoj veličini.",
   "changelog.1.11.0.newLabel": "Novu naljepnicu izradite u prikazu Dizajn gumbom Nova naljepnica ili tipkama Ctrl+N, s veličinom i vrstom posljednje naljepnice.",
   "changelog.1.11.0.sideBar": "Naljepnice su sada iznad Predložaka na bočnoj traci.",
