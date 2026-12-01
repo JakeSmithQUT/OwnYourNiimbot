@@ -7,7 +7,7 @@ import { api } from '../api';
 import { editor } from '../editor/EditorController';
 import { validateTemplate, validDataset } from '../editor/validate';
 import { appStore, currentTabs, restoreTabs } from './app';
-import { readSession, SESSION_INDEX_ID, sessionIndex, sessionTab, sessionTabId, MAX_TABS, type LabelTab, type SessionTab } from './tabs';
+import { readSession, SESSION_INDEX_ID, sessionFromList, sessionIndex, sessionTab, sessionTabId, type LabelTab, type SessionTab } from './tabs';
 
 const COLLECTION = 'session';
 /** Writes wait until nothing changed for this time. */
@@ -22,16 +22,23 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let writing: Promise<void> = Promise.resolve();
 let started = false;
 
-/** Reads the tabs of the last session. Call before the first render. */
+/** The keys of the tab items that the start found, so that the items of tabs that are no longer open can be removed. */
+let foundKeys: string[] = [];
+
+/**
+ * Reads the tabs of the last session. Call before the first render. The
+ * whole folder is read with the store list, which has a size limit for each
+ * file and for all files together. A tab whose file is over the limits does
+ * not come back.
+ */
 export async function restoreSession(): Promise<void> {
   try {
-    const index = await api.store.get<{ order?: unknown }>(COLLECTION, SESSION_INDEX_ID);
-    if (!index || !Array.isArray(index.order)) return;
-    const items = new Map<string, unknown>();
-    for (const key of index.order.slice(0, MAX_TABS)) {
-      if (typeof key !== 'string' || !KEY_PATTERN.test(key)) continue;
-      items.set(key, await api.store.get(COLLECTION, sessionTabId(key)).catch(() => null));
-    }
+    const values = await api.store.list<unknown>(COLLECTION);
+    const { index, items } = sessionFromList(values);
+    foundKeys = [...items.keys()];
+    // The writer knows these items from the start, so that it removes the item of a tab that closes
+    // before its first write. An empty text is never the JSON of an item, so each one is written again.
+    for (const key of foundKeys) if (KEY_PATTERN.test(key)) written.set(sessionTabId(key), '');
     const { tabs, active } = readSession(index, (key) => items.get(key), validateTemplate, validDataset);
     restoreTabs(tabs, active);
   } catch (err) {
@@ -43,7 +50,15 @@ export async function restoreSession(): Promise<void> {
 export function startSessionSaving(): void {
   if (started) return;
   started = true;
-  appStore.subscribe(schedule);
+  let openKeys = appStore.get().tabs.map((tab) => tab.key);
+  appStore.subscribe(() => {
+    const keys = appStore.get().tabs.map((tab) => tab.key);
+    const closed = openKeys.some((key) => !keys.includes(key));
+    openKeys = keys;
+    // The file of a closed tab goes at once, so that changes that the user did not save do not stay on the disk.
+    if (closed) void flushSession();
+    else schedule();
+  });
   editor.subscribe(schedule);
   api.app.onFlush(flushSession);
   void removeOldItems();
@@ -77,6 +92,13 @@ async function put(id: string, value: unknown, json: string): Promise<void> {
 async function write(): Promise<void> {
   const { activeTab } = appStore.get();
   const tabs = currentTabs(true);
+  // First remove the items of closed tabs, then write the open tabs.
+  const open = new Set(tabs.map((tab) => sessionTabId(tab.key)));
+  for (const id of [...written.keys()]) {
+    if (id === SESSION_INDEX_ID || open.has(id)) continue;
+    await api.store.delete(COLLECTION, id).catch(() => undefined);
+    written.delete(id);
+  }
   for (const tab of tabs) {
     const value: SessionTab = sessionTab(tab);
     // An inactive tab is the same object until it changes, so its JSON is made once.
@@ -87,20 +109,14 @@ async function write(): Promise<void> {
   }
   const index = sessionIndex(tabs, activeTab);
   await put(SESSION_INDEX_ID, index, JSON.stringify(index));
-  const open = new Set(tabs.map((tab) => sessionTabId(tab.key)));
-  for (const id of [...written.keys()]) {
-    if (id === SESSION_INDEX_ID || open.has(id)) continue;
-    await api.store.delete(COLLECTION, id).catch(() => undefined);
-    written.delete(id);
-  }
 }
 
-/** Removes items of tabs from earlier sessions that are not open now. */
+/** Removes the items of tabs from earlier sessions that are not open now. */
 async function removeOldItems(): Promise<void> {
-  const items = await api.store.list<Partial<SessionTab>>(COLLECTION).catch(() => [] as Partial<SessionTab>[]);
   const open = new Set(appStore.get().tabs.map((tab) => tab.key));
-  for (const item of items) {
-    if (!item || typeof item.key !== 'string' || !KEY_PATTERN.test(item.key) || open.has(item.key)) continue;
-    await api.store.delete(COLLECTION, sessionTabId(item.key)).catch(() => undefined);
+  for (const key of foundKeys) {
+    if (!KEY_PATTERN.test(key) || open.has(key)) continue;
+    await api.store.delete(COLLECTION, sessionTabId(key)).catch(() => undefined);
   }
+  foundKeys = [];
 }

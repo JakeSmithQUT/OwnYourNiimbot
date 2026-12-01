@@ -373,14 +373,18 @@ function registerIpc(): void {
   });
 
   handle('store:put', async (_event, collection: unknown, id: unknown, value: unknown) => {
-    const dir = libraryDir(checkCollection(collection));
+    const name = checkCollection(collection);
+    const dir = libraryDir(name);
     await mkdir(dir, { recursive: true });
     const file = join(dir, `${checkId(id)}.json`);
     const json = JSON.stringify(value);
     if (json === undefined || json.length > MAX_STORE_BYTES) throw new Error(tm('main.file.dataTooLarge'));
     const tmp = `${file}.tmp`;
-    await writeFile(tmp, json, 'utf8');
+    // The open tabs can hold changes that the user did not save, so only the user can read their files.
+    const privateFile = name === 'session';
+    await writeFile(tmp, json, privateFile ? { encoding: 'utf8', mode: 0o600 } : 'utf8');
     await rename(tmp, file);
+    if (privateFile && process.platform !== 'win32') await chmod(file, 0o600).catch(() => undefined);
     return true;
   });
 

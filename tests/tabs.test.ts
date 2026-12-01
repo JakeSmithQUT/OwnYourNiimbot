@@ -6,6 +6,7 @@ import {
   moveItem,
   nextActiveAfterClose,
   readSession,
+  sessionFromList,
   sessionIndex,
   sessionTab,
   tabForLabelId,
@@ -152,6 +153,18 @@ describe('tabs of the last session', () => {
     const odd = new Map<string, unknown>([['t1', { key: 't1', template: label(), dirty: false, dataset: { columns: 'A', rows: [] } }]]);
     const read = readSession({ version: 1, order: ['t1'], active: 't1' }, (key) => odd.get(key), validateTemplate, validDataset);
     expect(read.tabs[0].dataset).toBeUndefined();
+  });
+
+  it('finds the list and the tabs among the items of the session folder', () => {
+    const index = sessionIndex(tabs, 't2');
+    const found = sessionFromList(['text', null, 7, index, ...tabs.map(sessionTab), { key: 't1', template: label({ name: 'Second copy' }) }, { order: ['x'] }]);
+    expect(found.index).toBe(index);
+    expect([...found.items.keys()]).toEqual(['t1', 't2']);
+    // The first item with a key counts.
+    expect((found.items.get('t1') as { template: LabelTemplate }).template.name).toBe('One');
+    const read = readSession(found.index, (key) => found.items.get(key), validateTemplate, validDataset);
+    expect(read.tabs.map((item) => item.key)).toEqual(['t1', 't2']);
+    expect(sessionFromList([]).index).toBeUndefined();
   });
 
   it('reads at most the tab limit, and nothing from a broken list', () => {

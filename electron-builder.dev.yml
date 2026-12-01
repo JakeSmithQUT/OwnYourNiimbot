@@ -21,6 +21,9 @@ extraMetadata:
 directories:
   output: release-dev
 
+# Never publish the dev build, also when a build command leaves out --publish never.
+publish: null
+
 win:
   icon: build/icon-dev.png
 

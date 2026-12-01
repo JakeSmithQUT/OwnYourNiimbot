@@ -134,6 +134,27 @@ export interface SessionTab {
   placeholder?: boolean;
 }
 
+/**
+ * Finds the list and the tab items among the items of the session folder.
+ * The folder is read with the store list, which has a limit for each file and
+ * for all files together, so that large or many files cannot fill the memory
+ * at the start.
+ */
+export function sessionFromList(values: unknown[]): { index: unknown; items: Map<string, unknown> } {
+  let index: unknown;
+  const items = new Map<string, unknown>();
+  for (const value of values) {
+    if (!value || typeof value !== 'object') continue;
+    const { key, order } = value as { key?: unknown; order?: unknown };
+    if (typeof key === 'string') {
+      if (!items.has(key)) items.set(key, value);
+    } else if (Array.isArray(order) && index === undefined) {
+      index = value;
+    }
+  }
+  return { index, items };
+}
+
 export function sessionIndex(tabs: LabelTab[], active: string): SessionIndex {
   return { version: 1, order: tabs.map((tab) => tab.key), active };
 }

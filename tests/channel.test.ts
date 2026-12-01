@@ -44,5 +44,7 @@ describe('dev build next to the release', () => {
     expect(devFolder.toLowerCase().startsWith('ownyourniimbot')).toBe(false);
     expect(dev).toMatch(/productName: OwnYourNiimbot Dev/);
     expect(dev).toMatch(/output: release-dev/);
+    // The dev build never goes to the GitHub releases, also without --publish never.
+    expect(dev).toMatch(/^publish: null$/m);
   });
 });
