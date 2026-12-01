@@ -3,6 +3,11 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.12.0.transfer': 'Move your labels to another computer: Export data and Import data in Settings save and load your labels, print history, settings and roll sizes in one file.',
+  'changelog.1.12.0.fit': 'Press Ctrl+0 (Cmd+0 on macOS) to fit the whole label to the design area.',
+  'changelog.1.12.0.textKeys': 'While you edit a text, Ctrl+B, Ctrl+I and Ctrl+U make the selected words bold, italic or underlined, Ctrl+Z and Ctrl+Y undo and redo, and Ctrl with the arrow keys moves by word.',
+  'changelog.1.12.0.assistant': 'The AI assistant settings no longer turn off when the app cannot read its settings file at start-up.',
+  'changelog.1.12.0.logo': 'The logo at the top of the side bar is now the app icon.',
   'changelog.1.11.1.templates': 'Three new templates: a termite inspection record, a gutter cleaning record and a septic tank pump-out record.',
   'changelog.1.11.0.replaceImage': 'Double-click an image, or right-click it and click Replace image, to put a new picture in the same place and size.',
   'changelog.1.11.0.newLabel': 'Start a new label from the Design page with New label or Ctrl+N, with the size and type of your last label.',
