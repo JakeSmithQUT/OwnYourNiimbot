@@ -12,6 +12,12 @@ export const system = {
   'main.file.tooLarge': 'The file is larger than {size} MB.',
   'main.file.dataTooLarge': 'The data is too large to save.',
 
+  // Export data and Import data in Settings
+  'main.backup.fileType': 'OwnYourNiimbot data',
+  'main.backup.tooLarge': 'The data is larger than {size} MB, the largest size of a data file.',
+  'main.backup.notBackup': 'This file is not an OwnYourNiimbot data file.',
+  'main.backup.newer': 'A newer version of OwnYourNiimbot made this file. Update the app, then try again.',
+
   // Print approval dialog for AI assistants
   'main.printApproval.message': 'An AI assistant asks to print labels.',
   'main.printApproval.detail_one': '{count} label of "{name}" ({size}) on the {model}.',

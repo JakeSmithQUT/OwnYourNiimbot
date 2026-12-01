@@ -76,6 +76,10 @@ function browserApi(): DesktopApi {
     clipboard: {
       readText: () => navigator.clipboard.readText(),
     },
+    data: {
+      export: async () => false,
+      open: async () => null,
+    },
     updates: {
       getStatus: async () => NO_UPDATES,
       check: async () => NO_UPDATES,
@@ -93,11 +97,17 @@ function browserApi(): DesktopApi {
         window.open(url, '_blank', 'noopener');
       },
       onNewLabel: noop,
+      onFitLabel: noop,
     },
   };
 }
 
 export const api: DesktopApi = window.oyn ?? browserApi();
+
+/** The message of an error from the main process, without the "Error invoking remote method" prefix of Electron. */
+export function errorText(err: unknown): string {
+  return String(err instanceof Error ? err.message : err).replace(/^Error invoking remote method '[^']*': (?:Error: )?/, '');
+}
 
 export function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(9));

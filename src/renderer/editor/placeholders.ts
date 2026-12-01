@@ -69,6 +69,61 @@ export function hasPlaceholders(text: string): boolean {
   return PLACEHOLDER.test(text);
 }
 
+/** A style for a range of characters, counted without line breaks, as Fabric saves them. */
+export interface StyleRange<S> {
+  start: number;
+  end: number;
+  style: S;
+}
+
+/** Splits a text into characters as Fabric does: grapheme clusters where the system can find them. */
+function characters(text: string): string[] {
+  const Segmenter = (Intl as { Segmenter?: new () => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter;
+  return Segmenter ? Array.from(new Segmenter().segment(text), (s) => s.segment) : Array.from(text);
+}
+
+/**
+ * Replaces placeholders in a text that has styles on some characters, and
+ * moves the styles with the text. A value gets the style of the first
+ * character of its placeholder.
+ */
+export function substituteStyled<S>(text: string, ranges: StyleRange<S>[], ctx: RecordContext): { text: string; styles: StyleRange<S>[] } {
+  const styleAt: (S | undefined)[] = [];
+  for (const r of ranges) for (let i = r.start; i < r.end; i++) styleAt[i] = r.style;
+  let out = '';
+  const outStyles: (S | undefined)[] = [];
+  let index = 0;
+  /** Adds text that keeps its own styles. */
+  const keep = (part: string) => {
+    for (const c of characters(part)) {
+      out += c;
+      if (c !== '\n') outStyles.push(styleAt[index++]);
+    }
+  };
+  // A regular expression of its own: substitute() resets the shared one.
+  const placeholder = new RegExp(PLACEHOLDER.source, 'g');
+  let pos = 0;
+  for (let m = placeholder.exec(text); m; m = placeholder.exec(text)) {
+    keep(text.slice(pos, m.index));
+    const style = styleAt[index];
+    for (const c of characters(substitute(m[0], ctx))) {
+      out += c;
+      if (c !== '\n') outStyles.push(style);
+    }
+    index += characters(m[0]).filter((c) => c !== '\n').length;
+    pos = m.index + m[0].length;
+  }
+  keep(text.slice(pos));
+  const styles: StyleRange<S>[] = [];
+  outStyles.forEach((style, i) => {
+    if (style === undefined) return;
+    const last = styles[styles.length - 1];
+    if (last && last.end === i && last.style === style) last.end = i + 1;
+    else styles.push({ start: i, end: i + 1, style });
+  });
+  return { text: out, styles };
+}
+
 /**
  * Replaces {{name}} placeholders. Names match data columns without regard to
  * case. Built-in names: date, time, datetime, index, and date:FORMAT.

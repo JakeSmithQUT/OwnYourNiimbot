@@ -5,6 +5,7 @@ import {
   FabricImage,
   FabricObject,
   Group,
+  IText,
   Line,
   loadSVGFromString,
   Point,
@@ -21,6 +22,7 @@ import { formatDate, formatSerial, type SerialSettings } from './placeholders';
 import { mmToUnits, ptToUnits, UNITS_PER_MM } from './units';
 import { outsideArea, type PrintArea } from '../../printer/printArea';
 import { t } from '../i18n';
+import { isMacPlatform, type TextEditAction } from './shortcuts';
 
 export const SERIAL_PROPS = ['oyn'];
 FabricObject.customProperties = ['oyn'];
@@ -34,6 +36,80 @@ FabricObject.ownDefaults.cornerStyle = 'circle';
 FabricObject.ownDefaults.cornerSize = 10;
 FabricObject.ownDefaults.padding = 2;
 FabricObject.ownDefaults.borderScaleFactor = 1.5;
+
+// Cursor moves in a text that is being edited. Fabric moves by word with Alt
+// and to the line start or end with Cmd, as on macOS. On Windows and Linux,
+// Ctrl+Left and Ctrl+Right move by word, and Ctrl+Home and Ctrl+End go to the
+// start and end of the text, as in other programs.
+const MAC = isMacPlatform();
+interface TextCursorMoves {
+  _move(e: KeyboardEvent, prop: 'selectionStart' | 'selectionEnd', direction: 'Left' | 'Right'): boolean;
+  moveCursorLeftWithoutShift(e: KeyboardEvent): boolean;
+  moveCursorRightWithoutShift(e: KeyboardEvent): boolean;
+  findWordBoundaryLeft(index: number): number;
+  findWordBoundaryRight(index: number): number;
+  _text: string[];
+  selectionStart: number;
+  selectionEnd: number;
+}
+const textCursor = IText.prototype as unknown as TextCursorMoves;
+const fabricMove = textCursor._move;
+const fabricLeft = textCursor.moveCursorLeftWithoutShift;
+const fabricRight = textCursor.moveCursorRightWithoutShift;
+// Fabric only ends a selection on Home or End. Then go on to the line or text start or end, as other programs do.
+textCursor.moveCursorLeftWithoutShift = function (this: TextCursorMoves, e) {
+  if (e.keyCode === 36) this.selectionEnd = this.selectionStart;
+  return fabricLeft.call(this, e);
+};
+textCursor.moveCursorRightWithoutShift = function (this: TextCursorMoves, e) {
+  if (e.keyCode === 35) this.selectionStart = this.selectionEnd;
+  return fabricRight.call(this, e);
+};
+textCursor._move = function (this: TextCursorMoves, e, prop, direction) {
+  if (!MAC && e.ctrlKey && !e.altKey && !e.metaKey) {
+    let next: number | undefined;
+    if (e.keyCode === 35 || e.keyCode === 36) next = direction === 'Left' ? 0 : this._text.length;
+    else if (e.keyCode === 37 || e.keyCode === 39) next = direction === 'Left' ? this.findWordBoundaryLeft(this[prop]) : this.findWordBoundaryRight(this[prop]);
+    if (next !== undefined) {
+      if (this[prop] === next) return false;
+      this[prop] = next;
+      return true;
+    }
+  }
+  return fabricMove.call(this, e, prop, direction);
+};
+
+/** Text styles that the properties panel buttons and Ctrl+B, Ctrl+I and Ctrl+U turn on and off. */
+export type TextStyleName = 'bold' | 'italic' | 'underline' | 'linethrough';
+
+type TextStyleProp = 'fontWeight' | 'fontStyle' | 'underline' | 'linethrough';
+
+const TEXT_STYLES: Record<TextStyleName, { prop: TextStyleProp; on: string | boolean; off: string | boolean; isOn: (v: unknown) => boolean }> = {
+  bold: { prop: 'fontWeight', on: 'bold', off: 'normal', isOn: (v) => v === 'bold' || Number(v) >= 600 },
+  italic: { prop: 'fontStyle', on: 'italic', off: 'normal', isOn: (v) => v === 'italic' || v === 'oblique' },
+  underline: { prop: 'underline', on: true, off: false, isOn: (v) => v === true },
+  linethrough: { prop: 'linethrough', on: true, off: false, isOn: (v) => v === true },
+};
+
+/** Text, character styles and selection of a text element, for undo while it is edited. */
+interface TextSnap {
+  text: string;
+  styles: string;
+  start: number;
+  end: number;
+}
+
+interface TextUndo {
+  target: IText;
+  stack: TextSnap[];
+  index: number;
+  /** Time of the last step, so that fast typing becomes one step. */
+  at: number;
+  typing: boolean;
+}
+
+/** Typing with pauses shorter than this is one undo step. */
+const TYPING_STEP_MS = 800;
 
 type Listener = () => void;
 
@@ -104,6 +180,9 @@ export class EditorController {
   private historyTimer?: ReturnType<typeof setTimeout>;
   private clipboard?: FabricObject;
   private guides: { x?: number; y?: number } = {};
+  /** Undo steps inside the text that is being edited. */
+  private textUndo?: TextUndo;
+  private restoringText = false;
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -157,8 +236,19 @@ export class EditorController {
       this.recordHistory();
       this.emit();
     });
-    canvas.on('text:changed', () => {
+    canvas.on('text:changed', (e) => {
+      if (!this.restoringText) this.pushTextUndo(e.target, true);
       this.recordHistory(true);
+      this.emit();
+    });
+    canvas.on('text:editing:entered', (e) => this.startTextUndo(e.target));
+    canvas.on('text:editing:exited', () => {
+      this.textUndo = undefined;
+      this.emit();
+    });
+    canvas.on('text:selection:changed', (e) => {
+      this.keepTextUndoSelection(e.target);
+      // The properties panel shows the style of the selected characters.
       this.emit();
     });
     canvas.on('object:moving', (e) => this.handleMoving(e.target));
@@ -350,6 +440,160 @@ export class EditorController {
     this.canvas.setActiveObject(new ActiveSelection(objs, { canvas: this.canvas }));
     this.canvas.requestRenderAll();
     this.emit();
+  }
+
+  // ---------- text editing ----------
+
+  /** The text element that is being edited, if any. */
+  get editingText(): IText | undefined {
+    const active = this.canvas?.getActiveObject();
+    return active instanceof IText && active.isEditing ? active : undefined;
+  }
+
+  /** Runs an app shortcut in the text that is being edited. Returns false when it changes nothing. */
+  textEditShortcut(action: TextEditAction): boolean {
+    const obj = this.editingText;
+    if (!obj) return false;
+    if (action === 'undo') return this.textUndoStep(-1);
+    if (action === 'redo') return this.textUndoStep(1);
+    return this.toggleTextStyle(action, obj);
+  }
+
+  private snapText(obj: IText): TextSnap {
+    return { text: obj.text, styles: JSON.stringify(obj.styles ?? {}), start: obj.selectionStart, end: obj.selectionEnd };
+  }
+
+  private startTextUndo(target: IText | undefined): void {
+    this.textUndo = target ? { target, stack: [this.snapText(target)], index: 0, at: 0, typing: false } : undefined;
+    this.emit();
+  }
+
+  private pushTextUndo(target: unknown, typing: boolean): void {
+    const u = this.textUndo;
+    if (!u || target !== u.target) return;
+    const snap = this.snapText(u.target);
+    u.stack.length = u.index + 1;
+    const now = Date.now();
+    if (typing && u.typing && u.index > 0 && now - u.at < TYPING_STEP_MS) {
+      u.stack[u.index] = snap;
+    } else {
+      u.stack.push(snap);
+      if (u.stack.length > HISTORY_LIMIT) u.stack.shift();
+      u.index = u.stack.length - 1;
+    }
+    u.at = now;
+    u.typing = typing;
+  }
+
+  /** A cursor move without a change: an undo to this step puts the cursor here, where the next change starts. */
+  private keepTextUndoSelection(target: unknown): void {
+    const u = this.textUndo;
+    if (!u || target !== u.target || this.restoringText) return;
+    const top = u.stack[u.index];
+    if (top.text !== u.target.text || top.styles !== JSON.stringify(u.target.styles ?? {})) return;
+    if (top.start === u.target.selectionStart && top.end === u.target.selectionEnd) return;
+    top.start = u.target.selectionStart;
+    top.end = u.target.selectionEnd;
+    // Typing at another place is a new undo step.
+    u.typing = false;
+  }
+
+  /** Undo (-1) or redo (1) in the text that is being edited. Returns false when there is no step. */
+  textUndoStep(direction: -1 | 1): boolean {
+    const u = this.textUndo;
+    const obj = this.editingText;
+    if (!u || !obj || obj !== u.target) return false;
+    const next = u.index + direction;
+    if (next < 0 || next >= u.stack.length) return false;
+    u.index = next;
+    u.typing = false;
+    const snap = u.stack[next];
+    this.restoringText = true;
+    try {
+      obj.set('text', snap.text);
+      obj.styles = JSON.parse(snap.styles) as IText['styles'];
+      obj.initDimensions();
+      obj.setCoords();
+      obj.selectionStart = snap.start;
+      obj.selectionEnd = snap.end;
+      if (obj.hiddenTextarea) obj.hiddenTextarea.value = obj.text;
+      (obj as unknown as { _updateTextarea?: () => void })._updateTextarea?.();
+      obj.dirty = true;
+      this.canvas?.requestRenderAll();
+    } finally {
+      this.restoringText = false;
+    }
+    this.recordHistory(true);
+    this.emit();
+    return true;
+  }
+
+  /** Dates and serial numbers get new text for each label, so a style always applies to all of it. */
+  private styleRange(obj: IText): [number, number] {
+    const length = (obj as unknown as { _text: string[] })._text.length;
+    const kind = oyn(obj).kind;
+    if (obj.isEditing && obj.selectionStart !== obj.selectionEnd && kind !== 'datetime' && kind !== 'serial') {
+      return [Math.max(0, Math.min(obj.selectionStart, obj.selectionEnd)), Math.min(length, Math.max(obj.selectionStart, obj.selectionEnd))];
+    }
+    return [0, length];
+  }
+
+  /** The value of a style for each character in a range, without line breaks. */
+  private charValues(obj: IText, prop: TextStyleProp, [start, end]: [number, number]): unknown[] {
+    const chars = (obj as unknown as { _text: string[] })._text;
+    const values: unknown[] = [];
+    for (let i = start; i < end; i++) {
+      if (chars[i] === '\n') continue;
+      values.push((obj.getStyleAtPosition(i, true) as Record<string, unknown>)[prop]);
+    }
+    return values;
+  }
+
+  /**
+   * True when a style is on for the selected characters of a text that is
+   * edited, else for all of the text. Tables have bold only.
+   */
+  isTextStyleOn(obj: FabricObject, name: TextStyleName): boolean {
+    const style = TEXT_STYLES[name];
+    if (obj instanceof LabelTable) return name === 'bold' && style.isOn(obj.fontWeight);
+    if (!(obj instanceof IText)) return false;
+    const values = this.charValues(obj, style.prop, this.styleRange(obj));
+    return values.length ? values.every(style.isOn) : style.isOn(obj[style.prop]);
+  }
+
+  /**
+   * Turns a text style on or off, like the buttons in the properties panel:
+   * for the selected characters of a text that is edited, else for all of it.
+   * Returns false when nothing changed.
+   */
+  toggleTextStyle(name: TextStyleName, obj = this.active): boolean {
+    // A lock keeps the position and size only, as in the properties panel.
+    if (!obj) return false;
+    const style = TEXT_STYLES[name];
+    const value = this.isTextStyleOn(obj, name) ? style.off : style.on;
+    if (obj instanceof LabelTable) {
+      if (name !== 'bold') return false;
+      this.update(obj, { fontWeight: value });
+      return true;
+    }
+    if (!(obj instanceof IText)) return false;
+    const range = this.styleRange(obj);
+    const all = (obj as unknown as { _text: string[] })._text.length;
+    const part = range[0] > 0 || range[1] < all;
+    if (part) obj.setSelectionStyles({ [style.prop]: value }, range[0], range[1]);
+    // When every character has the same value, keep it on the element, where the properties panel and older versions read it.
+    if (!part || this.charValues(obj, style.prop, [0, all]).every((v) => style.isOn(v) === style.isOn(value))) {
+      obj.removeStyle(style.prop);
+      obj.set(style.prop, value);
+    }
+    obj.initDimensions();
+    obj.setCoords();
+    obj.dirty = true;
+    this.canvas?.requestRenderAll();
+    this.pushTextUndo(obj, false);
+    this.recordHistory(true);
+    this.emit();
+    return true;
   }
 
   /** Applies property changes to the active object and records one history step. */

@@ -1,9 +1,11 @@
 // Draws the application icon and writes build/icon.png (1024 x 1024).
 // electron-builder makes the Windows .ico and macOS .icns files from it.
+// It also writes src/renderer/logo.svg, the same artwork for the logo at the
+// top of the side bar. The shapes are in scripts/icon-art.mjs.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
+import { BARCODE, BARS, HOLE, INK, LABEL, SIZE, TEXT_LINE, TILE, iconSvg } from './icon-art.mjs';
 
-const SIZE = 1024;
 const SS = 3; // samples per axis for anti-aliasing
 
 function roundedRect(x, y, x0, y0, x1, y1, r) {
@@ -12,26 +14,26 @@ function roundedRect(x, y, x0, y0, x1, y1, r) {
   return (x - cx) ** 2 + (y - cy) ** 2 <= r * r && x >= x0 && x <= x1 && y >= y0 && y <= y1;
 }
 
-const BARS = [0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+const inRect = (x, y, b) => roundedRect(x, y, b.x0, b.y0, b.x1, b.y1, b.r);
 
 function sample(x, y) {
   // Background tile with a diagonal gradient.
-  if (!roundedRect(x, y, 40, 40, 984, 984, 210)) return null;
+  if (!inRect(x, y, TILE)) return null;
   const t = (x + y) / (2 * SIZE);
-  let rgb = [37 + (124 - 37) * t, 99 + (58 - 99) * t, 235 + (237 - 235) * t];
+  let rgb = TILE.from.map((from, i) => from + (TILE.to[i] - from) * t);
 
   // White label with a punched hole on the left.
-  const inLabel = roundedRect(x, y, 170, 300, 854, 724, 70);
-  const inHole = (x - 265) ** 2 + (y - 512) ** 2 <= 42 ** 2;
+  const inLabel = inRect(x, y, LABEL);
+  const inHole = (x - HOLE.cx) ** 2 + (y - HOLE.cy) ** 2 <= HOLE.r ** 2;
   if (inLabel && !inHole) {
     rgb = [255, 255, 255];
     // Barcode on the label.
-    if (x >= 380 && x < 380 + BARS.length * 18 && y >= 380 && y <= 600) {
-      const i = Math.floor((x - 380) / 18);
-      if (BARS[i]) rgb = [22, 24, 29];
+    if (x >= BARCODE.x && x < BARCODE.x + BARS.length * BARCODE.barWidth && y >= BARCODE.y0 && y <= BARCODE.y1) {
+      const i = Math.floor((x - BARCODE.x) / BARCODE.barWidth);
+      if (BARS[i]) rgb = INK;
     }
     // Text line under the barcode.
-    if (roundedRect(x, y, 380, 630, 760, 662, 16)) rgb = [22, 24, 29];
+    if (inRect(x, y, TEXT_LINE)) rgb = INK;
   }
   return rgb;
 }
@@ -99,3 +101,5 @@ const png = Buffer.concat([
 mkdirSync('build', { recursive: true });
 writeFileSync('build/icon.png', png);
 console.log(`Wrote build/icon.png (${png.length} bytes)`);
+writeFileSync('src/renderer/logo.svg', iconSvg());
+console.log('Wrote src/renderer/logo.svg');

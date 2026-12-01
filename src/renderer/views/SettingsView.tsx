@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Bot, Copy, ExternalLink, FolderOpen, RefreshCw, ScrollText } from 'lucide-react';
+import { Bot, Copy, Download, ExternalLink, FolderOpen, RefreshCw, ScrollText, Upload } from 'lucide-react';
 import LICENCES from '../../../THIRD_PARTY_LICENSES.txt?raw';
 import type { McpPublicConfig } from '../../main/preload';
 import { toast } from '../state/app';
-import { api } from '../api';
-import { appStore, updateSettings, type Settings } from '../state/app';
+import { api, errorText } from '../api';
+import { appStore, loadSettings, updateSettings, type Settings } from '../state/app';
+import { appSettingsDiffer, existingCount, itemsToWrite, planImport, type ImportPlan } from '../state/dataTransfer';
+import { loadRememberedRolls } from '../state/roll';
 import { MODELS, PRINT_VARIANTS, type PrintVariant } from '../../printer/models';
 import { Check, Field, Modal, Segmented } from '../components/ui';
 import { UpdateSettings } from '../components/Updates';
-import { t, useLanguage } from '../i18n';
+import { t, tn, useLanguage } from '../i18n';
 import { LANGUAGES, type LanguageCode } from '../../i18n/languages';
 import { chooseLanguage } from '../state/app';
 
@@ -130,11 +132,209 @@ function AssistantSettings() {
   );
 }
 
+/** Saves all user data in one file. The AI assistant token only when the user selects it. */
+function ExportDialog(props: { onClose: () => void }) {
+  const { dirty } = appStore.use();
+  const [token, setToken] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      if (await api.data.export({ includeToken: token })) {
+        toast(t('settings.export.done'), 'success');
+        props.onClose();
+      }
+    } catch (err) {
+      toast(errorText(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      title={t('settings.export.title')}
+      icon={<Download size={18} />}
+      onClose={props.onClose}
+      footer={
+        <>
+          <button className="btn" onClick={props.onClose}>
+            {t('common.cancel')}
+          </button>
+          <button className="btn primary" disabled={busy} onClick={() => void run()}>
+            {t('settings.export.button')}
+          </button>
+        </>
+      }
+    >
+      <p style={{ marginTop: 0 }}>{t('settings.export.text')}</p>
+      {dirty && <div className="notice warn">{t('settings.export.unsaved')}</div>}
+      <Check checked={token} onChange={setToken}>
+        {t('settings.export.token')}
+      </Check>
+      <small className="muted">{t('settings.export.tokenHint')}</small>
+    </Modal>
+  );
+}
+
+/** Writes the checked items of a data file, then loads the new settings and roll sizes. Returns the number of items written. */
+async function runImport(plan: ImportPlan, replace: boolean): Promise<number> {
+  const { items, settings } = itemsToWrite(plan, replace);
+  let written = 0;
+  for (const item of items) {
+    // The settings in the file replace those values. Settings that the file does not have stay as they are.
+    const value = item.collection === 'settings' ? { ...appStore.get().settings, ...(item.value as Partial<Settings>) } : item.value;
+    await api.store.put(item.collection, item.id, value);
+    written++;
+  }
+  if (settings) {
+    if (plan.assistant) await api.mcp.setConfig(plan.assistant);
+    if (plan.updates) await api.updates.setCheckOnLaunch(plan.updates.checkOnLaunch);
+    await loadSettings();
+    const language = appStore.get().settings.language;
+    if (language) await chooseLanguage(language);
+  }
+  await loadRememberedRolls();
+  return written;
+}
+
+/** Shows what a data file contains and asks before anything on this computer is replaced. */
+function ImportDialog(props: { plan: ImportPlan; onClose: () => void; onDone: () => void }) {
+  const { plan } = props;
+  const language = useLanguage();
+  const [replace, setReplace] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const existing = existingCount(plan);
+  const toWrite = itemsToWrite(plan, replace);
+  const count = toWrite.items.length + (toWrite.settings && (plan.assistant || plan.updates) ? 1 : 0);
+  const created = new Date(plan.createdAt);
+  const date = Number.isNaN(created.getTime()) ? '–' : created.toLocaleDateString(language);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const written = await runImport(plan, replace);
+      toast(tn('settings.import.done', written), 'success');
+      props.onDone();
+    } catch (err) {
+      toast(errorText(err), 'error');
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      title={t('settings.import.title')}
+      icon={<Upload size={18} />}
+      onClose={props.onClose}
+      footer={
+        <>
+          <button className="btn" onClick={props.onClose}>
+            {t('common.cancel')}
+          </button>
+          <button className="btn primary" disabled={busy || count === 0} onClick={() => void run()}>
+            {t('settings.import.button')}
+          </button>
+        </>
+      }
+    >
+      <p style={{ marginTop: 0 }} className="muted">
+        {t('settings.import.file', { name: plan.name, version: plan.appVersion || '–', date })}
+      </p>
+      {plan.labels + plan.history + plan.rolls === 0 && !plan.settings ? (
+        <p>{t('settings.import.nothing')}</p>
+      ) : (
+        <>
+          <p>{t('settings.import.contains')}</p>
+          <ul>
+            {plan.labels > 0 && <li>{tn('settings.import.labels', plan.labels)}</li>}
+            {plan.history > 0 && <li>{tn('settings.import.history', plan.history)}</li>}
+            {plan.rolls > 0 && <li>{tn('settings.import.rolls', plan.rolls)}</li>}
+            {plan.items.some((i) => i.collection === 'settings') && <li>{t('settings.import.settings')}</li>}
+            {plan.assistant && (
+              <li>
+                {plan.assistant.enabled
+                  ? t(plan.assistant.token ? 'settings.import.assistantOnToken' : 'settings.import.assistantOn')
+                  : t('settings.import.assistantOff')}
+              </li>
+            )}
+          </ul>
+        </>
+      )}
+      {plan.invalid > 0 && <div className="notice warn">{tn('settings.import.invalid', plan.invalid)}</div>}
+      {existing > 0 && (
+        <>
+          <p>{tn('settings.import.existing', existing)}</p>
+          <label className="check">
+            <input type="radio" name="import-existing" checked={!replace} onChange={() => setReplace(false)} />
+            <span>{t('settings.import.keep')}</span>
+          </label>
+          <label className="check">
+            <input type="radio" name="import-existing" checked={replace} onChange={() => setReplace(true)} />
+            <span>{t('settings.import.replace')}</span>
+          </label>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/** The Data card: open the data folder, and export or import all user data. */
+function DataSettings(props: { onImported: () => void }) {
+  const [exporting, setExporting] = useState(false);
+  const [plan, setPlan] = useState<ImportPlan>();
+  const openImport = async () => {
+    try {
+      const file = await api.data.open();
+      if (!file) return;
+      const next = planImport(file);
+      if (!next.settingsExist && (next.assistant || next.updates)) {
+        const [mcp, updates] = await Promise.all([api.mcp.getConfig(), api.updates.getStatus()]);
+        const token = next.assistant?.token ? await api.mcp.getToken() : undefined;
+        next.settingsExist = appSettingsDiffer(next, { enabled: mcp.enabled, confirmPrint: mcp.confirmPrint, token, checkOnLaunch: updates.checkOnLaunch });
+      }
+      setPlan(next);
+    } catch (err) {
+      toast(errorText(err), 'error');
+    }
+  };
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h3>{t('settings.data')}</h3>
+      <p className="muted" style={{ marginTop: 0 }}>
+        {t('settings.dataText')}
+      </p>
+      <p className="muted">{t('settings.dataMove')}</p>
+      <div className="btn-row">
+        <button className="btn" onClick={() => setExporting(true)}>
+          <Download size={15} /> {t('settings.exportData')}
+        </button>
+        <button className="btn" onClick={() => void openImport()}>
+          <Upload size={15} /> {t('settings.importData')}
+        </button>
+        <button className="btn" onClick={() => void api.app.openDataFolder()}>
+          <FolderOpen size={15} /> {t('settings.openDataFolder')}
+        </button>
+      </div>
+      {exporting && <ExportDialog onClose={() => setExporting(false)} />}
+      {plan && (
+        <ImportDialog
+          plan={plan}
+          onClose={() => setPlan(undefined)}
+          onDone={() => {
+            setPlan(undefined);
+            props.onImported();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function SettingsView() {
   const { settings } = appStore.use();
   const language = useLanguage();
   const [info, setInfo] = useState<{ version: string; platform: string; arch: string; electron: string; chrome: string }>();
   const [showLicences, setShowLicences] = useState(false);
+  // Changes after Import data, so that the AI assistant and update settings show the imported values.
+  const [imported, setImported] = useState(0);
 
   useEffect(() => {
     void api.app.info().then(setInfo);
@@ -198,19 +398,11 @@ export function SettingsView() {
         </Check>
       </div>
 
-      <AssistantSettings />
+      <AssistantSettings key={`assistant-${imported}`} />
 
-      <UpdateSettings />
+      <UpdateSettings key={`updates-${imported}`} />
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h3>{t('settings.data')}</h3>
-        <p className="muted" style={{ marginTop: 0 }}>
-          {t('settings.dataText')}
-        </p>
-        <button className="btn" onClick={() => void api.app.openDataFolder()}>
-          <FolderOpen size={15} /> {t('settings.openDataFolder')}
-        </button>
-      </div>
+      <DataSettings onImported={() => setImported((n) => n + 1)} />
 
       <div className="card">
         <h3>{t('settings.about')}</h3>

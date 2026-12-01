@@ -239,18 +239,26 @@ function TextProps({ obj }: { obj: Textbox }) {
         <label>{t('props.style')}</label>
         <div className="btn-row">
           <div className="seg">
-            <button className={obj.fontWeight === 'bold' ? 'on' : ''} title={t('props.bold')} onClick={() => set({ fontWeight: obj.fontWeight === 'bold' ? 'normal' : 'bold' })}>
-              <Bold size={15} />
-            </button>
-            <button className={obj.fontStyle === 'italic' ? 'on' : ''} title={t('props.italic')} onClick={() => set({ fontStyle: obj.fontStyle === 'italic' ? 'normal' : 'italic' })}>
-              <Italic size={15} />
-            </button>
-            <button className={obj.underline ? 'on' : ''} title={t('props.underline')} onClick={() => set({ underline: !obj.underline })}>
-              <Underline size={15} />
-            </button>
-            <button className={obj.linethrough ? 'on' : ''} title={t('props.strikethrough')} onClick={() => set({ linethrough: !obj.linethrough })}>
-              <Strikethrough size={15} />
-            </button>
+            {(
+              [
+                ['bold', Bold, t('props.boldTitle')],
+                ['italic', Italic, t('props.italicTitle')],
+                ['underline', Underline, t('props.underlineTitle')],
+                ['linethrough', Strikethrough, t('props.strikethrough')],
+              ] as const
+            ).map(([name, Icon, title]) => (
+              <button
+                key={name}
+                className={editor.isTextStyleOn(obj, name) ? 'on' : ''}
+                title={title}
+                aria-pressed={editor.isTextStyleOn(obj, name)}
+                // Keep the focus in a text that is being edited, so that the style goes to the selected characters, as with Ctrl+B.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editor.toggleTextStyle(name, obj)}
+              >
+                <Icon size={15} />
+              </button>
+            ))}
           </div>
           <Segmented
             value={obj.textAlign ?? 'left'}

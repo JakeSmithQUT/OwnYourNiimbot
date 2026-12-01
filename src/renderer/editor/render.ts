@@ -1,7 +1,7 @@
-import { StaticCanvas, Textbox, type FabricObject } from 'fabric';
+import { StaticCanvas, Textbox, util, type FabricObject } from 'fabric';
 import './objects';
 import { LabelBarcode, LabelTable } from './objects';
-import { formatDate, formatSerial, hasPlaceholders, substitute, type RecordContext, type SerialSettings } from './placeholders';
+import { formatDate, formatSerial, hasPlaceholders, substitute, substituteStyled, type RecordContext, type SerialSettings } from './placeholders';
 import { UNITS_PER_MM } from './units';
 import { fitToPrinthead, rgbaToMono, rotateMono, type MonoImage } from '../../printer/encoder';
 import { pixelsPerMm, printheadDots, type PrinterModel } from '../../printer/models';
@@ -29,11 +29,21 @@ export function applyRecord(objects: FabricObject[], ctx: RecordContext): void {
     if (obj instanceof Textbox) {
       if (data.kind === 'datetime') {
         const d = new Date(now.getTime() + (data.offsetDays ?? 0) * 86400000);
+        obj.styles = {};
         obj.set('text', formatDate(d, data.format ?? 'DD/MM/YYYY'));
       } else if (data.kind === 'serial' && data.serial) {
+        obj.styles = {};
         obj.set('text', formatSerial(data.serial, ctx.index));
       } else if (hasPlaceholders(obj.text ?? '')) {
-        obj.set('text', substitute(obj.text ?? '', ctx));
+        // Bold or other styles on some characters move with the text when a placeholder gets its value.
+        const ranges = util.stylesToArray(obj.styles ?? {}, obj.text ?? '');
+        if (ranges.length) {
+          const filled = substituteStyled(obj.text ?? '', ranges, ctx);
+          obj.set('text', filled.text);
+          obj.styles = util.stylesFromArray(filled.styles, filled.text);
+        } else {
+          obj.set('text', substitute(obj.text ?? '', ctx));
+        }
       }
     } else if (obj instanceof LabelBarcode) {
       if (hasPlaceholders(obj.value)) obj.set('value', substitute(obj.value, ctx));

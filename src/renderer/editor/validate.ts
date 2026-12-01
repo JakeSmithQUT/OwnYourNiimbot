@@ -36,6 +36,8 @@ const NUMBERS = [
   'x1', 'x2', 'y1', 'y2', 'charSpacing', 'lineHeight', 'textSize', 'lineWidth', 'cellPadding', 'opacity', 'cropX', 'cropY',
 ];
 
+const TEXT_TYPES = new Set(['textbox', 'i-text', 'text']);
+
 /** Properties that Fabric can load as an image or a pattern from a URL. */
 const COLOUR_PROPS = ['fill', 'stroke', 'backgroundColor', 'textBackgroundColor'];
 
@@ -87,6 +89,42 @@ function cleanEditorData(v: unknown): Record<string, unknown> | undefined {
     };
   }
   return out;
+}
+
+/** A style for a range of characters of a text, in Fabric's saved form. */
+export interface TextStyleRange {
+  start: number;
+  end: number;
+  style: Record<string, string | number | boolean>;
+}
+
+/**
+ * Keeps the character styles that the editor sets: bold, italic, underline
+ * and strikethrough. Ranges must be in order, must not overlap and must be
+ * inside the text. Everything else is dropped, for example colours, fonts and
+ * the object form of older Fabric versions.
+ */
+export function cleanTextStyles(v: unknown, textLength: number): TextStyleRange[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: TextStyleRange[] = [];
+  let last = 0;
+  for (const r of v.slice(0, LIMITS.maxText)) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+    const { start, end, style } = r as Record<string, unknown>;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || (start as number) < last || (end as number) <= (start as number) || (end as number) > textLength) continue;
+    if (!style || typeof style !== 'object' || Array.isArray(style)) continue;
+    const s = style as Record<string, unknown>;
+    const clean: TextStyleRange['style'] = {};
+    if (s.fontWeight === 'bold' || s.fontWeight === 'normal') clean.fontWeight = s.fontWeight;
+    else if (typeof s.fontWeight === 'number' && Number.isInteger(s.fontWeight) && s.fontWeight >= 100 && s.fontWeight <= 900) clean.fontWeight = s.fontWeight;
+    if (s.fontStyle === 'italic' || s.fontStyle === 'normal') clean.fontStyle = s.fontStyle;
+    if (typeof s.underline === 'boolean') clean.underline = s.underline;
+    if (typeof s.linethrough === 'boolean') clean.linethrough = s.linethrough;
+    if (!Object.keys(clean).length) continue;
+    out.push({ start: start as number, end: end as number, style: clean });
+    last = end as number;
+  }
+  return out.length ? out : undefined;
 }
 
 function fail(msg: string): never {
@@ -141,7 +179,10 @@ function checkObject(o: unknown, depth: number, count: { n: number; pixels: numb
   delete obj.shadow;
   delete obj.filters;
   delete obj.resizeFilter;
-  delete obj.styles;
+  // Text keeps bold, italic, underline and strikethrough of single characters.
+  const styles = TEXT_TYPES.has(type) && typeof obj.text === 'string' ? cleanTextStyles(obj.styles, obj.text.length) : undefined;
+  if (styles) obj.styles = styles;
+  else delete obj.styles;
 
   if ('oyn' in obj) {
     const extra = cleanEditorData(obj.oyn);

@@ -45,6 +45,7 @@ export const common = {
   'menu.delete': 'Delete',
   'menu.selectAll': 'Select all',
   'menu.view': 'View',
+  'menu.fitLabel': 'Fit label to window',
   'menu.actualSize': 'Actual size',
   'menu.zoomIn': 'Zoom in',
   'menu.zoomOut': 'Zoom out',

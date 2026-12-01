@@ -17,6 +17,7 @@
 | `npm start` | Opens the built app. |
 | `npm run dist` | Builds the installers for the current system to `release/`. |
 | `npm run install:local` | Windows only. Builds the x64 installer, installs it for the current user and makes sure that the installed app starts. Close the app first, or add `-- --force` to close it. |
+| `npm run icon` | Draws the app icon to `build/icon.png` and the same artwork to `src/renderer/logo.svg`, the logo at the top of the side bar. The shapes are in `scripts/icon-art.mjs`. |
 | `npm run check:secrets` | Checks the tracked files for keys, tokens and app packages. |
 | `npm run licences` | Writes `THIRD_PARTY_LICENSES.txt` from the bundled packages and fonts. The build runs this too. |
 
@@ -24,7 +25,7 @@
 
 | Path | Contents |
 |---|---|
-| `src/main/` | Electron main process and preload script. Device pickers, permissions and file storage. |
+| `src/main/` | Electron main process and preload script. Device pickers, permissions and file storage. `backup.ts` has the form of the data file of **Export data** and **Import data**. The window checks every label in an imported file with the label file checks before it saves anything. |
 | `src/printer/` | Printer protocol, Bluetooth and serial transports, image encoding and the model table. This folder has no dependency on the interface. |
 | `src/renderer/` | React interface. |
 | `src/renderer/editor/` | Label editor based on Fabric.js, barcode and table objects, image processing, label file checks and print rendering. |
@@ -136,6 +137,8 @@ To test with data that is apart from your own app data, start a development buil
 1. Create `mcp.json` in the folder: `{"enabled": true, "token": "<at least 32 characters>", "port": 47899, "confirmPrint": true}`.
 2. Run `npm run build`, then start the app with `OYN_USER_DATA=<folder> npx electron .`.
 3. Connect an MCP client to `http://127.0.0.1:47899/mcp` with the header `Authorization: Bearer <token>`.
+
+The app writes `mcp.json` to a temporary file first and then renames it, so the file is never half written. When the app cannot read or parse an existing `mcp.json` at start-up, for example because another program holds the file for a moment after an update, it leaves the file as it is and keeps access off until the next start. It never writes new settings over that file. `tests/mcp-config.test.ts` checks these rules.
 
 To test the stdio bridge, run `ELECTRON_RUN_AS_NODE=1 npx electron dist/main/mcp-bridge.js <folder>/mcp.json` and send JSON-RPC messages on stdin. The bridge also accepts `--config <folder>/mcp.json`, which earlier versions of the setup used.
 

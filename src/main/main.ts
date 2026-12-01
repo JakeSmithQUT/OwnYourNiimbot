@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { configPath, loadConfig, newToken, saveConfig, type McpConfig } from './mcp/config';
+import { configPath, isValidToken, loadConfig, newToken, saveConfig, type McpConfig } from './mcp/config';
+import { BACKUP_COLLECTIONS, BackupError, checkBackup, makeBackup, type Backup, type BackupCollection, type BackupItem } from './backup';
 import { mcpStatus, startMcp, stopMcp } from './mcp/server';
 import type { ToolBridge, WindowResult } from './mcp/tools';
 import { isAllowedExternal } from './links';
@@ -43,6 +44,8 @@ const MAX_STORE_BYTES = 25 * 1024 * 1024;
 const MAX_STORE_FILES = 5000;
 /** Most bytes that the app reads from one library folder together. */
 const MAX_LIST_BYTES = 256 * 1024 * 1024;
+/** Largest data file of Export data and Import data. */
+const MAX_BACKUP_BYTES = MAX_LIST_BYTES;
 const COLLECTIONS = new Set(['templates', 'history', 'settings', 'labels', 'rolls']);
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 // The page can write to the clipboard. It reads the clipboard only through the clipboard:readText call.
@@ -78,6 +81,30 @@ async function readStoreFile(file: string): Promise<unknown> {
 
 function libraryDir(...parts: string[]): string {
   return join(app.getPath('userData'), 'library', ...parts);
+}
+
+/**
+ * Reads the items of a library folder, with their IDs. Leaves out files with
+ * other names, and the oldest or largest files over the folder limits.
+ */
+async function readCollection(collection: string): Promise<{ id: string; value: unknown }[]> {
+  const dir = libraryDir(collection);
+  await mkdir(dir, { recursive: true });
+  const names = (await readdir(dir)).filter((f) => f.endsWith('.json')).slice(0, MAX_STORE_FILES);
+  const found: ListFile[] = [];
+  for (const name of names) {
+    const info = await stat(join(dir, name)).catch(() => null);
+    if (info?.isFile()) found.push({ name, size: info.size, mtimeMs: info.mtimeMs });
+  }
+  const files = pickListFiles(found, MAX_STORE_FILES, MAX_LIST_BYTES, MAX_STORE_BYTES);
+  if (files.length < found.length) console.warn(`The ${collection} list leaves out ${found.length - files.length} older or larger files.`);
+  const items: { id: string; value: unknown }[] = [];
+  // One file at a time, and at most MAX_LIST_BYTES together.
+  for (const f of files) {
+    const value = await readStoreFile(join(dir, f));
+    if (value !== null) items.push({ id: f.slice(0, -'.json'.length), value });
+  }
+  return items;
 }
 
 function checkCollection(collection: unknown): string {
@@ -303,23 +330,7 @@ function registerIpc(): void {
   });
 
   handle('store:list', async (_event, collection: unknown) => {
-    const dir = libraryDir(checkCollection(collection));
-    await mkdir(dir, { recursive: true });
-    const names = (await readdir(dir)).filter((f) => f.endsWith('.json')).slice(0, MAX_STORE_FILES);
-    const found: ListFile[] = [];
-    for (const name of names) {
-      const info = await stat(join(dir, name)).catch(() => null);
-      if (info?.isFile()) found.push({ name, size: info.size, mtimeMs: info.mtimeMs });
-    }
-    const files = pickListFiles(found, MAX_STORE_FILES, MAX_LIST_BYTES, MAX_STORE_BYTES);
-    if (files.length < found.length) console.warn(`The ${String(collection)} list leaves out ${found.length - files.length} older or larger files.`);
-    const items: unknown[] = [];
-    // One file at a time, and at most MAX_LIST_BYTES together.
-    for (const f of files) {
-      const item = await readStoreFile(join(dir, f));
-      if (item !== null) items.push(item);
-    }
-    return items;
+    return (await readCollection(checkCollection(collection))).map((item) => item.value);
   });
 
   handle('store:get', async (_event, collection: unknown, id: unknown) => {
@@ -393,6 +404,62 @@ function registerIpc(): void {
     buildMenu();
   });
 
+  handle('data:export', async (_event, opts: { includeToken?: unknown }) => {
+    if (!mainWindow) return false;
+    const collections = {} as Record<BackupCollection, BackupItem[]>;
+    for (const name of BACKUP_COLLECTIONS) {
+      collections[name] = (await readCollection(name)).filter((item): item is BackupItem => Boolean(item.value) && typeof item.value === 'object');
+    }
+    const mcp = await mcpSettings();
+    const backup = makeBackup({
+      appVersion: app.getVersion(),
+      createdAt: new Date().toISOString(),
+      collections,
+      // The token only when the user ticked the box in the dialog.
+      assistant: { enabled: mcp.enabled, confirmPrint: mcp.confirmPrint, ...(opts?.includeToken === true ? { token: mcp.token } : {}) },
+      updates: { checkOnLaunch: updateStatus().checkOnLaunch },
+    });
+    const json = JSON.stringify(backup);
+    if (Buffer.byteLength(json, 'utf8') > MAX_BACKUP_BYTES) throw new Error(tm('main.backup.tooLarge', { size: MAX_BACKUP_BYTES / 1024 / 1024 }));
+    const day = new Date();
+    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: safeFileName(`OwnYourNiimbot data ${date}.json`, 'OwnYourNiimbot data.json'),
+      filters: [{ name: tm('main.backup.fileType'), extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePath) return false;
+    await writeFile(result.filePath, json, 'utf8');
+    return true;
+  });
+
+  // Reads and checks a data file. Nothing is written here: the window checks the labels, asks the user, then saves the items with store:put.
+  handle('data:open', async () => {
+    if (!mainWindow) return null;
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: [{ name: tm('main.backup.fileType'), extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePaths[0]) return null;
+    const path = result.filePaths[0];
+    const buffer = await readLimited(path, MAX_BACKUP_BYTES);
+    if (!buffer) throw new Error(tm('main.file.tooLarge', { size: MAX_BACKUP_BYTES / 1024 / 1024 }));
+    let checked: { backup: Backup; skipped: number };
+    try {
+      checked = checkBackup(JSON.parse(buffer.toString('utf8')), { maxItemBytes: MAX_STORE_BYTES, maxItems: MAX_STORE_FILES, idPattern: ID_PATTERN });
+    } catch (err) {
+      throw new Error(err instanceof BackupError && err.code === 'newer' ? tm('main.backup.newer') : tm('main.backup.notBackup'));
+    }
+    // Items that have the same ID as an item on this computer. The window asks before it replaces them.
+    const existing = {} as Record<BackupCollection, string[]>;
+    for (const name of BACKUP_COLLECTIONS) {
+      existing[name] = [];
+      for (const item of checked.backup.collections[name]) {
+        if (await stat(libraryDir(name, `${item.id}.json`)).then((s) => s.isFile(), () => false)) existing[name].push(item.id);
+      }
+    }
+    return { name: basename(path), ...checked, existing };
+  });
+
   handle('app:openDataFolder', async () => {
     const dir = libraryDir();
     await mkdir(dir, { recursive: true });
@@ -410,6 +477,22 @@ function registerIpc(): void {
 // ---------- MCP (AI assistants) ----------
 
 let mcpConfig: McpConfig | undefined;
+let mcpConfigLoading: Promise<McpConfig> | undefined;
+
+/**
+ * The AI assistant settings. They load one time, and every caller gets the
+ * same object, so that a change from the window during start-up is not lost.
+ */
+function mcpSettings(): Promise<McpConfig> {
+  mcpConfigLoading ??= loadConfig().then(
+    (config) => (mcpConfig = config),
+    (err: unknown) => {
+      mcpConfigLoading = undefined;
+      throw err;
+    },
+  );
+  return mcpConfigLoading;
+}
 const pending = new Map<string, { resolve: (r: WindowResult) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 let windowReady: Promise<void> = Promise.resolve();
 let markWindowReady: () => void = () => undefined;
@@ -497,23 +580,26 @@ function registerMcpIpc(): void {
     if (reply.ok === true) p.resolve(reply.result ?? {});
     else p.reject(new Error(typeof reply.error === 'string' ? reply.error : 'The app could not do this.'));
   });
-  handle('mcp:getConfig', () => mcpPublicConfig());
-  handle('mcp:getToken', async () => {
-    if (!mcpConfig) mcpConfig = await loadConfig();
-    return mcpConfig.token;
+  handle('mcp:getConfig', async () => {
+    await mcpSettings().catch(() => undefined);
+    return mcpPublicConfig();
   });
-  handle('mcp:setConfig', async (_event, patch: { enabled?: unknown; confirmPrint?: unknown }) => {
-    if (!mcpConfig) mcpConfig = await loadConfig();
-    if (typeof patch?.enabled === 'boolean') mcpConfig.enabled = patch.enabled;
-    if (typeof patch?.confirmPrint === 'boolean') mcpConfig.confirmPrint = patch.confirmPrint;
-    await saveConfig(mcpConfig);
+  handle('mcp:getToken', async () => (await mcpSettings()).token);
+  // The token comes only from Import data, from a file that the user chose.
+  handle('mcp:setConfig', async (_event, patch: { enabled?: unknown; confirmPrint?: unknown; token?: unknown }) => {
+    const config = await mcpSettings();
+    if (patch?.token !== undefined && !isValidToken(patch.token)) throw new Error('The token is not valid.');
+    if (typeof patch?.enabled === 'boolean') config.enabled = patch.enabled;
+    if (typeof patch?.confirmPrint === 'boolean') config.confirmPrint = patch.confirmPrint;
+    if (isValidToken(patch?.token)) config.token = patch.token;
+    await saveConfig(config);
     await applyMcpConfig();
     return mcpPublicConfig();
   });
   handle('mcp:newToken', async () => {
-    if (!mcpConfig) mcpConfig = await loadConfig();
-    mcpConfig.token = newToken();
-    await saveConfig(mcpConfig);
+    const config = await mcpSettings();
+    config.token = newToken();
+    await saveConfig(config);
     await applyMcpConfig();
     return mcpPublicConfig();
   });
@@ -655,7 +741,11 @@ function buildMenu(): void {
       submenu: [
         // Reload and developer tools are for development only.
         ...(app.isPackaged ? [] : [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }, { type: 'separator' as const }]),
-        { role: 'resetZoom', label: tm('menu.actualSize') },
+        // Ctrl+0 or Cmd+0 fits the label to the design view, as in image editors. The window ignores it while the user types.
+        { label: tm('menu.fitLabel'), accelerator: 'CmdOrCtrl+0', click: () => mainWindow?.webContents.send('menu:fitLabel') },
+        { type: 'separator' },
+        // The size of the whole window content. Ctrl+0 is for the label, so this item has no shortcut.
+        { label: tm('menu.actualSize'), click: () => mainWindow?.webContents.setZoomLevel(0) },
         { role: 'zoomIn', label: tm('menu.zoomIn') },
         { role: 'zoomOut', label: tm('menu.zoomOut') },
         { type: 'separator' },
@@ -701,8 +791,9 @@ if (isFirstInstance) {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
-    mcpConfig = await loadConfig();
-    await applyMcpConfig().catch((err) => console.error(`MCP server did not start: ${String(err)}`));
+    await mcpSettings()
+      .then(applyMcpConfig)
+      .catch((err) => console.error(`MCP server did not start: ${String(err)}`));
   });
 
   app.on('window-all-closed', () => {

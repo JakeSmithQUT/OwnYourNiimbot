@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
-import { BatteryMedium, Bluetooth, CircleAlert, CircleCheck, FilePlus2, Info, Printer as PrinterIcon, Save, Settings as SettingsIcon, Tag, Usb } from 'lucide-react';
+import { BatteryMedium, Bluetooth, CircleAlert, CircleCheck, FilePlus2, Info, Printer as PrinterIcon, Save, Settings as SettingsIcon, Usb } from 'lucide-react';
+// The app icon artwork, made by scripts/make-icon.mjs with build/icon.png.
+import logoUrl from './logo.svg';
 import { appStore, loadSettings, markDirty, requestNewLabel, saveTemplate } from './state/app';
 import { isNewLabelKey } from './state/newLabel';
 import { usePrinter } from './state/printer';
@@ -81,7 +83,7 @@ export function App() {
     <div className="app" key={language}>
       <nav className="rail">
         <div className="logo" title="OwnYourNiimbot">
-          <Tag size={22} />
+          <img src={logoUrl} alt="OwnYourNiimbot" width={40} height={40} draggable={false} />
         </div>
         {NAV.map((n) => (
           <button key={n.view} className={state.view === n.view ? 'active' : ''} onClick={() => appStore.set({ view: n.view })}>

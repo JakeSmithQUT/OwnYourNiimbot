@@ -33,7 +33,7 @@ export const editor = {
   'design.toolbar.zoomOut': 'Zoom out',
   'design.toolbar.zoomHint': '100% is the real size on a 96 dpi screen',
   'design.toolbar.zoomIn': 'Zoom in',
-  'design.toolbar.fit': 'Fit to window',
+  'design.toolbar.fit': 'Fit to window (Ctrl+0)',
   'design.toolbar.snap': 'Snap to grid',
   'design.toolbar.printArea': 'Show the print area',
   'design.toolbar.alignLeft': 'Align left',
@@ -105,6 +105,7 @@ export const editor = {
   'props.textSize': 'Text size',
   'props.lineWidth': 'Line width',
   'props.bold': 'Bold',
+  'props.boldTitle': 'Bold (Ctrl+B)',
 
   // Properties panel, menu to insert a data field
   'props.field.insert': 'Insert a data field…',
@@ -123,7 +124,9 @@ export const editor = {
   'props.lineSpacing': 'Line spacing',
   'props.style': 'Style',
   'props.italic': 'Italic',
+  'props.italicTitle': 'Italic (Ctrl+I)',
   'props.underline': 'Underline',
+  'props.underlineTitle': 'Underline (Ctrl+U)',
   'props.strikethrough': 'Strikethrough',
   'props.align.left': 'Left',
   'props.align.centre': 'Centre',

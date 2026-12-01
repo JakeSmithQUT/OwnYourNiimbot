@@ -69,6 +69,8 @@ The printer does not need to be paired in the system settings. The app remembers
 
 Press Ctrl+S to save the label. To keep a saved label and make a new one from it, change the name and save.
 
+Press Ctrl+0 to fit the whole label to the design area. While you edit a text, the usual text keys work: Ctrl+B, Ctrl+I and Ctrl+U for bold, italic and underline of the selected words, Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A, copy, cut and paste, Home and End, and Ctrl with the arrow keys to move by word. On macOS, use Cmd instead of Ctrl, and Option with the arrow keys to move by word.
+
 ### Templates
 
 The **Templates** page shows each design in the sizes that suit it. The list at the top shows the sizes that match the loaded roll, the NIIMBOT rolls for your printer, or every size. Click a size to open the design, then change the text.
@@ -131,6 +133,11 @@ The installed app checks the [Releases](https://github.com/JakeSmithQUT/OwnYourN
 ## Privacy
 
 The app has no account, no analytics and no cloud service. The update check is its only internet connection: it asks GitHub for the latest release, and GitHub gets the app version and your IP address. Labels, history and settings stay in the app data folder (**Settings**, **Open data folder**).
+
+## Move to another computer
+
+1. Go to **Settings**, **Data**, and click **Export data…**. The app saves your saved labels, the print history, the settings and the remembered roll sizes in one file. The file includes the AI assistant token only if you select **Include the AI assistant token**.
+2. On the other computer, click **Import data…** and select the file. The app checks every label in the file before it saves anything, shows what the file contains, and asks before it replaces labels or settings that are already on that computer.
 
 ## Build from source
 

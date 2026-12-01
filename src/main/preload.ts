@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { Backup, BackupCollection } from './backup';
 
 export interface DeviceEntry {
   id: string;
@@ -45,6 +46,16 @@ export interface McpPublicConfig {
   bridgeAvailable: boolean;
 }
 
+/** A checked data file from Import data. */
+export interface BackupFile {
+  name: string;
+  backup: Backup;
+  /** Items left out because their ID, size or form is not valid. */
+  skipped: number;
+  /** IDs in each collection that are also on this computer. */
+  existing: Record<BackupCollection, string[]>;
+}
+
 function listen<T>(channel: string, cb: (value: T) => void): () => void {
   const handler = (_event: IpcRendererEvent, value: T) => cb(value);
   ipcRenderer.on(channel, handler);
@@ -79,11 +90,18 @@ const api = {
     ready: () => ipcRenderer.send('mcp:ready'),
     getConfig: (): Promise<McpPublicConfig> => ipcRenderer.invoke('mcp:getConfig'),
     getToken: (): Promise<string> => ipcRenderer.invoke('mcp:getToken'),
-    setConfig: (patch: { enabled?: boolean; confirmPrint?: boolean }): Promise<McpPublicConfig> => ipcRenderer.invoke('mcp:setConfig', patch),
+    /** The token only from Import data. */
+    setConfig: (patch: { enabled?: boolean; confirmPrint?: boolean; token?: string }): Promise<McpPublicConfig> => ipcRenderer.invoke('mcp:setConfig', patch),
     newToken: (): Promise<McpPublicConfig> => ipcRenderer.invoke('mcp:newToken'),
   },
   clipboard: {
     readText: (): Promise<string> => ipcRenderer.invoke('clipboard:readText'),
+  },
+  data: {
+    /** Saves all user data in one file. The AI assistant token only when `includeToken` is true. */
+    export: (opts: { includeToken: boolean }): Promise<boolean> => ipcRenderer.invoke('data:export', opts),
+    /** Asks for a data file and checks it. Writes nothing. Null when the user cancels. */
+    open: (): Promise<BackupFile | null> => ipcRenderer.invoke('data:open'),
   },
   updates: {
     getStatus: (): Promise<UpdateStatus> => ipcRenderer.invoke('updates:getStatus'),
@@ -104,6 +122,8 @@ const api = {
     openExternal: (url: string): Promise<void> => ipcRenderer.invoke('app:openExternal', url),
     /** New label in the File menu. */
     onNewLabel: (cb: () => void) => listen('menu:newLabel', cb),
+    /** Fit label to window in the View menu. */
+    onFitLabel: (cb: () => void) => listen('menu:fitLabel', cb),
   },
 };
 

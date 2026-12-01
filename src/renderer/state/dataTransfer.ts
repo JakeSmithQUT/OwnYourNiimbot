@@ -1,0 +1,173 @@
+// Import data in Settings: checks every item of a data file with the same
+// rules as files from outside the app, then writes the items through the
+// store. The main process reads the file, checks its form and IDs, and finds
+// the items that are already on this computer (see src/main/backup.ts).
+
+import type { Backup, BackupCollection } from '../../main/backup';
+import type { BackupFile } from '../../main/preload';
+import { isPreview, validateTemplate } from '../editor/validate';
+import type { LabelTemplate } from '../editor/template';
+import { MODELS, PRINT_VARIANTS } from '../../printer/models';
+import { rollSizeOk } from '../../printer/labels';
+import { isLanguage } from '../../i18n/languages';
+import type { Settings } from './app';
+
+export interface ImportItem {
+  collection: BackupCollection;
+  id: string;
+  value: unknown;
+  /** An item with this ID is on this computer. */
+  exists: boolean;
+}
+
+export interface ImportPlan {
+  name: string;
+  appVersion: string;
+  createdAt: string;
+  items: ImportItem[];
+  /** Items that the checks left out. */
+  invalid: number;
+  labels: number;
+  history: number;
+  rolls: number;
+  /** The file has app settings, AI assistant settings or update settings. */
+  settings: boolean;
+  /** The settings of this computer would change. */
+  settingsExist: boolean;
+  assistant?: Backup['assistant'];
+  updates?: Backup['updates'];
+}
+
+const SETTINGS_ID = 'app';
+const THEMES = new Set(['system', 'light', 'dark']);
+const VARIANTS = new Set<string>(['auto', ...PRINT_VARIANTS.map((v) => v.value)]);
+const MODEL_NAMES = new Set(MODELS.map((m) => m.name));
+
+const isObject = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const isNumberIn = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/** The app settings that the file may set. Values of the wrong type or out of range are left out. */
+export function cleanSettings(v: unknown): Partial<Settings> | undefined {
+  if (!isObject(v)) return undefined;
+  const out: Partial<Settings> = {};
+  if (typeof v.theme === 'string' && THEMES.has(v.theme)) out.theme = v.theme as Settings['theme'];
+  if (typeof v.modelName === 'string' && MODEL_NAMES.has(v.modelName)) out.modelName = v.modelName;
+  if (typeof v.variant === 'string' && VARIANTS.has(v.variant)) out.variant = v.variant as Settings['variant'];
+  if (isNumberIn(v.threshold, 40, 220)) out.threshold = Math.round(v.threshold);
+  if (isNumberIn(v.gridMm, 0.05, 20)) out.gridMm = v.gridMm;
+  for (const key of ['flip180', 'snap', 'autoLabelSize', 'printArea'] as const) if (typeof v[key] === 'boolean') out[key] = v[key];
+  if (isObject(v.densityByModel)) {
+    const density: Record<string, number> = Object.create(null) as Record<string, number>;
+    for (const [model, value] of Object.entries(v.densityByModel).slice(0, 500)) {
+      if (MODEL_NAMES.has(model) && isNumberIn(value, 1, 20) && Number.isInteger(value)) density[model] = value;
+    }
+    out.densityByModel = { ...density };
+  }
+  if (isLanguage(v.language)) out.language = v.language;
+  return out;
+}
+
+/** A saved label with the ID of its store file. */
+function cleanLabel(v: unknown, id: string): LabelTemplate {
+  return { ...validateTemplate(v), id };
+}
+
+function cleanHistory(v: unknown, id: string): Record<string, unknown> {
+  if (!isObject(v)) throw new Error('not an object');
+  const template = validateTemplate(v.template);
+  return {
+    id,
+    time: isNumberIn(v.time, 0, 8.64e15) ? v.time : Date.now(),
+    name: typeof v.name === 'string' ? v.name.slice(0, 200) : template.name,
+    labels: isNumberIn(v.labels, 0, 1e6) ? Math.round(v.labels) : 0,
+    modelName: typeof v.modelName === 'string' ? v.modelName.slice(0, 50) : '',
+    thumbnail: isPreview(v.thumbnail) ? v.thumbnail : undefined,
+    template,
+  };
+}
+
+/** The store ID of a roll barcode, as in state/roll.ts. */
+const rollId = (barcode: string) => barcode.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100);
+
+function cleanRoll(v: unknown, id: string): Record<string, unknown> {
+  if (!isObject(v) || typeof v.barcode !== 'string' || !v.barcode || v.barcode.length > 200 || rollId(v.barcode) !== id) throw new Error('not a roll');
+  if (!rollSizeOk(v.widthMm, v.lengthMm)) throw new Error('roll size');
+  const labelType = typeof v.labelType === 'number' && Number.isInteger(v.labelType) && v.labelType >= 0 && v.labelType <= 255 ? v.labelType : undefined;
+  return { barcode: v.barcode, widthMm: v.widthMm, lengthMm: v.lengthMm, labelType, updatedAt: isNumberIn(v.updatedAt, 0, 8.64e15) ? v.updatedAt : Date.now() };
+}
+
+/**
+ * Checks every item of a data file. Nothing is written here. Items that are
+ * not valid are left out and counted.
+ */
+export function planImport(file: BackupFile): ImportPlan {
+  const { backup } = file;
+  const items: ImportItem[] = [];
+  let invalid = file.skipped;
+  const plan: ImportPlan = {
+    name: file.name,
+    appVersion: backup.appVersion,
+    createdAt: backup.createdAt,
+    items,
+    invalid: 0,
+    labels: 0,
+    history: 0,
+    rolls: 0,
+    settings: false,
+    settingsExist: false,
+    assistant: backup.assistant,
+    updates: backup.updates,
+  };
+  for (const [collection, list] of Object.entries(backup.collections) as [BackupCollection, Backup['collections'][BackupCollection]][]) {
+    const existing = new Set(file.existing[collection] ?? []);
+    for (const { id, value } of list) {
+      let clean: unknown;
+      try {
+        if (collection === 'templates' || collection === 'labels') clean = cleanLabel(value, id);
+        else if (collection === 'history') clean = cleanHistory(value, id);
+        else if (collection === 'rolls') clean = cleanRoll(value, id);
+        else if (collection === 'settings' && id === SETTINGS_ID) clean = cleanSettings(value);
+      } catch {
+        clean = undefined;
+      }
+      if (clean === undefined) {
+        invalid++;
+        continue;
+      }
+      items.push({ collection, id, value: clean, exists: existing.has(id) });
+      if (collection === 'templates' || collection === 'labels') plan.labels++;
+      else if (collection === 'history') plan.history++;
+      else if (collection === 'rolls') plan.rolls++;
+      else plan.settings = true;
+    }
+  }
+  plan.invalid = invalid;
+  if (backup.assistant || backup.updates) plan.settings = true;
+  plan.settingsExist = items.some((i) => i.collection === 'settings' && i.exists) || Boolean(file.existing.settings?.length);
+  return plan;
+}
+
+/**
+ * True when the AI assistant or update settings in the file are not the same
+ * as those on this computer. Every computer has these settings, so the import
+ * asks before it changes them, also when there is no app settings file yet.
+ */
+export function appSettingsDiffer(plan: ImportPlan, current: { enabled: boolean; confirmPrint: boolean; token?: string; checkOnLaunch: boolean }): boolean {
+  const a = plan.assistant;
+  if (a && (a.enabled !== current.enabled || a.confirmPrint !== current.confirmPrint || (a.token !== undefined && a.token !== current.token))) return true;
+  return Boolean(plan.updates && plan.updates.checkOnLaunch !== current.checkOnLaunch);
+}
+
+/** The labels, history entries and roll sizes that are already on this computer. Settings count as one. */
+export function existingCount(plan: ImportPlan): number {
+  return plan.items.filter((i) => i.exists && i.collection !== 'settings').length + (plan.settingsExist ? 1 : 0);
+}
+
+/**
+ * The items to write. With `replace` false, items that are on this computer
+ * stay as they are, and so do the settings when this computer has settings.
+ */
+export function itemsToWrite(plan: ImportPlan, replace: boolean): { items: ImportItem[]; settings: boolean } {
+  const settings = plan.settings && (replace || !plan.settingsExist);
+  return { items: plan.items.filter((i) => (i.collection === 'settings' ? settings : replace || !i.exists)), settings };
+}

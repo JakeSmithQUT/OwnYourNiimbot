@@ -50,6 +50,13 @@ import { PrintAreaOverlay } from '../components/PrintAreaOverlay';
 import { printArea } from '../../printer/printArea';
 import { t, tn, tr } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
+import { api } from '../api';
+import { isFitLabelKey, isTextEntry, shortcutKey, textEditAction } from '../editor/shortcuts';
+
+/** Fits the whole label into the visible part of the design view (Ctrl+0 or Cmd+0, and the Fit button). */
+function fitLabel(): void {
+  window.dispatchEvent(new Event('oyn-fit'));
+}
 
 export function useEditor(): number {
   return useVersion((fn) => editor.subscribe(fn), () => editor.version);
@@ -152,7 +159,7 @@ function Toolbar() {
       <button className="btn ghost icon" title={t('design.toolbar.zoomIn')} onClick={() => editor.setZoom(editor.zoom * 1.2)}>
         <ZoomIn size={17} />
       </button>
-      <button className="btn ghost icon" title={t('design.toolbar.fit')} onClick={() => window.dispatchEvent(new Event('oyn-fit'))}>
+      <button className="btn ghost icon" title={t('design.toolbar.fit')} onClick={fitLabel}>
         <Maximize size={16} />
       </button>
       <button className={`btn ghost icon${settings.snap ? ' active' : ''}`} title={t('design.toolbar.snap')} onClick={() => updateSettings({ snap: !settings.snap })}>
@@ -262,9 +269,28 @@ function Stage() {
   }, [model.dpi]);
 
   useEffect(() => {
-    const fit = () => stageRef.current && editor.fitZoom(stageRef.current.clientWidth, stageRef.current.clientHeight);
+    const fitOnce = () => {
+      const el = stageRef.current;
+      if (!el) return;
+      editor.fitZoom(el.clientWidth, el.clientHeight);
+      el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+      el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+    };
+    const fit = () => {
+      fitOnce();
+      // The scroll bars of a larger zoom go away after the first fit. Fit again to the space without them.
+      requestAnimationFrame(fitOnce);
+    };
+    // View > Fit label to window. The menu also has Ctrl+0, so it must not act while the user types in a field or a text element.
+    const fromMenu = () => {
+      if (!isTextEntry(document.activeElement) && !editor.editingText) fit();
+    };
     window.addEventListener('oyn-fit', fit);
-    return () => window.removeEventListener('oyn-fit', fit);
+    const offMenu = api.app.onFitLabel(fromMenu);
+    return () => {
+      window.removeEventListener('oyn-fit', fit);
+      offMenu();
+    };
   }, []);
 
   useEffect(() => {
@@ -295,21 +321,38 @@ function Stage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return;
+      // A text element that is being edited gets every key, except bold, italic, underline, undo and redo.
+      // Fabric handles the arrows, Home, End and Ctrl+A itself, and the text box handles copy, cut and paste.
+      const editing = editor.editingText;
+      if (editing && target === editing.hiddenTextarea) {
+        const action = textEditAction(e);
+        if (action) {
+          // Also when there is nothing to undo, so that the browser's own undo of the hidden text box does not run.
+          e.preventDefault();
+          editor.textEditShortcut(action);
+        }
+        return;
+      }
+      if (isTextEntry(target)) return;
       // Keys in a dialog, for example on its buttons, do not change the label behind it.
       if (target.closest?.('[role="dialog"]')) return;
-      const active = editor.active as unknown as { isEditing?: boolean } | undefined;
-      if (active?.isEditing) return;
-      const mod = e.ctrlKey || e.metaKey;
+      if (editing) return;
+      const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
       const key = e.key.toLowerCase();
+      // The letter key also on keyboards with other layouts, for example Cyrillic.
+      const letter = shortcutKey(e);
       const step = e.shiftKey ? 5 : 0.5;
       if (key === 'delete' || key === 'backspace') editor.deleteSelection();
-      else if (mod && key === 'z' && !e.shiftKey) void editor.undo();
-      else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) void editor.redo();
-      else if (mod && key === 'c') void editor.copy();
-      else if (mod && key === 'v') void editor.paste();
-      else if (mod && key === 'd') void editor.duplicate();
-      else if (mod && key === 'a') editor.selectAll();
+      else if (isFitLabelKey(e)) fitLabel();
+      else if (mod && letter === 'z' && !e.shiftKey) void editor.undo();
+      else if (mod && (letter === 'y' || (letter === 'z' && e.shiftKey))) void editor.redo();
+      else if (mod && letter === 'c') void editor.copy();
+      else if (mod && letter === 'v') void editor.paste();
+      else if (mod && letter === 'd') void editor.duplicate();
+      else if (mod && letter === 'a') editor.selectAll();
+      else if (mod && !e.shiftKey && letter === 'b') editor.toggleTextStyle('bold');
+      else if (mod && !e.shiftKey && letter === 'i') editor.toggleTextStyle('italic');
+      else if (mod && !e.shiftKey && letter === 'u') editor.toggleTextStyle('underline');
       else if (key === 'arrowleft') editor.nudge(-step, 0);
       else if (key === 'arrowright') editor.nudge(step, 0);
       else if (key === 'arrowup') editor.nudge(0, -step);
