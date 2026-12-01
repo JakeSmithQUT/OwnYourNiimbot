@@ -137,7 +137,7 @@ The app has no account, no analytics and no cloud service. The update check is i
 ## Move to another computer
 
 1. Go to **Settings**, **Data**, and click **Export data…**. The app saves your saved labels, the print history, the settings and the remembered roll sizes in one file. The file includes the AI assistant token only if you select **Include the AI assistant token**.
-2. On the other computer, click **Import data…** and select the file. The app checks every label in the file before it saves anything, shows what the file contains, and asks before it replaces labels or settings that are already on that computer.
+2. On the other computer, click **Import data…** and select the file. The app checks every label in the file before it saves anything, shows what the file contains, and asks before it replaces labels or settings that are already on that computer. Import data does not turn on AI assistant access, and it uses the token from the file only if you select **Use the AI assistant token from this file**.
 
 ## Build from source
 

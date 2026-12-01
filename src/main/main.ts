@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session, shell, type MenuItemConstructorOptions } from 'electron';
-import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { pickListFiles, readLimited, safeFileName, type ListFile } from './files';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
@@ -407,8 +407,12 @@ function registerIpc(): void {
   handle('data:export', async (_event, opts: { includeToken?: unknown }) => {
     if (!mainWindow) return false;
     const collections = {} as Record<BackupCollection, BackupItem[]>;
+    let bytes = 0;
     for (const name of BACKUP_COLLECTIONS) {
       collections[name] = (await readCollection(name)).filter((item): item is BackupItem => Boolean(item.value) && typeof item.value === 'object');
+      // Stop before the next folder when the data is already too large for one file.
+      bytes += collections[name].reduce((sum, item) => sum + JSON.stringify(item.value).length, 0);
+      if (bytes > MAX_BACKUP_BYTES) throw new Error(tm('main.backup.tooLarge', { size: MAX_BACKUP_BYTES / 1024 / 1024 }));
     }
     const mcp = await mcpSettings();
     const backup = makeBackup({
@@ -428,7 +432,9 @@ function registerIpc(): void {
       filters: [{ name: tm('main.backup.fileType'), extensions: ['json'] }],
     });
     if (result.canceled || !result.filePath) return false;
-    await writeFile(result.filePath, json, 'utf8');
+    // The file can hold the AI assistant token and personal data, so only the user can read it on macOS and Linux.
+    await writeFile(result.filePath, json, { encoding: 'utf8', mode: 0o600 });
+    if (process.platform !== 'win32') await chmod(result.filePath, 0o600).catch(() => undefined);
     return true;
   });
 

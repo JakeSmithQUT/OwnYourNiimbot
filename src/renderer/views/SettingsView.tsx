@@ -5,7 +5,7 @@ import type { McpPublicConfig } from '../../main/preload';
 import { toast } from '../state/app';
 import { api, errorText } from '../api';
 import { appStore, loadSettings, updateSettings, type Settings } from '../state/app';
-import { appSettingsDiffer, existingCount, itemsToWrite, planImport, type ImportPlan } from '../state/dataTransfer';
+import { appSettingsDiffer, assistantNotImported, existingCount, itemsToWrite, planImport, safeAssistantPatch, type ImportPlan } from '../state/dataTransfer';
 import { loadRememberedRolls } from '../state/roll';
 import { MODELS, PRINT_VARIANTS, type PrintVariant } from '../../printer/models';
 import { Check, Field, Modal, Segmented } from '../components/ui';
@@ -176,8 +176,12 @@ function ExportDialog(props: { onClose: () => void }) {
   );
 }
 
-/** Writes the checked items of a data file, then loads the new settings and roll sizes. Returns the number of items written. */
-async function runImport(plan: ImportPlan, replace: boolean): Promise<number> {
+/**
+ * Writes the checked items of a data file, then loads the new settings and
+ * roll sizes. The token of the file only with `useToken`. Returns the number
+ * of items written.
+ */
+async function runImport(plan: ImportPlan, replace: boolean, useToken: boolean): Promise<number> {
   const { items, settings } = itemsToWrite(plan, replace);
   let written = 0;
   for (const item of items) {
@@ -187,11 +191,18 @@ async function runImport(plan: ImportPlan, replace: boolean): Promise<number> {
     written++;
   }
   if (settings) {
-    if (plan.assistant) await api.mcp.setConfig(plan.assistant);
+    if (plan.assistant) {
+      const patch = safeAssistantPatch(plan.assistant, await api.mcp.getConfig());
+      if (Object.keys(patch).length) await api.mcp.setConfig(patch);
+    }
     if (plan.updates) await api.updates.setCheckOnLaunch(plan.updates.checkOnLaunch);
     await loadSettings();
     const language = appStore.get().settings.language;
     if (language) await chooseLanguage(language);
+  }
+  if (useToken && plan.assistant?.token) {
+    await api.mcp.setConfig({ token: plan.assistant.token });
+    written++;
   }
   await loadRememberedRolls();
   return written;
@@ -202,16 +213,18 @@ function ImportDialog(props: { plan: ImportPlan; onClose: () => void; onDone: ()
   const { plan } = props;
   const language = useLanguage();
   const [replace, setReplace] = useState(false);
+  // The token of a file from another person is known to that person, so it is off by default.
+  const [useToken, setUseToken] = useState(false);
   const [busy, setBusy] = useState(false);
   const existing = existingCount(plan);
   const toWrite = itemsToWrite(plan, replace);
-  const count = toWrite.items.length + (toWrite.settings && (plan.assistant || plan.updates) ? 1 : 0);
+  const count = toWrite.items.length + (toWrite.settings && (plan.assistant || plan.updates) ? 1 : 0) + (useToken ? 1 : 0);
   const created = new Date(plan.createdAt);
   const date = Number.isNaN(created.getTime()) ? '–' : created.toLocaleDateString(language);
   const run = async () => {
     setBusy(true);
     try {
-      const written = await runImport(plan, replace);
+      const written = await runImport(plan, replace, useToken);
       toast(tn('settings.import.done', written), 'success');
       props.onDone();
     } catch (err) {
@@ -258,6 +271,7 @@ function ImportDialog(props: { plan: ImportPlan; onClose: () => void; onDone: ()
           </ul>
         </>
       )}
+      {assistantNotImported(plan.assistant) && <p className="muted">{t('settings.import.assistantNote')}</p>}
       {plan.invalid > 0 && <div className="notice warn">{tn('settings.import.invalid', plan.invalid)}</div>}
       {existing > 0 && (
         <>
@@ -270,6 +284,14 @@ function ImportDialog(props: { plan: ImportPlan; onClose: () => void; onDone: ()
             <input type="radio" name="import-existing" checked={replace} onChange={() => setReplace(true)} />
             <span>{t('settings.import.replace')}</span>
           </label>
+        </>
+      )}
+      {plan.assistant?.token && (
+        <>
+          <Check checked={useToken} onChange={setUseToken}>
+            {t('settings.import.useToken')}
+          </Check>
+          <small className="muted">{t('settings.import.useTokenHint')}</small>
         </>
       )}
     </Modal>
@@ -287,8 +309,7 @@ function DataSettings(props: { onImported: () => void }) {
       const next = planImport(file);
       if (!next.settingsExist && (next.assistant || next.updates)) {
         const [mcp, updates] = await Promise.all([api.mcp.getConfig(), api.updates.getStatus()]);
-        const token = next.assistant?.token ? await api.mcp.getToken() : undefined;
-        next.settingsExist = appSettingsDiffer(next, { enabled: mcp.enabled, confirmPrint: mcp.confirmPrint, token, checkOnLaunch: updates.checkOnLaunch });
+        next.settingsExist = appSettingsDiffer(next, { enabled: mcp.enabled, confirmPrint: mcp.confirmPrint, checkOnLaunch: updates.checkOnLaunch });
       }
       setPlan(next);
     } catch (err) {

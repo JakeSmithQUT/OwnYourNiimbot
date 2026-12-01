@@ -148,13 +148,30 @@ export function planImport(file: BackupFile): ImportPlan {
 }
 
 /**
- * True when the AI assistant or update settings in the file are not the same
- * as those on this computer. Every computer has these settings, so the import
- * asks before it changes them, also when there is no app settings file yet.
+ * The AI assistant settings that an import may change. A data file can come
+ * from another person, so it can only make the app safer: turn access off and
+ * turn print approval on. It never turns access on or approval off. The token
+ * of a file is used only when the user selects it in the import dialog.
  */
-export function appSettingsDiffer(plan: ImportPlan, current: { enabled: boolean; confirmPrint: boolean; token?: string; checkOnLaunch: boolean }): boolean {
-  const a = plan.assistant;
-  if (a && (a.enabled !== current.enabled || a.confirmPrint !== current.confirmPrint || (a.token !== undefined && a.token !== current.token))) return true;
+export function safeAssistantPatch(fromFile: Backup['assistant'], current: { enabled: boolean; confirmPrint: boolean }): { enabled?: false; confirmPrint?: true } {
+  const patch: { enabled?: false; confirmPrint?: true } = {};
+  if (fromFile?.enabled === false && current.enabled) patch.enabled = false;
+  if (fromFile?.confirmPrint === true && !current.confirmPrint) patch.confirmPrint = true;
+  return patch;
+}
+
+/** True when the file has AI assistant settings that an import does not use: access on, or print approval off. */
+export function assistantNotImported(fromFile: Backup['assistant']): boolean {
+  return Boolean(fromFile && (fromFile.enabled || !fromFile.confirmPrint));
+}
+
+/**
+ * True when the import would change the AI assistant or update settings of
+ * this computer. Every computer has these settings, so the import asks before
+ * it changes them, also when there is no app settings file yet.
+ */
+export function appSettingsDiffer(plan: ImportPlan, current: { enabled: boolean; confirmPrint: boolean; checkOnLaunch: boolean }): boolean {
+  if (Object.keys(safeAssistantPatch(plan.assistant, current)).length) return true;
   return Boolean(plan.updates && plan.updates.checkOnLaunch !== current.checkOnLaunch);
 }
 

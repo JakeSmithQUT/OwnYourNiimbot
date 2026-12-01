@@ -74,11 +74,21 @@ export function checkBackup(raw: unknown, limits: BackupLimits): { backup: Backu
     const items: BackupItem[] = [];
     const seen = new Set<string>();
     if (Array.isArray(list)) {
-      for (const item of list) {
+      for (const [index, item] of list.entries()) {
+        if (items.length >= limits.maxItems) {
+          // The folder limit: the rest of the list is left out without more work.
+          skipped += list.length - index;
+          break;
+        }
         const id = isObject(item) ? item.id : undefined;
         const value = isObject(item) ? item.value : undefined;
-        const json = isObject(value) ? JSON.stringify(value) : undefined;
-        if (typeof id !== 'string' || !limits.idPattern.test(id) || seen.has(id) || json === undefined || json.length > limits.maxItemBytes || items.length >= limits.maxItems) {
+        // The cheap checks come first, so that items with a bad ID are never serialised.
+        if (typeof id !== 'string' || !limits.idPattern.test(id) || seen.has(id) || !isObject(value)) {
+          skipped++;
+          continue;
+        }
+        const json = JSON.stringify(value);
+        if (json.length > limits.maxItemBytes) {
           skipped++;
           continue;
         }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BACKUP_FORMAT, BACKUP_VERSION, BackupError, checkBackup, makeBackup, type BackupCollection, type BackupItem } from '../src/main/backup';
-import { appSettingsDiffer, cleanSettings, existingCount, itemsToWrite, planImport } from '../src/renderer/state/dataTransfer';
+import { appSettingsDiffer, assistantNotImported, cleanSettings, existingCount, itemsToWrite, planImport, safeAssistantPatch } from '../src/renderer/state/dataTransfer';
 import type { BackupFile } from '../src/main/preload';
 
 const LIMITS = { maxItemBytes: 25 * 1024 * 1024, maxItems: 5000, idPattern: /^[A-Za-z0-9_-]{1,100}$/ };
@@ -68,6 +68,7 @@ describe('data file form', () => {
     expect(small.backup.collections.history).toHaveLength(0);
     const few = checkBackup(file({ rolls: [1, 2, 3].map((n) => ({ id: `r${n}`, value: {} })) }), { ...LIMITS, maxItems: 2 });
     expect(few.backup.collections.rolls).toHaveLength(2);
+    expect(few.skipped).toBe(1);
   });
 
   it('keeps the AI assistant token only when it has the app format', () => {
@@ -123,16 +124,30 @@ describe('import plan', () => {
     expect(replace.settings).toBe(true);
   });
 
+  // A data file can come from another person. It must never turn on access with a token that its author knows.
+  it('never turns AI assistant access on or print approval off', () => {
+    const risky = { enabled: true, confirmPrint: false, token: TOKEN };
+    expect(safeAssistantPatch(risky, { enabled: false, confirmPrint: true })).toEqual({});
+    expect(safeAssistantPatch(risky, { enabled: true, confirmPrint: false })).toEqual({});
+    expect(safeAssistantPatch({ enabled: false, confirmPrint: true }, { enabled: true, confirmPrint: false })).toEqual({ enabled: false, confirmPrint: true });
+    expect(safeAssistantPatch(undefined, { enabled: true, confirmPrint: true })).toEqual({});
+    expect(assistantNotImported(risky)).toBe(true);
+    expect(assistantNotImported({ enabled: false, confirmPrint: true })).toBe(false);
+  });
+
   it('asks before it changes the AI assistant or update settings of this computer', () => {
-    const plan = planImport(opened(file({}, { assistant: { enabled: true, confirmPrint: false, token: TOKEN }, updates: { checkOnLaunch: true } })));
-    const same = { enabled: true, confirmPrint: false, token: TOKEN, checkOnLaunch: true };
-    expect(appSettingsDiffer(plan, same)).toBe(false);
-    expect(appSettingsDiffer(plan, { ...same, enabled: false })).toBe(true);
-    expect(appSettingsDiffer(plan, { ...same, token: 'c'.repeat(43) })).toBe(true);
-    expect(appSettingsDiffer(plan, { ...same, checkOnLaunch: false })).toBe(true);
-    plan.settingsExist = true;
-    expect(existingCount(plan)).toBe(1);
-    expect(itemsToWrite(plan, false).settings).toBe(false);
+    const safer = planImport(opened(file({}, { assistant: { enabled: false, confirmPrint: true, token: TOKEN }, updates: { checkOnLaunch: true } })));
+    const current = { enabled: false, confirmPrint: true, checkOnLaunch: true };
+    expect(appSettingsDiffer(safer, current)).toBe(false);
+    expect(appSettingsDiffer(safer, { ...current, enabled: true })).toBe(true);
+    expect(appSettingsDiffer(safer, { ...current, confirmPrint: false })).toBe(true);
+    expect(appSettingsDiffer(safer, { ...current, checkOnLaunch: false })).toBe(true);
+    // Settings that an import never uses are no change.
+    const risky = planImport(opened(file({}, { assistant: { enabled: true, confirmPrint: false, token: TOKEN } })));
+    expect(appSettingsDiffer(risky, current)).toBe(false);
+    safer.settingsExist = true;
+    expect(existingCount(safer)).toBe(1);
+    expect(itemsToWrite(safer, false).settings).toBe(false);
   });
 
   it('imports the settings on a computer that has none', () => {
