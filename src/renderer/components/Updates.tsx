@@ -2,7 +2,8 @@ import { CircleCheck, Download, RefreshCw, RotateCw, Sparkles, X } from 'lucide-
 import { formatMegabytes, formatSpeed } from '../../main/updateRules';
 import type { UpdateStatus } from '../../main/preload';
 import { api } from '../api';
-import { appStore, saveTemplate, toast } from '../state/app';
+import { appStore, hasUnsavedTabs, toast } from '../state/app';
+import { flushSession } from '../state/session';
 import { createStore } from '../state/store';
 import { Check } from './ui';
 import { t } from '../i18n';
@@ -20,10 +21,10 @@ export function startUpdateTracking(): void {
   void api.updates.getStatus().then((status) => updateStore.set({ status }));
 }
 
-/** Saves the open label if it has changes, then restarts the app to install the update. */
+/** Writes the open tabs, with their changes, for the next start, then restarts the app to install the update. */
 async function restartAndInstall(): Promise<void> {
   try {
-    if (appStore.get().dirty) await saveTemplate();
+    await flushSession();
     await api.updates.install();
   } catch (err) {
     toast((err as Error).message, 'error');
@@ -44,7 +45,8 @@ export function progressText(s: UpdateStatus): string {
  */
 export function UpdateBanner() {
   const { status, dismissed, updatedSeen } = updateStore.use();
-  const { dirty } = appStore.use();
+  appStore.use();
+  const unsaved = hasUnsavedTabs();
   if (status?.updatedFrom && !updatedSeen && status.state !== 'ready') {
     return (
       <div className="update-banner" role="status">
@@ -81,9 +83,12 @@ export function UpdateBanner() {
     return (
       <div className="update-banner" role="status">
         <RotateCw size={16} />
-        <span>{t(dirty ? 'updates.readyToInstallSave' : 'updates.readyToInstall', { version: status.version })}</span>
+        <span>
+          {t('updates.readyToInstall', { version: status.version })}
+          {unsaved && ` ${t('updates.unsavedKept')}`}
+        </span>
         <button className="btn small primary" onClick={() => void restartAndInstall()}>
-          {dirty ? t('updates.saveAndRestart') : t('updates.restartNow')}
+          {t('updates.restartNow')}
         </button>
         <button className="btn small ghost" onClick={close}>
           {t('updates.later')}
@@ -111,13 +116,14 @@ export function UpdateBanner() {
 /** A button in the top bar while an update waits to install, like the download arrow in Discord. */
 export function UpdatePill() {
   const { status } = updateStore.use();
-  const { dirty } = appStore.use();
+  appStore.use();
+  const unsaved = hasUnsavedTabs();
   if (status?.state !== 'ready' || status.mode !== 'install') return null;
   return (
     <button
       className="update-pill"
       onClick={() => void restartAndInstall()}
-      title={t(dirty ? 'updates.pillTitleSave' : 'updates.pillTitle', { version: status.version ?? '' })}
+      title={`${t('updates.pillTitle', { version: status.version ?? '' })}${unsaved ? ` ${t('updates.unsavedKept')}` : ''}`}
     >
       <RotateCw size={14} /> {t('updates.restartToUpdate')}
     </button>

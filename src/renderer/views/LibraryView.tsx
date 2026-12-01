@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Database, Search, Sparkles } from 'lucide-react';
 import { CATEGORIES, DESIGNS, isRoundSize, type Category, type Size, type TemplateDesign } from '../templates/catalogue';
 import { buildTemplate, fitFor, thumbnail, type Fit } from '../templates/materialise';
-import { appStore, confirmDiscard, openTemplate, toast } from '../state/app';
+import { appStore, openInTab, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
 import { rollEditorSize, rollStore } from '../state/roll';
 import type { PrinterModel } from '../../printer/models';
@@ -145,9 +145,8 @@ export function LibraryView() {
   const templateCount = DESIGNS.reduce((n, d) => n + d.sizes.length, 0);
 
   const open = async (design: TemplateDesign, [w, h]: Size) => {
-    if (!confirmDiscard()) return;
     const built = await buildTemplate(design, w, h);
-    const opened = await openTemplate({ ...built, id: '', createdAt: Date.now(), updatedAt: Date.now() });
+    const opened = await openInTab({ ...built, id: '', createdAt: Date.now(), updatedAt: Date.now() });
     if (opened && design.sampleData) {
       const have = new Set((dataset?.columns ?? []).map((c) => c.toLowerCase()));
       if (!design.sampleData.columns.every((c) => have.has(c.toLowerCase()))) {

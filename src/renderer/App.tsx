@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
-import { BatteryMedium, Bluetooth, CircleAlert, CircleCheck, FilePlus2, Info, Printer as PrinterIcon, Save, Settings as SettingsIcon, Usb } from 'lucide-react';
-// The app icon artwork, made by scripts/make-icon.mjs with build/icon.png.
+import { useEffect, useState } from 'react';
+import { BatteryMedium, Bluetooth, CircleAlert, CircleCheck, FilePlus2, Info, Pencil, Printer as PrinterIcon, Save, SaveAll, Settings as SettingsIcon, Usb } from 'lucide-react';
+// The app icon artwork, made by scripts/make-icon.mjs with build/icon.png. The dev build has a warm tile.
 import logoUrl from './logo.svg';
-import { appStore, loadSettings, markDirty, requestNewLabel, saveTemplate } from './state/app';
+import devLogoUrl from './logo-dev.svg';
+import { appStore, hasUnsavedTabs, loadSettings, markDirty, requestNewLabel, saveAllTabs, saveTemplate, tabKey, tabMenu, toast } from './state/app';
+import { startSessionSaving } from './state/session';
 import { isNewLabelKey } from './state/newLabel';
+import { tabShortcut } from './editor/shortcuts';
 import { usePrinter } from './state/printer';
 import { api } from './api';
 import { NAV } from './nav';
@@ -24,7 +27,25 @@ import { startUpdateTracking, UpdateBanner, UpdatePill } from './components/Upda
 import { WhatsNew } from './components/WhatsNew';
 import { LanguageMenu } from './components/LanguageMenu';
 import { NewLabelDialog } from './components/NewLabelDialog';
+import { CloseTabsDialog } from './components/CloseTabsDialog';
 import { t, useLanguage } from './i18n';
+
+/** Save all: saves every open label with changes that are not saved. */
+function saveAll(): Promise<void> {
+  return saveAllTabs().catch((err: unknown) => toast((err as Error).message, 'error'));
+}
+
+/** True in the dev build that installs next to the release (electron-builder.dev.yml). */
+function useDevChannel(): boolean {
+  const [dev, setDev] = useState(false);
+  useEffect(() => {
+    void api.app
+      .info()
+      .then((info) => setDev(info.channel === 'dev'))
+      .catch(() => undefined);
+  }, []);
+  return dev;
+}
 
 export function App() {
   const state = appStore.use();
@@ -37,10 +58,15 @@ export function App() {
     startRollTracking();
     startMcpHandlers();
     startUpdateTracking();
+    startSessionSaving();
     const offMenu = api.app.onNewLabel(() => requestNewLabel());
+    const offSaveAll = api.app.onSaveAll(() => void saveAll());
+    const offTabs = api.app.onTabCommand((type) => tabMenu({ type }));
     const offContent = editor.onContentChange(() => markDirty());
     return () => {
       offMenu();
+      offSaveAll();
+      offTabs();
       offContent();
     };
   }, []);
@@ -60,9 +86,17 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
+      const inDialog = Boolean((e.target as HTMLElement | null)?.closest?.('[role="dialog"]'));
+      const tab = tabShortcut(e);
+      if (tab) {
+        // The tab shortcuts work on every page, but not in a dialog. Prevented here, so that the menu item does not run them again.
+        e.preventDefault();
+        if (!inDialog) tabKey(tab);
+        return;
+      }
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void saveTemplate();
+        if (!appStore.get().closing) void saveTemplate().catch((err: unknown) => toast((err as Error).message, 'error'));
       } else if (mod && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         appStore.set({ printOpen: true });
@@ -76,14 +110,16 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const dev = useDevChannel();
+  const unsaved = hasUnsavedTabs();
   const battery = batteryPercent(p.info.batteryLevel);
   const modelName = p.info.model?.name;
 
   return (
     <div className="app" key={language}>
       <nav className="rail">
-        <div className="logo" title="OwnYourNiimbot">
-          <img src={logoUrl} alt="OwnYourNiimbot" width={40} height={40} draggable={false} />
+        <div className="logo" title={dev ? 'OwnYourNiimbot Dev' : 'OwnYourNiimbot'}>
+          <img src={dev ? devLogoUrl : logoUrl} alt={dev ? 'OwnYourNiimbot Dev' : 'OwnYourNiimbot'} width={40} height={40} draggable={false} />
         </div>
         {NAV.map((n) => (
           <button key={n.view} className={state.view === n.view ? 'active' : ''} onClick={() => appStore.set({ view: n.view })}>
@@ -102,13 +138,23 @@ export function App() {
       <div className="main">
         <header className="topbar">
           {state.view === 'design' ? (
-            <input
-              className="title-input"
-              value={state.template.name}
-              onChange={(e) => appStore.set({ template: { ...state.template, name: e.target.value }, dirty: true })}
-              onKeyDown={(e) => e.stopPropagation()}
-              aria-label={t('app.labelName')}
-            />
+            // The name of the active label. It has its own colour and a pencil, so that it reads as the place to rename the label (the tabs only show the name).
+            <label className="title-edit" title={t('app.labelName')}>
+              <input
+                className="title-input"
+                value={state.template.name}
+                maxLength={200}
+                spellCheck={false}
+                onChange={(e) => appStore.set({ template: { ...state.template, name: e.target.value }, dirty: true })}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  // Enter and Escape end the change of the name.
+                  if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+                }}
+                aria-label={t('app.labelName')}
+              />
+              <Pencil size={14} aria-hidden="true" />
+            </label>
           ) : (
             <h1>{t(NAV.find((n) => n.view === state.view)?.label ?? 'app.nav.settings')}</h1>
           )}
@@ -119,8 +165,11 @@ export function App() {
               <button className="btn" onClick={requestNewLabel} title={t('app.newLabelTitle')}>
                 <FilePlus2 size={16} /> {t('labels.newLabel')}
               </button>
-              <button className="btn" onClick={() => void saveTemplate()} title={t('app.saveTitle')}>
+              <button className="btn" onClick={() => void saveTemplate().catch((err: unknown) => toast((err as Error).message, 'error'))} title={t('app.saveTitle')}>
                 <Save size={16} /> {t('common.save')}
+              </button>
+              <button className="btn" onClick={() => void saveAll()} disabled={!unsaved} title={t('app.saveAllTitle')}>
+                <SaveAll size={16} /> {t('tabs.saveAll')}
               </button>
             </>
           )}
@@ -162,6 +211,7 @@ export function App() {
       {state.printOpen && <PrintDialog onClose={() => appStore.set({ printOpen: false })} />}
       {state.connectOpen && <ConnectDialog onClose={() => appStore.set({ connectOpen: false })} />}
       <NewLabelDialog />
+      <CloseTabsDialog />
       <WhatsNew />
       {state.toast && (
         <div className={`toast ${state.toast.kind}`}>

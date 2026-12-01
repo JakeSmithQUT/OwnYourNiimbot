@@ -11,7 +11,8 @@ export const views = {
   'labels.noPreview': 'No preview',
   'labels.duplicate': 'Duplicate',
   'labels.export': 'Export',
-  'labels.copyName': '{name} copy',
+  'labels.copyName': '{name} - Copy',
+  'labels.copyNameNumbered': '{name} - Copy ({n})',
   'labels.deleteConfirm': 'Delete "{name}"? You cannot undo this.',
   'labels.fileType': 'Label file',
   'labels.imported': 'Imported "{name}"',
@@ -27,7 +28,6 @@ export const views = {
   'labels.new.width': 'Width',
   'labels.new.height': 'Height',
   'labels.new.saveTitle': 'Save the changes?',
-  'labels.new.saveText': 'The label "{name}" has changes that are not saved. Save them before you make a new label?',
   'labels.new.dontSave': "Don't save",
 
   // Templates view (template library)
@@ -61,6 +61,7 @@ export const views = {
   'print.connect': 'Connect a printer',
   'print.printButton_one': 'Print {count} label',
   'print.printButton_other': 'Print {count} labels',
+  'print.whichLabel': 'Label to print',
   'print.printed_one': 'Printed {count} label',
   'print.printed_other': 'Printed {count} labels',
   'print.tooMany': 'One print job can have up to {max} labels. Print fewer copies, or print the data in parts with From and To.',

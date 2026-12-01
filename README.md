@@ -63,11 +63,25 @@ The printer does not need to be paired in the system settings. The app remembers
 
 ## Design and print a label
 
-1. Click **New label** at the top of the **Design** page or on the **Labels** page, or press Ctrl+N. The app asks for the size and type of the label. Or start from a design on the **Templates** page.
+1. Click **New label** at the top of the **Design** page or on the **Labels** page, or press Ctrl+N. The app asks for the name, size and type of the label. Or start from a design on the **Templates** page.
 2. Add elements from the **Insert** panel on the left. Select an element to change it in the panel on the right.
 3. Click **Print**, check the preview, set the copies and the density, and click **Print**.
 
-Press Ctrl+S to save the label. To keep a saved label and make a new one from it, change the name and save.
+Press Ctrl+S to save the label. To rename the label, click its name next to the pencil at the top of the window. To keep a saved label and make a new one from it, change the name and save.
+
+### Tabs
+
+Each label opens in its own tab above the design area, so you can work on several labels at the same time. A saved label that is already open shows its tab. **Print** prints the label of the active tab; when more than one label is open, the print dialog lets you choose another one. Each tab has its own undo steps, zoom and data. **Save all** saves every open label that has changes.
+
+| Key | Action |
+|---|---|
+| Ctrl+Tab, Ctrl+Shift+Tab | Next tab, previous tab (also Ctrl+Page Down and Ctrl+Page Up) |
+| Ctrl+1 to Ctrl+8, Ctrl+9 | Go to that tab, go to the last tab |
+| Ctrl+W | Close the tab. A label with changes that are not saved asks first. |
+| Ctrl+Shift+T | Open the last closed tab again, with its changes |
+| Ctrl+Shift+W | Close the window |
+
+Right-click a tab to duplicate it ("Shelf - Copy", then "Shelf - Copy (2)"), save it, or close it, the other tabs, the tabs to its left or right, the saved tabs or all tabs. Drag a tab to move it, and click it with the middle mouse button to close it. The open tabs, also with changes that are not saved, open again when the app starts and after an update. On macOS, use Cmd instead of Ctrl for W, T and the numbers, and Cmd+Shift+] and Cmd+Shift+[ to change the tab.
 
 Press Ctrl+0 to fit the whole label to the design area. While you edit a text, the usual text keys work: Ctrl+B, Ctrl+I and Ctrl+U for bold, italic and underline of the selected words, Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A, copy, cut and paste, Home and End, and Ctrl with the arrow keys to move by word. On macOS, use Cmd instead of Ctrl, and Option with the arrow keys to move by word.
 

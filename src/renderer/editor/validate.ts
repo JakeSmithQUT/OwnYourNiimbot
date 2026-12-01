@@ -257,7 +257,8 @@ export function isPreview(src: unknown): src is string {
   return typeof src === 'string' && src.startsWith('data:image/png;base64,') && src.length < 2_000_000;
 }
 
-function validDataset(d: unknown): LabelTemplate['dataset'] {
+/** A dataset from a label file or the data folder, or undefined when it is not valid. */
+export function validDataset(d: unknown): LabelTemplate['dataset'] {
   if (!d || typeof d !== 'object') return undefined;
   const ds = d as Record<string, unknown>;
   if (!Array.isArray(ds.columns) || !Array.isArray(ds.rows) || ds.columns.length > 200 || ds.rows.length > 20000) return undefined;

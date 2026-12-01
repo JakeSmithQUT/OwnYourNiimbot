@@ -12,7 +12,7 @@ declare global {
  * for example during development with `vite`. Data goes to localStorage.
  */
 const NO_UPDATES = { state: 'idle' as const, mode: 'none' as const, checkOnLaunch: true, current: 'dev' };
-const NO_MCP = { enabled: false, confirmPrint: true, running: false, url: '', command: '', bridge: '', configFile: '', packaged: false, bridgeAvailable: false };
+const NO_MCP = { enabled: false, confirmPrint: true, running: false, url: '', command: '', bridge: '', configFile: '', serverName: 'ownyourniimbot', packaged: false, bridgeAvailable: false };
 
 function browserApi(): DesktopApi {
   const key = (c: string, id: string) => `oyn:${c}:${id}`;
@@ -89,7 +89,7 @@ function browserApi(): DesktopApi {
       onStatus: () => () => undefined,
     },
     app: {
-      info: async () => ({ version: 'dev', platform: 'browser', arch: '', electron: '', chrome: '' }),
+      info: async () => ({ version: 'dev', channel: 'release' as const, platform: 'browser', arch: '', electron: '', chrome: '' }),
       openDataFolder: async () => undefined,
       getLanguage: async () => systemLanguage(navigator.languages),
       setLanguage: async () => undefined,
@@ -98,6 +98,9 @@ function browserApi(): DesktopApi {
       },
       onNewLabel: noop,
       onFitLabel: noop,
+      onSaveAll: noop,
+      onTabCommand: noop,
+      onFlush: noop,
     },
   };
 }

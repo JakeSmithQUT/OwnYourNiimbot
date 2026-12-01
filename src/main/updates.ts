@@ -11,6 +11,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inProgramFiles, installAtLaunch, isNewerVersion, releaseUrl, updateMode, type UpdateMode } from './updateRules';
 import { tm } from './i18n';
+import { channel } from './channel';
 
 /** Time for the check before the app opens. A slow or missing connection must not keep the app closed. */
 const LAUNCH_CHECK_MS = 6000;
@@ -114,6 +115,7 @@ export async function startUpdates(notify: (s: UpdateStatus) => void): Promise<v
     portable: process.env.PORTABLE_EXECUTABLE_FILE,
     appImage: process.env.APPIMAGE,
     testFeed,
+    devChannel: channel() === 'dev',
     allUsers:
       process.platform === 'win32' &&
       inProgramFiles(process.execPath, [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramW6432]),

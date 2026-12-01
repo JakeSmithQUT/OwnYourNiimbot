@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FolderOpen, Printer as PrinterIcon, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { appStore, confirmDiscard, openTemplate } from '../state/app';
+import { appStore, isLabelOpen, openInTab } from '../state/app';
 import type { HistoryEntry } from '../components/PrintDialog';
 import { isPreview } from '../editor/validate';
 import { t, tn } from '../i18n';
@@ -18,9 +18,11 @@ export function HistoryView() {
     void reload();
   }, []);
 
+  // A print opens in a new tab. When its saved label is open in a tab, it opens as a new label that is not saved,
+  // so that the tab of the saved label keeps its own content.
   const open = async (h: HistoryEntry, print: boolean) => {
-    if (!confirmDiscard()) return;
-    const opened = await openTemplate({ ...h.template, thumbnail: h.thumbnail });
+    const id = h.template?.id && isLabelOpen(h.template.id) ? '' : h.template?.id;
+    const opened = await openInTab({ ...h.template, id, thumbnail: h.thumbnail });
     if (opened && print) appStore.set({ printOpen: true });
   };
 

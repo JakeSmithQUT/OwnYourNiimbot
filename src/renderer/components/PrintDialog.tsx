@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Loader2, Printer as PrinterIcon, TriangleAlert } from 'lucide-react';
 import { Modal, Field, NumberInput, Check } from './ui';
-import { appStore, captureTemplate, toast, updateSettings } from '../state/app';
+import { appStore, captureTemplate, currentTabs, labelThumbnail, toast, updateSettings } from '../state/app';
 import { activeModel, activeVariant, usePrinter } from '../state/printer';
 import { buildPrintImage, monoToCanvas } from '../editor/render';
 import type { RecordContext } from '../editor/placeholders';
+import type { Dataset } from '../editor/template';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
 import { MODELS, PRINT_VARIANTS, printheadDots, type PrintVariant } from '../../printer/models';
 import { MAX_LABELS_PER_JOB, type PrintPage, type PrintProgress } from '../../printer/client';
@@ -36,10 +37,22 @@ export interface HistoryEntry {
   template: ReturnType<typeof captureTemplate>;
 }
 
+/** The label and data of a tab, as they are when the print dialog opens. The active tab has the newest content of the editor. */
+function printSource(key: string, active: string): { template: ReturnType<typeof captureTemplate>; dataset: Dataset | undefined; active: boolean } {
+  if (key === active) return { template: captureTemplate(), dataset: appStore.get().dataset, active: true };
+  const tab = currentTabs().find((item) => item.key === key);
+  if (!tab) return { template: captureTemplate(), dataset: appStore.get().dataset, active: true };
+  return { template: tab.template, dataset: tab.dataset, active: false };
+}
+
 export function PrintDialog(props: { onClose: () => void }) {
-  const { settings, dataset } = appStore.use();
+  const { settings, activeTab } = appStore.use();
   const p = usePrinter();
-  const template = useMemo(() => captureTemplate(), []);
+  // The active tab prints, unless the user chooses another open label.
+  const [tabKey, setTabKey] = useState(activeTab);
+  const [openTabs] = useState(() => currentTabs());
+  const source = useMemo(() => printSource(tabKey, appStore.get().activeTab), [tabKey]);
+  const { template, dataset } = source;
   const connectedModel = p.info.model;
   const [modelName, setModelName] = useState(activeModel().name);
   const model = connectedModel ?? MODELS.find((m) => m.name === modelName) ?? activeModel();
@@ -74,6 +87,21 @@ export function PrintDialog(props: { onClose: () => void }) {
   useEffect(() => {
     setDensity(Math.min(model.density.max, Math.max(model.density.min, settings.densityByModel[model.name] ?? model.density.default)));
   }, [model.name]);
+
+  // Another label: start again with its rows and label type.
+  const firstSource = useRef(true);
+  useEffect(() => {
+    if (firstSource.current) {
+      firstSource.current = false;
+      return;
+    }
+    setFrom(1);
+    setTo(Math.max(1, rowCount));
+    setLabelCount(1);
+    setPreviewIndex(0);
+    setLabelType(defaultType);
+    setError(undefined);
+  }, [source]);
 
   const records = useMemo<RecordContext[]>(() => {
     const now = new Date();
@@ -128,14 +156,16 @@ export function PrintDialog(props: { onClose: () => void }) {
         setProgress,
         ctrl.signal,
       );
+      // A label from another tab has no new picture from the editor.
+      const thumbnail = source.active ? template.thumbnail : ((await labelThumbnail(template)) ?? template.thumbnail);
       const entry: HistoryEntry = {
         id: newId(),
         time: Date.now(),
         name: template.name,
         labels: total,
         modelName: model.name,
-        thumbnail: template.thumbnail,
-        template: { ...template, thumbnail: undefined },
+        thumbnail,
+        template: { ...template, dataset: dataset && dataset.rows.length <= 5000 ? dataset : undefined, thumbnail: undefined },
       };
       void api.store.put('history', entry.id, entry);
       toast(tn('print.printed', total), 'success');
@@ -232,6 +262,17 @@ export function PrintDialog(props: { onClose: () => void }) {
         </div>
 
         <div>
+          {openTabs.length > 1 && (
+            <Field label={t('print.whichLabel')}>
+              <select value={tabKey} disabled={busy} onChange={(e) => setTabKey(e.target.value)}>
+                {openTabs.map((tab) => (
+                  <option key={tab.key} value={tab.key}>
+                    {[tab.template.name.trim() || t('labels.untitled'), `${tab.template.widthMm} × ${tab.template.heightMm} mm`, tab.dirty ? t('app.notSaved') : ''].filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           {!connectedModel && (
             <Field label={t('print.model')} hint={t('print.modelHint')}>
               <select value={modelName} onChange={(e) => setModelName(e.target.value)}>

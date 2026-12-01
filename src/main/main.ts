@@ -11,6 +11,8 @@ import { mcpStatus, startMcp, stopMcp } from './mcp/server';
 import type { ToolBridge, WindowResult } from './mcp/tools';
 import { isAllowedExternal } from './links';
 import { releaseUrl } from './updateRules';
+import { channel } from './channel';
+import { appUserModelId, mcpServerName } from './channelRules';
 import { loadMainLanguage, mainLanguage, setMainLanguage, tm } from './i18n';
 import { systemLanguage } from '../i18n/languages';
 import {
@@ -31,7 +33,7 @@ import {
 if (!app.isPackaged && process.env.OYN_USER_DATA) app.setPath('userData', process.env.OYN_USER_DATA);
 
 // Windows shows notifications only for an app with this ID. It is the appId in electron-builder.yml.
-if (process.platform === 'win32') app.setAppUserModelId('io.github.jakesmithqut.ownyourniimbot');
+if (process.platform === 'win32') app.setAppUserModelId(appUserModelId(channel()));
 
 // The dev server URL is used only in development. A packaged app always loads its own files.
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
@@ -46,7 +48,10 @@ const MAX_STORE_FILES = 5000;
 const MAX_LIST_BYTES = 256 * 1024 * 1024;
 /** Largest data file of Export data and Import data. */
 const MAX_BACKUP_BYTES = MAX_LIST_BYTES;
-const COLLECTIONS = new Set(['templates', 'history', 'settings', 'labels', 'rolls']);
+// "session" has the open tabs for the next start. It is not part of Export data.
+const COLLECTIONS = new Set(['templates', 'history', 'settings', 'labels', 'rolls', 'session']);
+/** Longest time that the window waits for the page to write its open tabs before it closes. */
+const FLUSH_TIMEOUT_MS = 2000;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 // The page can write to the clipboard. It reads the clipboard only through the clipboard:readText call.
 const ALLOWED_PERMISSIONS = new Set(['local-fonts', 'clipboard-sanitized-write', 'fullscreen', 'serial', 'bluetooth']);
@@ -60,6 +65,10 @@ if (!isFirstInstance) app.quit();
 
 /** True until the main window exists, so that closing the update window does not quit the app. */
 let startingUp = true;
+/** True after app.quit() started, so that the app quits after the page wrote its tabs. */
+let quitting = false;
+/** True when an update installs. The page wrote its tabs before it asked for the install. */
+let installing = false;
 
 let mainWindow: BrowserWindow | null = null;
 let bluetoothCallback: ((deviceId: string) => void) | null = null;
@@ -167,7 +176,8 @@ function createWindow(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
-    title: 'OwnYourNiimbot',
+    // The product name: "OwnYourNiimbot Dev" for the dev build. The installer waits for a window with this title.
+    title: app.getName(),
     backgroundColor: '#f4f5f7',
     show: false,
     autoHideMenuBar: process.platform !== 'darwin',
@@ -194,6 +204,31 @@ function createWindow(): void {
   win.on('closed', () => {
     mainWindow = null;
   });
+  // Before the window closes, the page writes the open tabs, so that they come back at the next start.
+  let flushed = false;
+  let flushing = false;
+  win.on('close', (event) => {
+    if (flushed || installing || win.webContents.isDestroyed() || win.webContents.isCrashed()) return;
+    event.preventDefault();
+    if (flushing) return;
+    flushing = true;
+    const id = Date.now();
+    const done = () => {
+      ipcMain.removeListener('app:flushed', onFlushed);
+      clearTimeout(timer);
+      flushed = true;
+      if (quitting) app.quit();
+      else if (!win.isDestroyed()) win.close();
+    };
+    const onFlushed = (e: Electron.IpcMainEvent, value: unknown) => {
+      if (e.sender.id === win.webContents.id && value === id) done();
+    };
+    const timer = setTimeout(done, FLUSH_TIMEOUT_MS);
+    ipcMain.on('app:flushed', onFlushed);
+    win.webContents.send('app:flush', id);
+  });
+  // Keep the product name as the window title. The page has its own title.
+  win.on('page-title-updated', (event) => event.preventDefault());
 
   // Bluetooth device picker. Chromium calls this again each time it finds a
   // device, so the renderer gets the full list every time.
@@ -391,6 +426,7 @@ function registerIpc(): void {
 
   handle('app:info', () => ({
     version: app.getVersion(),
+    channel: channel(),
     platform: process.platform,
     arch: process.arch,
     electron: process.versions.electron,
@@ -569,6 +605,8 @@ function mcpPublicConfig() {
     // The bridge runs outside the asar archive, so that Node mode can load it.
     bridge: join(__dirname, 'mcp-bridge.js').replace(`app.asar${sep}`, `app.asar.unpacked${sep}`),
     configFile: configPath(),
+    // The name in the setup commands: the dev build has its own, so that both builds can be set up.
+    serverName: mcpServerName(channel()),
     packaged: app.isPackaged,
     // The portable Windows app and the AppImage run from a temporary folder, so a saved bridge path stops working.
     bridgeAvailable: !(process.env.PORTABLE_EXECUTABLE_FILE || process.env.APPIMAGE),
@@ -634,7 +672,7 @@ function createUpdaterWindow(): BrowserWindow {
     fullscreenable: false,
     center: true,
     show: false,
-    title: 'OwnYourNiimbot',
+    title: app.getName(),
     backgroundColor: '#1a1d23',
     webPreferences: {
       preload: join(__dirname, 'updaterPreload.js'),
@@ -704,7 +742,7 @@ function registerUpdateIpc(): void {
   handle('updates:install', () => {
     // Show the update window with "Installing" while the app closes, so that the user sees what happens.
     if (updateStatus().state === 'ready' && updateStatus().mode === 'install') createUpdaterWindow();
-    const installing = installUpdate();
+    installing = installUpdate();
     if (!installing && updaterWindow && !updaterWindow.isDestroyed()) updaterWindow.close();
     return installing;
   });
@@ -724,8 +762,13 @@ function buildMenu(): void {
       submenu: [
         // The window opens the New label dialog. It also handles the shortcut itself, so a second request does nothing.
         { label: tm('menu.newLabel'), accelerator: 'CmdOrCtrl+N', click: () => mainWindow?.webContents.send('menu:newLabel') },
+        { label: tm('menu.saveAll'), click: () => mainWindow?.webContents.send('menu:saveAll') },
         { type: 'separator' },
-        isMac ? { role: 'close', label: tm('menu.closeWindow') } : { role: 'quit', label: tm('menu.exit') },
+        // The window handles the tab shortcuts itself and ignores a menu command that the same key press already ran.
+        { label: tm('menu.closeTab'), accelerator: 'CmdOrCtrl+W', click: () => mainWindow?.webContents.send('menu:tab', 'close') },
+        { label: tm('menu.reopenTab'), accelerator: 'CmdOrCtrl+Shift+T', click: () => mainWindow?.webContents.send('menu:tab', 'reopen') },
+        { type: 'separator' },
+        isMac ? { role: 'close', label: tm('menu.closeWindow'), accelerator: 'CmdOrCtrl+Shift+W' } : { role: 'quit', label: tm('menu.exit') },
       ],
     },
     {
@@ -761,8 +804,12 @@ function buildMenu(): void {
     {
       label: tm('menu.window'),
       submenu: [
+        { label: tm('menu.nextTab'), accelerator: 'Ctrl+Tab', click: () => mainWindow?.webContents.send('menu:tab', 'next') },
+        { label: tm('menu.previousTab'), accelerator: 'Ctrl+Shift+Tab', click: () => mainWindow?.webContents.send('menu:tab', 'previous') },
+        { type: 'separator' },
         { role: 'minimize', label: tm('menu.minimize') },
-        { role: 'close', label: tm('menu.closeWindow') },
+        // Ctrl+W closes the tab, as in browsers and design apps.
+        { role: 'close', label: tm('menu.closeWindow'), accelerator: 'CmdOrCtrl+Shift+W' },
       ],
     },
   ];
@@ -800,6 +847,10 @@ if (isFirstInstance) {
     await mcpSettings()
       .then(applyMcpConfig)
       .catch((err) => console.error(`MCP server did not start: ${String(err)}`));
+  });
+
+  app.on('before-quit', () => {
+    quitting = true;
   });
 
   app.on('window-all-closed', () => {

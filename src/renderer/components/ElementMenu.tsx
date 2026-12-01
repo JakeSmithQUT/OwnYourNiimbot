@@ -53,7 +53,7 @@ const REPLACE_ITEMS: { kind: ElementKind; label: MessageKey; icon: LucideIcon }[
 
 type Panel = 'none' | 'replace' | 'symbols';
 
-function Item(props: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; title?: string; keys?: string; sub?: boolean; danger?: boolean; onHover?: () => void; onFocus?: () => void; expanded?: boolean }) {
+export function Item(props: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean; title?: string; keys?: string; sub?: boolean; danger?: boolean; onHover?: () => void; onFocus?: () => void; expanded?: boolean }) {
   const { icon: Icon } = props;
   return (
     <button
@@ -77,7 +77,7 @@ function Item(props: { icon: LucideIcon; label: string; onClick: () => void; dis
 }
 
 /** Moves the focus between the items of one menu panel with the arrow keys. */
-function moveFocus(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
+export function moveFocus(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return false;
   const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > [role=menuitem]:not(:disabled), :scope > .ctx-icons > [role=menuitem]'));
   if (!items.length) return false;
@@ -92,7 +92,7 @@ function moveFocus(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
   return true;
 }
 
-function focusFirst(el: HTMLElement | null): void {
+export function focusFirst(el: HTMLElement | null): void {
   el?.querySelector<HTMLButtonElement>('[role=menuitem]:not(:disabled)')?.focus();
 }
 

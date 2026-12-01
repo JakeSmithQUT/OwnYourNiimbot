@@ -36,7 +36,7 @@ import {
 } from 'lucide-react';
 import { editor } from '../editor/EditorController';
 import { useVersion } from '../state/store';
-import { appStore, toast, updateSettings } from '../state/app';
+import { appStore, editorAttached, editorDetaching, registerStage, toast, updateSettings } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
 import { PropertiesPanel } from '../components/PropertiesPanel';
 import { COMMON_ICONS, ICON_GROUPS, ICONS, iconSvg, searchIcons, type SymbolEntry } from '../editor/icons';
@@ -46,6 +46,7 @@ import { pixelsPerMm } from '../../printer/models';
 import { rollEditorSize, rollStore, applyRollSize } from '../state/roll';
 import { SOURCE_TEXT } from '../components/LabelPicker';
 import { ElementMenu } from '../components/ElementMenu';
+import { TabStrip } from '../components/TabStrip';
 import { PrintAreaOverlay } from '../components/PrintAreaOverlay';
 import { printArea } from '../../printer/printArea';
 import { t, tn, tr } from '../i18n';
@@ -252,27 +253,16 @@ function Stage() {
   const model = activeModel();
   const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180);
 
+  // Fit label to window. A layout effect before the one that loads the label, so that the fit of a
+  // tab that shows for the first time (at start too) never comes before this listener.
   useLayoutEffect(() => {
-    if (!canvasRef.current) return;
-    editor.attach(canvasRef.current);
-    void editor.load(appStore.get().template.canvas, appStore.get().template.widthMm, appStore.get().template.heightMm).then(() => {
-      if (stageRef.current) editor.fitZoom(stageRef.current.clientWidth, stageRef.current.clientHeight);
-    });
-    return () => {
-      appStore.set({ template: { ...appStore.get().template, canvas: editor.toJSON(), widthMm: editor.widthMm, heightMm: editor.heightMm } });
-      editor.detach();
-    };
-  }, []);
-
-  useEffect(() => {
-    editor.dotsPerMm = pixelsPerMm(model.dpi);
-  }, [model.dpi]);
-
-  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    /** The zoom of the last fit. While the zoom is the same, the user has not zoomed, and the label fits again when the space changes. */
+    let fittedZoom: number | undefined;
     const fitOnce = () => {
-      const el = stageRef.current;
-      if (!el) return;
       editor.fitZoom(el.clientWidth, el.clientHeight);
+      fittedZoom = editor.zoom;
       el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
       el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
     };
@@ -285,13 +275,44 @@ function Stage() {
     const fromMenu = () => {
       if (!isTextEntry(document.activeElement) && !editor.editingText) fit();
     };
+    // The space changes after the start, for example when the window is maximised or a banner shows above the label.
+    let pending = false;
+    const resized = new ResizeObserver(() => {
+      if (pending || fittedZoom === undefined || Math.abs(editor.zoom - fittedZoom) > 1e-6) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        if (fittedZoom !== undefined && Math.abs(editor.zoom - fittedZoom) <= 1e-6) fit();
+      });
+    });
+    // The border box: scroll bars that come and go do not count as a change of the space.
+    resized.observe(el, { box: 'border-box' });
     window.addEventListener('oyn-fit', fit);
     const offMenu = api.app.onFitLabel(fromMenu);
     return () => {
+      resized.disconnect();
       window.removeEventListener('oyn-fit', fit);
       offMenu();
     };
   }, []);
+
+  // The editor shows the active tab. A tab that shows for the first time fits the window; a tab
+  // that was open before gets back its undo steps, zoom and scroll position.
+  useLayoutEffect(() => {
+    if (!canvasRef.current || !stageRef.current) return;
+    editor.attach(canvasRef.current);
+    const offStage = registerStage(stageRef.current);
+    void editorAttached();
+    return () => {
+      editorDetaching();
+      offStage();
+      editor.detach();
+    };
+  }, []);
+
+  useEffect(() => {
+    editor.dotsPerMm = pixelsPerMm(model.dpi);
+  }, [model.dpi]);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -368,6 +389,7 @@ function Stage() {
   const rotated = model.printDirection === 90 || model.printDirection === 270;
   return (
     <div className="stage-wrap">
+      <TabStrip />
       <Toolbar />
       <RollSuggestion />
       <div className="stage" ref={stageRef}>

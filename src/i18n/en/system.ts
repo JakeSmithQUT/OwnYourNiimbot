@@ -137,7 +137,6 @@ export const system = {
   'state.saved': 'Saved "{name}"',
   'state.savedAsNew': 'Saved "{name}" as a new label',
   'state.cannotOpen': 'This label cannot be opened. {error}',
-  'state.confirmDiscard': 'The current label has changes that are not saved. Continue and lose the changes?',
   'state.importedLabel': 'Imported label',
   'state.dataName': 'Data',
 

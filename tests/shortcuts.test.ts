@@ -81,4 +81,10 @@ describe('side bar logo', () => {
     expect(svg).toContain('#2563eb');
     expect(svg).not.toMatch(/<script|href=|on\w+=/i);
   });
+
+  it('has a warm-coloured copy for the dev build', () => {
+    const svg = readFileSync(join(__dirname, '../src/renderer/logo-dev.svg'), 'utf8');
+    expect(svg).toBe(iconSvg('oyn-logo', 'dev'));
+    expect(svg).not.toBe(iconSvg());
+  });
 });

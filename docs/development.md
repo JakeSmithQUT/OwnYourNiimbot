@@ -17,6 +17,7 @@
 | `npm start` | Opens the built app. |
 | `npm run dist` | Builds the installers for the current system to `release/`. |
 | `npm run install:local` | Windows only. Builds the x64 installer, installs it for the current user and makes sure that the installed app starts. Close the app first, or add `-- --force` to close it. |
+| `npm run install:dev` | Windows only. Builds and installs the dev build, which runs next to the released app. See [Dev build](#dev-build). |
 | `npm run icon` | Draws the app icon to `build/icon.png` and the same artwork to `src/renderer/logo.svg`, the logo at the top of the side bar. The shapes are in `scripts/icon-art.mjs`. |
 | `npm run check:secrets` | Checks the tracked files for keys, tokens and app packages. |
 | `npm run licences` | Writes `THIRD_PARTY_LICENSES.txt` from the bundled packages and fonts. The build runs this too. |
@@ -143,6 +144,22 @@ The app writes `mcp.json` to a temporary file first and then renames it, so the 
 To test the stdio bridge, run `ELECTRON_RUN_AS_NODE=1 npx electron dist/main/mcp-bridge.js <folder>/mcp.json` and send JSON-RPC messages on stdin. The bridge also accepts `--config <folder>/mcp.json`, which earlier versions of the setup used.
 
 The **Claude Code command** in the settings has no `--` and puts `-e` last. PowerShell removes a bare `--` from the arguments, and Command Prompt keeps the quotes around `'--'`. Test a change to this command in PowerShell, Command Prompt and bash.
+
+## Dev build
+
+The dev build is a second copy of the app for tests before a release. It installs and runs next to the released app, which keeps its updates from GitHub. `npm run install:dev` builds it with `electron-builder.dev.yml` and installs it for the current user. Add `-- --force` to close a dev build that runs; the released app keeps running.
+
+| Item | Released app | Dev build |
+|---|---|---|
+| Name, shortcuts and window title | OwnYourNiimbot | OwnYourNiimbot Dev |
+| Install folder | `%LOCALAPPDATA%\Programs\ownyourniimbot` | `%LOCALAPPDATA%\Programs\oyn-dev` |
+| Data folder | `%APPDATA%\OwnYourNiimbot` | `%APPDATA%\OwnYourNiimbot Dev` |
+| App ID and taskbar group | `io.github.jakesmithqut.ownyourniimbot` | `io.github.jakesmithqut.ownyourniimbot.dev` |
+| Updates | GitHub releases | None. Run `npm run install:dev` again. |
+| MCP port and server name | 47821, `ownyourniimbot` | 47841, `ownyourniimbot-dev` |
+| Icon | Blue | Amber |
+
+The version is the version in `package.json` with `-dev.<date and time>`, for example `1.12.0-dev.202612011737`. The packaged `package.json` of the dev build has `"oynChannel": "dev"`. `src/main/channel.ts` reads it, and `src/main/channelRules.ts` has the values of each channel. The install folder name must not start with `ownyourniimbot`, because the installer of the released app closes every program whose path starts with its own install folder.
 
 ## Test the update check
 

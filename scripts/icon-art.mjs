@@ -7,6 +7,14 @@ export const SIZE = 1024;
 
 /** Background tile: a rounded square with a diagonal gradient from FROM (top left) to TO (bottom right). */
 export const TILE = { x0: 40, y0: 40, x1: 984, y1: 984, r: 210, from: [37, 99, 235], to: [124, 58, 237] };
+/**
+ * Tile colours of each build. The dev build (electron-builder.dev.yml) has a
+ * warm tile, so that it is easy to tell apart from the release in the taskbar.
+ */
+export const THEMES = {
+  release: { from: TILE.from, to: TILE.to },
+  dev: { from: [245, 158, 11], to: [220, 38, 38] },
+};
 /** White label with a punched hole on the left. */
 export const LABEL = { x0: 170, y0: 300, x1: 854, y1: 724, r: 70 };
 export const HOLE = { cx: 265, cy: 512, r: 42 };
@@ -42,7 +50,8 @@ function barRuns() {
  * The icon as SVG, cropped to the tile. The same shapes as build/icon.png.
  * `id` names the gradient, so that two copies on one page do not share it.
  */
-export function iconSvg(id = 'oyn-logo') {
+export function iconSvg(id = 'oyn-logo', theme = 'release') {
+  const colours = THEMES[theme];
   const { x0, y0, x1, y1 } = TILE;
   const w = x1 - x0;
   const h = y1 - y0;
@@ -56,7 +65,7 @@ export function iconSvg(id = 'oyn-logo') {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}">`,
     `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${SIZE}" y2="${SIZE}" gradientUnits="userSpaceOnUse">`,
-    `<stop offset="0" stop-color="${hex(TILE.from)}"/><stop offset="1" stop-color="${hex(TILE.to)}"/></linearGradient></defs>`,
+    `<stop offset="0" stop-color="${hex(colours.from)}"/><stop offset="1" stop-color="${hex(colours.to)}"/></linearGradient></defs>`,
     `<path fill="url(#${id})" d="${roundedRectPath(TILE)}"/>`,
     `<path fill="#ffffff" fill-rule="evenodd" d="${label}"/>`,
     `<path fill="${hex(INK)}" d="${bars}${roundedRectPath(TEXT_LINE)}"/>`,

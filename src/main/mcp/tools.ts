@@ -176,7 +176,7 @@ export function registerTools(server: McpServer, bridge: ToolBridge): void {
           .optional()
           .describe('With "lines": a code on one side of the text.'),
         elements: z.array(element).max(200).optional(),
-        open_in_editor: z.boolean().optional().describe('Show the label in the app. Skipped if the open label has changes that are not saved.'),
+        open_in_editor: z.boolean().optional().describe('Show the label in the app, in a new tab. The labels in the other tabs stay as they are.'),
       },
     },
     (args) => run(() => bridge.call('create_label', args)),

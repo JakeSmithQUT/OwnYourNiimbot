@@ -1,6 +1,8 @@
 import { app } from 'electron';
 import { join } from 'node:path';
 import { loadMcpConfig, writeMcpConfig, type McpConfig } from './configFile';
+import { channel } from '../channel';
+import { mcpDefaultPort } from '../channelRules';
 
 export { DEFAULT_PORT, isValidToken, newToken, type McpConfig } from './configFile';
 
@@ -10,7 +12,7 @@ export function configPath(): string {
 }
 
 export function loadConfig(): Promise<McpConfig> {
-  return loadMcpConfig(configPath());
+  return loadMcpConfig(configPath(), undefined, mcpDefaultPort(channel()));
 }
 
 export function saveConfig(config: McpConfig): Promise<void> {

@@ -74,32 +74,36 @@ export type ReadResult =
   | { state: 'unreadable'; config: McpConfig; error: string };
 
 /** Settings from the parsed file. Values that are not valid get the default. A token that is not valid gets a new one. */
-export function configFrom(raw: Partial<Record<keyof McpConfig, unknown>>): { config: McpConfig; changed: boolean } {
+export function configFrom(raw: Partial<Record<keyof McpConfig, unknown>>, defaultPort = DEFAULT_PORT): { config: McpConfig; changed: boolean } {
   const config: McpConfig = {
     enabled: raw.enabled === true,
     token: isUsableToken(raw.token) ? raw.token : newToken(),
-    port: isValidPort(raw.port) ? raw.port : DEFAULT_PORT,
+    port: isValidPort(raw.port) ? raw.port : defaultPort,
     confirmPrint: raw.confirmPrint !== false,
   };
   return { config, changed: config.token !== raw.token };
 }
 
-export async function readMcpConfig(path: string, read: (p: string) => Promise<string> = (p) => readFile(p, 'utf8')): Promise<ReadResult> {
+export async function readMcpConfig(
+  path: string,
+  read: (p: string) => Promise<string> = (p) => readFile(p, 'utf8'),
+  defaultPort = DEFAULT_PORT,
+): Promise<ReadResult> {
   let text: string;
   try {
     text = await retry(() => read(path));
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { state: 'missing', config: configFrom({}).config };
-    return { state: 'unreadable', config: configFrom({}).config, error: String((err as Error).message ?? err) };
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { state: 'missing', config: configFrom({}, defaultPort).config };
+    return { state: 'unreadable', config: configFrom({}, defaultPort).config, error: String((err as Error).message ?? err) };
   }
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return { state: 'unreadable', config: configFrom({}).config, error: 'The file is not valid JSON.' };
+    return { state: 'unreadable', config: configFrom({}, defaultPort).config, error: 'The file is not valid JSON.' };
   }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { state: 'unreadable', config: configFrom({}).config, error: 'The file has no settings.' };
-  return { state: 'ok', ...configFrom(raw as Partial<Record<keyof McpConfig, unknown>>) };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { state: 'unreadable', config: configFrom({}, defaultPort).config, error: 'The file has no settings.' };
+  return { state: 'ok', ...configFrom(raw as Partial<Record<keyof McpConfig, unknown>>, defaultPort) };
 }
 
 /** Writes the settings to a temporary file, then replaces the file in one step. Only the user can read it on macOS and Linux. */
@@ -122,8 +126,8 @@ export async function writeMcpConfig(path: string, config: McpConfig): Promise<v
  * that cannot be read stays as it is: the app uses the defaults (access off)
  * until the user changes a setting, and the next start reads the file again.
  */
-export async function loadMcpConfig(path: string, read?: (p: string) => Promise<string>): Promise<McpConfig> {
-  const result = await readMcpConfig(path, read);
+export async function loadMcpConfig(path: string, read?: (p: string) => Promise<string>, defaultPort = DEFAULT_PORT): Promise<McpConfig> {
+  const result = await readMcpConfig(path, read, defaultPort);
   if (result.state === 'unreadable') {
     console.error(`The AI assistant settings in ${path} could not be read, so access is off until the next start: ${result.error}`);
     return result.config;

@@ -3,6 +3,16 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.13.0.tabs': 'Open more than one label at a time: each label opens in its own tab above the design area. Ctrl+Tab goes to the next tab, Ctrl+W closes a tab and Ctrl+Shift+T opens the last closed tab again.',
+  'changelog.1.13.0.tabMenu': 'Right-click a tab to duplicate or save it, or to close it, the other tabs, the tabs to its left or right, the saved tabs or all tabs. Labels with changes that are not saved ask before they close.',
+  'changelog.1.13.0.saveAll': 'Save all, next to Save, saves every open label that has changes.',
+  'changelog.1.13.0.print': 'When more than one label is open, choose the label to print in the print dialog.',
+  'changelog.1.13.0.restore': 'Open labels, also with changes that are not saved, open again when the app starts and after an update.',
+  'changelog.1.13.0.copyName': 'A copy of a label is named "Shelf - Copy", then "Shelf - Copy (2)", so that no two labels have the same name.',
+  'changelog.1.13.0.newName': 'New label asks for the name of the label. A label that you do not name is called "Untitled label", then "Untitled label (2)".',
+  'changelog.1.13.0.rename': 'To rename a label, click its name next to the pencil at the top of the window.',
+  'changelog.1.13.0.fitStart': 'The label always fits the design area when the app starts.',
+  'changelog.1.13.0.previews': 'The previews on the Labels page no longer cover the names of the labels.',
   'changelog.1.12.0.transfer': 'Move your labels to another computer: Export data and Import data in Settings save and load your labels, print history, settings and roll sizes in one file.',
   'changelog.1.12.0.fit': 'Press Ctrl+0 (Cmd+0 on macOS) to fit the whole label to the design area.',
   'changelog.1.12.0.textKeys': 'While you edit a text, Ctrl+B, Ctrl+I and Ctrl+U make the selected words bold, italic or underlined, Ctrl+Z and Ctrl+Y undo and redo, and Ctrl with the arrow keys moves by word.',

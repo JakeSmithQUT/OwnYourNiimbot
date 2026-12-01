@@ -4,8 +4,14 @@
 // machine on the latest build.
 //
 // Usage:
-//   npm run install:local            stops if the app is open
-//   npm run install:local -- --force closes the app first (unsaved changes are lost)
+//   npm run install:local            the release build, in place of the installed release; stops if it is open
+//   npm run install:dev              the dev build (electron-builder.dev.yml), next to the release
+//   add -- --force                   to close the app first (unsaved changes are lost)
+//
+// The dev build has its own name (OwnYourNiimbot Dev), install folder, data
+// folder and taskbar icon, and no automatic updates, so the release from
+// GitHub keeps running and updating next to it. Its version is the
+// package.json version with "-dev.<date and time>".
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
@@ -18,10 +24,35 @@ if (process.platform !== 'win32') {
 }
 
 const force = process.argv.includes('--force');
-const { version, productName } = JSON.parse(readFileSync('package.json', 'utf8'));
+const dev = process.argv.includes('--dev');
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+
+function stamp() {
+  const d = new Date();
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}`;
+}
+
+// The names follow electron-builder.yml and electron-builder.dev.yml.
+const build = dev
+  ? {
+      productName: 'OwnYourNiimbot Dev',
+      folder: 'oyn-dev',
+      version: `${pkg.version}-dev.${stamp()}`,
+      installer: (version) => join('release-dev', `OwnYourNiimbot-Dev-${version}-windows-x64-setup.exe`),
+      builderArgs: (version) => ['--config', 'electron-builder.dev.yml', `-c.extraMetadata.version=${version}`],
+    }
+  : {
+      productName: pkg.productName,
+      folder: pkg.name,
+      version: pkg.version,
+      installer: (version) => join('release', `${pkg.productName}-${version}-windows-x64-setup.exe`),
+      builderArgs: () => [],
+    };
+const { productName, version } = build;
 const exeName = `${productName}.exe`;
-const installDir = join(process.env.LOCALAPPDATA ?? '', 'Programs', productName.toLowerCase());
-const installer = join('release', `${productName}-${version}-windows-x64-setup.exe`);
+const installDir = join(process.env.LOCALAPPDATA ?? '', 'Programs', build.folder);
+const installer = build.installer(version);
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { stdio: 'inherit', shell: true });
@@ -31,6 +62,7 @@ function run(cmd, args) {
   }
 }
 
+/** True when this build is open. The other build (release or dev) has another exe name and stays open. */
 function appIsRunning() {
   const out = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${exeName}`, '/NH'], { encoding: 'utf8' });
   return out.toLowerCase().includes(exeName.toLowerCase());
@@ -44,10 +76,11 @@ if (appIsRunning()) {
   spawnSync('taskkill', ['/IM', exeName, '/F'], { stdio: 'ignore' });
 }
 
-console.log('Building the installer…');
+console.log(`Building the ${dev ? 'dev ' : ''}installer…`);
 run('npm', ['run', 'build']);
 rmSync(installer, { force: true });
-run('npx', ['electron-builder', '--win', 'nsis:x64', '--publish', 'never']);
+// Arguments with spaces need quotes, because the command runs through the shell.
+run('npx', ['electron-builder', '--win', 'nsis:x64', '--publish', 'never', ...build.builderArgs(version).map((a) => (a.includes(' ') ? `"${a}"` : a))]);
 if (!existsSync(installer)) {
   console.error(`The installer was not found at ${installer}`);
   process.exit(1);

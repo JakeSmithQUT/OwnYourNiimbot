@@ -32,7 +32,7 @@ export async function loadDataFile(): Promise<void> {
 }
 
 export function DataView() {
-  const { dataset } = appStore.use();
+  const { dataset, tabs, template } = appStore.use();
   const [filter, setFilter] = useState('');
 
   const paste = async () => {
@@ -61,6 +61,7 @@ export function DataView() {
       <p className="lead">
         {t('data.lead', { example: '{{Name}}' })}
       </p>
+      {tabs.length > 1 && <p className="muted">{t('data.forLabel', { name: template.name.trim() || t('labels.untitled') })}</p>}
       <div className="btn-row" style={{ marginBottom: 16 }}>
         <button className="btn primary" onClick={() => void loadDataFile().catch((e) => toast((e as Error).message, 'error'))}>
           <FileSpreadsheet size={15} /> {t('data.openFile')}

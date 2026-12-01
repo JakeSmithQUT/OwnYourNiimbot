@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Copy, Download, FilePlus2, Trash2, Upload } from 'lucide-react';
 import { api, newId } from '../api';
-import { appStore, confirmDiscard, openTemplate, requestNewLabel, toast } from '../state/app';
+import { appStore, copyNameFormat, forgetSavedLabel, openInTab, requestNewLabel, takenNames, toast } from '../state/app';
+import { copyName } from '../state/tabs';
 import type { LabelTemplate } from '../editor/template';
 import { isPreview, validateTemplate } from '../editor/validate';
 import { t } from '../i18n';
@@ -22,13 +23,12 @@ export function TemplatesView() {
     void reload();
   }, []);
 
-  const open = (tpl: LabelTemplate) => {
-    if (!confirmDiscard()) return;
-    void openTemplate(tpl);
-  };
+  // A label that is already open shows its tab.
+  const open = (tpl: LabelTemplate) => void openInTab(tpl);
 
   const duplicate = async (tpl: LabelTemplate) => {
-    const copy = { ...tpl, id: newId(), name: t('labels.copyName', { name: tpl.name }), createdAt: Date.now(), updatedAt: Date.now() };
+    const name = copyName(tpl.name, await takenNames(), copyNameFormat);
+    const copy = { ...tpl, id: newId(), name, createdAt: Date.now(), updatedAt: Date.now() };
     await api.store.put('templates', copy.id, copy);
     await reload();
   };
@@ -36,7 +36,7 @@ export function TemplatesView() {
   const remove = async (tpl: LabelTemplate) => {
     if (!window.confirm(t('labels.deleteConfirm', { name: tpl.name }))) return;
     await api.store.delete('templates', tpl.id);
-    if (appStore.get().template.id === tpl.id) appStore.set({ template: { ...appStore.get().template, id: '' } });
+    forgetSavedLabel(tpl.id);
     await reload();
   };
 

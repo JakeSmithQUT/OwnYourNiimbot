@@ -1,0 +1,35 @@
+# The dev build: it installs next to the release from GitHub, with its own
+# name, install folder, data folder, taskbar icon and AI assistant settings,
+# and it never updates itself. Build and install it with `npm run install:dev`
+# (scripts/install-local.mjs --dev). The release workflow does not use this file.
+#
+# The install folder comes from the package name: %LOCALAPPDATA%\Programs\oyn-dev.
+# It must not start with "ownyourniimbot", because the release installer closes
+# every program whose path starts with its own install folder.
+extends: electron-builder.yml
+
+appId: io.github.jakesmithqut.ownyourniimbot.dev
+productName: OwnYourNiimbot Dev
+artifactName: OwnYourNiimbot-Dev-${version}-${os}-${arch}.${ext}
+
+# Written into the packaged package.json, where Electron and src/main/channel.ts read them.
+extraMetadata:
+  name: oyn-dev
+  productName: OwnYourNiimbot Dev
+  oynChannel: dev
+
+directories:
+  output: release-dev
+
+win:
+  icon: build/icon-dev.png
+
+nsis:
+  shortcutName: OwnYourNiimbot Dev
+  artifactName: OwnYourNiimbot-Dev-${version}-windows-${arch}-setup.${ext}
+
+mac:
+  icon: build/icon-dev.png
+
+linux:
+  icon: build/icon-dev.png

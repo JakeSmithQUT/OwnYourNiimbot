@@ -71,11 +71,11 @@ function AssistantSettings() {
   // The bridge reads the token from the settings file, so these setups do not contain it.
   // No "--" and no option after the command: PowerShell removes a bare "--", and Command Prompt keeps quotes around "'--'".
   // With -e at the end, the same command works in PowerShell, Command Prompt and other shells.
-  const claudeCodeBridge = `claude mcp add --scope user ownyourniimbot ${quote(cfg.command)} ${quote(cfg.bridge)} ${quote(cfg.configFile)} -e ELECTRON_RUN_AS_NODE=1`;
+  const claudeCodeBridge = `claude mcp add --scope user ${cfg.serverName} ${quote(cfg.command)} ${quote(cfg.bridge)} ${quote(cfg.configFile)} -e ELECTRON_RUN_AS_NODE=1`;
   const claudeCodeHttp = async () =>
-    `claude mcp add --scope user --transport http ownyourniimbot ${cfg.url} --header "Authorization: Bearer ${await api.mcp.getToken()}"`;
+    `claude mcp add --scope user --transport http ${cfg.serverName} ${cfg.url} --header "Authorization: Bearer ${await api.mcp.getToken()}"`;
   const desktopJson = JSON.stringify(
-    { mcpServers: { ownyourniimbot: { command: cfg.command, args: [cfg.bridge, '--config', cfg.configFile], env: { ELECTRON_RUN_AS_NODE: '1' } } } },
+    { mcpServers: { [cfg.serverName]: { command: cfg.command, args: [cfg.bridge, '--config', cfg.configFile], env: { ELECTRON_RUN_AS_NODE: '1' } } } },
     null,
     2,
   );

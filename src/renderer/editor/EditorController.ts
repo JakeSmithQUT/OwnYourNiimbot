@@ -178,6 +178,8 @@ export class EditorController {
   private historyIndex = -1;
   private suspendHistory = false;
   private historyTimer?: ReturnType<typeof setTimeout>;
+  /** The history step that waits for historyTimer. */
+  private pendingCommit?: () => void;
   private clipboard?: FabricObject;
   private guides: { x?: number; y?: number } = {};
   /** Undo steps inside the text that is being edited. */
@@ -279,6 +281,8 @@ export class EditorController {
   }
 
   detach(): void {
+    // The content is gone with the canvas, so a waiting history step would save an empty label.
+    this.cancelPendingHistory();
     if (this.canvas) {
       void this.canvas.dispose();
       this.canvas = undefined;
@@ -325,8 +329,14 @@ export class EditorController {
     return this.canvas.toObject(SERIAL_PROPS) as { objects?: unknown[] };
   }
 
-  async load(json: object | undefined, widthMm: number, heightMm: number): Promise<void> {
+  /**
+   * Shows a label. With `state` (a tab that was open before), its undo
+   * history and zoom come back; without it, the history starts again.
+   */
+  async load(json: object | undefined, widthMm: number, heightMm: number, state?: { history: string[]; index: number; zoom: number }): Promise<void> {
     if (!this.canvas) return;
+    // A change of the label before must not be saved in the history of this one.
+    this.cancelPendingHistory();
     this.suspendHistory = true;
     this.widthMm = widthMm;
     this.heightMm = heightMm;
@@ -341,11 +351,44 @@ export class EditorController {
         obj.set('text', formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format ?? 'DD/MM/YYYY'));
       }
     }
-    this.applySize();
     this.suspendHistory = false;
-    this.history = [JSON.stringify(this.toJSON())];
-    this.historyIndex = 0;
+    if (state && state.history.length && state.index >= 0 && state.index < state.history.length) {
+      this.history = [...state.history];
+      this.historyIndex = state.index;
+      this.zoom = Math.max(0.5, Math.min(40, state.zoom));
+    } else {
+      this.history = [JSON.stringify(this.toJSON())];
+      this.historyIndex = 0;
+    }
+    this.applySize();
     this.emit();
+  }
+
+  /**
+   * The undo history and zoom of the label, for its tab while another tab is
+   * open. Ends text editing and saves a change that waits for the history
+   * first, so that nothing is lost.
+   */
+  exportTabState(): { history: string[]; index: number; zoom: number } {
+    this.editingText?.exitEditing();
+    this.flushPendingHistory();
+    return { history: [...this.history], index: this.historyIndex, zoom: this.zoom };
+  }
+
+  /** Runs a history step that waits for its timer now. */
+  flushPendingHistory(): void {
+    if (!this.historyTimer || !this.pendingCommit) return;
+    clearTimeout(this.historyTimer);
+    this.historyTimer = undefined;
+    const commit = this.pendingCommit;
+    this.pendingCommit = undefined;
+    commit();
+  }
+
+  private cancelPendingHistory(): void {
+    if (this.historyTimer) clearTimeout(this.historyTimer);
+    this.historyTimer = undefined;
+    this.pendingCommit = undefined;
   }
 
   thumbnail(maxPx = 320): string {
@@ -368,6 +411,8 @@ export class EditorController {
   private recordHistory(debounce = false): void {
     if (this.suspendHistory || !this.canvas) return;
     const commit = () => {
+      this.historyTimer = undefined;
+      this.pendingCommit = undefined;
       const snap = JSON.stringify(this.toJSON());
       if (this.history[this.historyIndex] === snap) return;
       this.history = this.history.slice(0, this.historyIndex + 1);
@@ -378,6 +423,7 @@ export class EditorController {
       this.emit();
     };
     if (this.historyTimer) clearTimeout(this.historyTimer);
+    this.pendingCommit = commit;
     if (debounce) this.historyTimer = setTimeout(commit, 400);
     else this.historyTimer = setTimeout(commit, 0);
   }

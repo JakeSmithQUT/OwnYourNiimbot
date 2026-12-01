@@ -51,6 +51,32 @@ export function textEditAction(e: KeyInfo): TextEditAction | undefined {
   return undefined;
 }
 
+export type TabCommand = { type: 'next' } | { type: 'previous' } | { type: 'close' } | { type: 'reopen' } | { type: 'go'; index: number } | { type: 'last' };
+
+/**
+ * The tab shortcuts, as in browsers and design apps: Ctrl+Tab and
+ * Ctrl+Shift+Tab, Ctrl+PageDown and Ctrl+PageUp, Ctrl+W, Ctrl+Shift+T,
+ * Ctrl+1 to Ctrl+8 and Ctrl+9 for the last tab. On macOS, Cmd works for W, T
+ * and the digits, and Cmd+Shift+] and Cmd+Shift+[ also change the tab.
+ */
+export function tabShortcut(e: KeyInfo, mac = isMacPlatform()): TabCommand | undefined {
+  if (e.altKey) return undefined;
+  if (e.ctrlKey && !e.metaKey && e.key === 'Tab') return { type: e.shiftKey ? 'previous' : 'next' };
+  if (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === 'PageDown') return { type: 'next' };
+  if (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === 'PageUp') return { type: 'previous' };
+  const mod = mac ? e.metaKey : e.ctrlKey;
+  if (!mod) return undefined;
+  if (mac && e.shiftKey && (e.code === 'BracketRight' || e.key === '}' || e.key === ']')) return { type: 'next' };
+  if (mac && e.shiftKey && (e.code === 'BracketLeft' || e.key === '{' || e.key === '[')) return { type: 'previous' };
+  const key = shortcutKey(e);
+  if (key === 't' && e.shiftKey) return { type: 'reopen' };
+  if (e.shiftKey) return undefined;
+  if (key === 'w') return { type: 'close' };
+  if (/^[1-8]$/.test(key)) return { type: 'go', index: Number(key) - 1 };
+  if (key === '9') return { type: 'last' };
+  return undefined;
+}
+
 /** True for a field that takes typed text: an input, a text area, a list or editable content. */
 export function isTextEntry(el: Element | null | undefined): boolean {
   if (!el) return false;

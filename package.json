@@ -28,6 +28,7 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "dist:linux": "npm run build && electron-builder --linux --publish never",
     "install:local": "node scripts/install-local.mjs",
+    "install:dev": "node scripts/install-local.mjs --dev",
     "licences": "node scripts/third-party-licenses.mjs"
   },
   "devDependencies": {

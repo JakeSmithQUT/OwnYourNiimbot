@@ -41,6 +41,8 @@ export interface McpPublicConfig {
   command: string;
   bridge: string;
   configFile: string;
+  /** The MCP server name in the setup commands: "ownyourniimbot", or "ownyourniimbot-dev" for the dev build. */
+  serverName: string;
   packaged: boolean;
   /** False for the portable Windows app and the AppImage, which run from a temporary folder. */
   bridgeAvailable: boolean;
@@ -113,7 +115,7 @@ const api = {
     onStatus: (cb: (status: UpdateStatus) => void) => listen('updates:status', cb),
   },
   app: {
-    info: (): Promise<{ version: string; platform: string; arch: string; electron: string; chrome: string }> => ipcRenderer.invoke('app:info'),
+    info: (): Promise<{ version: string; channel: 'release' | 'dev'; platform: string; arch: string; electron: string; chrome: string }> => ipcRenderer.invoke('app:info'),
     openDataFolder: (): Promise<void> => ipcRenderer.invoke('app:openDataFolder'),
     /** The language that the user chose, else the language of the system if the app has it, else English. */
     getLanguage: (): Promise<string> => ipcRenderer.invoke('app:getLanguage'),
@@ -124,6 +126,20 @@ const api = {
     onNewLabel: (cb: () => void) => listen('menu:newLabel', cb),
     /** Fit label to window in the View menu. */
     onFitLabel: (cb: () => void) => listen('menu:fitLabel', cb),
+    /** Save all in the File menu. */
+    onSaveAll: (cb: () => void) => listen('menu:saveAll', cb),
+    /** Tab items of the File and Window menus: next, previous, close, reopen. */
+    onTabCommand: (cb: (command: 'next' | 'previous' | 'close' | 'reopen') => void) => listen('menu:tab', cb),
+    /**
+     * The window is about to close. The page writes the open tabs (with changes
+     * that are not saved) to the data folder, then the window closes.
+     */
+    onFlush: (cb: () => Promise<void>) =>
+      listen<number>('app:flush', (id) => {
+        void cb()
+          .catch(() => undefined)
+          .finally(() => ipcRenderer.send('app:flushed', id));
+      }),
   },
 };
 

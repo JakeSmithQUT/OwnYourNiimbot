@@ -122,10 +122,11 @@ export function rollLabel(r: LoadedRoll): string {
   return labelName({ widthMm: r.widthMm, lengthMm: r.lengthMm, tailMm: r.tailMm, shape: r.tailMm ? 'cable' : undefined });
 }
 
-export function applyRollSize(r: LoadedRoll): void {
+/** `changed`: false when the app gives a new, empty label the roll size by itself, so that the label still counts as unchanged. */
+export function applyRollSize(r: LoadedRoll, changed = true): void {
   const size = rollEditorSize(r);
   if (!size) return;
-  applyLabelSize(size.widthMm, size.heightMm, r.labelType);
+  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed);
   rollStore.set({ suggestion: undefined });
 }
 
@@ -142,11 +143,12 @@ function onRollDetected(r: LoadedRoll): void {
   }
   const size = rollEditorSize(r);
   if (!size) return;
-  const { template, settings } = appStore.get();
+  const { template, settings, dirty } = appStore.get();
   const same = Math.abs(template.widthMm - size.widthMm) < 0.5 && Math.abs(template.heightMm - size.heightMm) < 0.5;
   if (same) return;
   if (settings.autoLabelSize && isTemplateBlank()) {
-    applyRollSize(r);
+    // A new label that nobody changed stays unchanged, so that the next label that opens takes its tab.
+    applyRollSize(r, Boolean(template.id) || dirty);
     toast(t('state.roll.sizeSet', { width: size.widthMm, height: size.heightMm }), 'success');
   } else {
     rollStore.set({ suggestion: r });

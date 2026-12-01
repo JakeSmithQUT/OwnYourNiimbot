@@ -24,6 +24,7 @@ export const common = {
   'app.labelName': 'Label name',
   'app.notSaved': 'Not saved',
   'app.saveTitle': 'Save (Ctrl+S)',
+  'app.saveAllTitle': 'Save all open labels that have changes',
   'app.newLabelTitle': 'New label (Ctrl+N)',
   'app.print': 'Print',
   'app.printTitle': 'Print (Ctrl+P)',
@@ -35,6 +36,9 @@ export const common = {
 
   'menu.file': 'File',
   'menu.newLabel': 'New label…',
+  'menu.saveAll': 'Save all',
+  'menu.closeTab': 'Close tab',
+  'menu.reopenTab': 'Reopen closed tab',
   'menu.exit': 'Exit',
   'menu.edit': 'Edit',
   'menu.undo': 'Undo',
@@ -51,6 +55,8 @@ export const common = {
   'menu.zoomOut': 'Zoom out',
   'menu.fullScreen': 'Full screen',
   'menu.window': 'Window',
+  'menu.nextTab': 'Next tab',
+  'menu.previousTab': 'Previous tab',
   'menu.minimize': 'Minimise',
   'menu.closeWindow': 'Close window',
 } as const;

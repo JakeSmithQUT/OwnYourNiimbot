@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 944 944">
+<defs><linearGradient id="oyn-logo" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#dc2626"/></linearGradient></defs>
+<path fill="url(#oyn-logo)" d="M250 40H774A210 210 0 0 1 984 250V774A210 210 0 0 1 774 984H250A210 210 0 0 1 40 774V250A210 210 0 0 1 250 40Z"/>
+<path fill="#ffffff" fill-rule="evenodd" d="M240 300H784A70 70 0 0 1 854 370V654A70 70 0 0 1 784 724H240A70 70 0 0 1 170 654V370A70 70 0 0 1 240 300ZM223 512a42 42 0 1 0 84 0a42 42 0 1 0 -84 0Z"/>
+<path fill="#16181d" d="M398 380h18v220h-18ZM434 380h36v220h-36ZM488 380h18v220h-18ZM542 380h36v220h-36ZM596 380h18v220h-18ZM632 380h36v220h-36ZM704 380h18v220h-18ZM740 380h36v220h-36ZM794 380h18v220h-18ZM396 630H744A16 16 0 0 1 760 646V646A16 16 0 0 1 744 662H396A16 16 0 0 1 380 646V646A16 16 0 0 1 396 630Z"/>
+</svg>

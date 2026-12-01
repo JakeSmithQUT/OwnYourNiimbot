@@ -11,7 +11,9 @@ export type UpdateMode = 'install' | 'notify' | 'none';
  * package cannot replace themselves, so they show a link to the release.
  * An installation for all users (in Program Files) also shows a link: the
  * installer installs for the current user only, so it cannot replace it.
- * A development build checks only when a test feed is set.
+ * A development build checks only when a test feed is set. The dev build
+ * (electron-builder.dev.yml) never checks: `npm run install:dev` replaces it,
+ * and the GitHub installer would install the release, not the dev build.
  */
 export function updateMode(o: {
   packaged: boolean;
@@ -20,7 +22,9 @@ export function updateMode(o: {
   appImage?: string;
   testFeed?: string;
   allUsers?: boolean;
+  devChannel?: boolean;
 }): UpdateMode {
+  if (o.devChannel) return 'none';
   if (!o.packaged) return o.testFeed ? 'install' : 'none';
   if (o.platform === 'win32') return o.portable || o.allUsers ? 'notify' : 'install';
   if (o.platform === 'linux') return o.appImage ? 'install' : 'notify';

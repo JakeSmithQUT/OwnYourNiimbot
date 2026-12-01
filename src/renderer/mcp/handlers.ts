@@ -3,7 +3,7 @@
 // the assistant saves them or the app closes.
 
 import { api, newId } from '../api';
-import { appStore, captureTemplate, openTemplate } from '../state/app';
+import { appStore, captureTemplate, openInTab } from '../state/app';
 import { activeModel, activeVariant, printer } from '../state/printer';
 import { rollEditorSize, rollLabel, rollStore } from '../state/roll';
 import { buildPrintImage, monoToCanvas } from '../editor/render';
@@ -143,10 +143,11 @@ async function preview(t: LabelTemplate, record?: Record<string, string>): Promi
   return canvas.toDataURL('image/png').split(',')[1];
 }
 
+/** Opens the label in a new tab of the app. The labels in the other tabs stay as they are. */
 async function maybeOpen(t: LabelTemplate, open: boolean | undefined): Promise<{ opened: boolean; note?: string }> {
   if (!open) return { opened: false };
-  if (appStore.get().dirty) return { opened: false, note: 'The label in the editor has changes that are not saved, so it was not replaced.' };
-  return { opened: await openTemplate({ ...t, id: '' }) };
+  const opened = await openInTab({ ...t, id: '' });
+  return opened ? { opened } : { opened, note: 'The app has the most open tabs that it allows. Ask the user to close a tab.' };
 }
 
 function sizeFromArgs(args: { width_mm?: number; height_mm?: number; use_loaded_roll?: boolean }): { w: number; h: number; type?: number } {
