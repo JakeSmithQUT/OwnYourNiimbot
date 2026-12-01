@@ -12,6 +12,22 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: '1.13.0',
+    date: '2026-12-01',
+    notes: [
+      'changelog.1.13.0.tabs',
+      'changelog.1.13.0.tabMenu',
+      'changelog.1.13.0.saveAll',
+      'changelog.1.13.0.print',
+      'changelog.1.13.0.restore',
+      'changelog.1.13.0.copyName',
+      'changelog.1.13.0.newName',
+      'changelog.1.13.0.rename',
+      'changelog.1.13.0.fitStart',
+      'changelog.1.13.0.previews',
+    ],
+  },
   { version: '1.12.0', date: '2026-12-01', notes: ['changelog.1.12.0.transfer', 'changelog.1.12.0.fit', 'changelog.1.12.0.textKeys', 'changelog.1.12.0.assistant', 'changelog.1.12.0.logo'] },
   { version: '1.11.1', date: '2026-11-30', notes: ['changelog.1.11.1.templates'] },
   { version: '1.11.0', date: '2026-11-28', notes: ['changelog.1.11.0.replaceImage', 'changelog.1.11.0.newLabel', 'changelog.1.11.0.sideBar', 'changelog.1.11.0.cover'] },
