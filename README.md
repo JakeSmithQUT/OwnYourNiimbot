@@ -8,18 +8,23 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 ## Features
 
-- **Label editor**: text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place.
-- **Template library**: 535 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use.
-- **Batch printing**: one label for each row of an Excel, CSV or TSV file, or of a table that you paste.
-- **Serial numbers and dates**: count up on each label, and calculate best-before or expiry dates.
-- **Automatic label size**: the app reads the roll in the printer and sizes a new label to match.
-- **Print area**: the editor shades the parts of the label that the print head cannot reach, and can fit the design inside.
-- **Exact preview**: the print preview shows the dots that the printer receives.
-- **Photos and logos**: conversion to black and white with dithering, threshold, brightness and contrast.
-- **Printer status and settings**: battery, roll, labels left on genuine rolls, power-off time, sounds and calibration.
-- **22 languages**: the app starts in the language of your system, and the globe button at the bottom of the side bar changes it.
-- **AI assistants**: an optional local MCP server lets AI assistants such as Claude, Mistral Vibe, GLM, Gemini and Codex make, preview and print labels.
-- **Automatic updates** with a progress window, on Windows and Linux.
+| Feature | Description |
+|---|---|
+| Label editor | Text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place. |
+| Tabs | Several labels open at the same time, each in its own tab with its own undo steps, zoom and data. **Save all** saves every label that has changes. The open tabs come back after a restart or an update. |
+| Template library | 535 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use. |
+| Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
+| Serial numbers and dates | Numbers that count up on each label, and best-before or expiry dates that the app calculates. |
+| Automatic label size | The app reads the roll in the printer and gives a new label the same size. |
+| Print area | The editor shades the parts of the label that the print head cannot reach, and can fit the design inside. |
+| Exact preview | The print preview shows the dots that the printer receives. |
+| Photos and logos | Conversion to black and white with dithering, threshold, brightness and contrast. |
+| Saved labels and print history | Labels saved on your computer, label files to share, and a list of your prints to print again. |
+| Move to another computer | **Export data** and **Import data** move your labels, print history and settings in one file. |
+| Printer status and settings | Battery, roll, labels left on genuine rolls, power-off time, sounds and calibration. |
+| 22 languages | The app starts in the language of your system. The globe button at the bottom of the side bar changes it. |
+| AI assistants | An optional local MCP server lets AI assistants such as Claude, Mistral Vibe, GLM, Gemini and Codex make, preview and print labels. |
+| Automatic updates | A progress window on Windows and Linux, and a link to the new release on macOS. |
 
 | Template library | Batch printing from a spreadsheet |
 |---|---|
@@ -27,9 +32,8 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 ![The side bar, the Insert panel and the symbols in English, German and Simplified Chinese, side by side.](docs/images/languages.png)
 
-## Upcoming features
+## Planned features
 
-- Multi-tab editing to work on and print multiple labels at once (kinda like Photoshop)
 - [NiimBlue-Node](https://github.com/MultiMote/niimblue-node) connection and integration
 
 ## Supported printers
@@ -49,9 +53,11 @@ Download the file for your computer from the [Releases](https://github.com/JakeS
 
 The app is not code signed, so the system warns you the first time that you open it. Download it only from the Releases page of this repository. `SHA256SUMS.txt` on each release has the checksums.
 
-- **Windows**: start the installer. If SmartScreen shows "Windows protected your PC", click **More info**, then **Run anyway**. The installer has no questions: it installs the app for your user, adds shortcuts and opens the app.
-- **macOS**: drag the app to Applications, then right-click it and click **Open**, and allow Bluetooth access when it asks. If macOS says that the app is damaged, run `xattr -dr com.apple.quarantine /Applications/OwnYourNiimbot.app` in Terminal.
-- **Linux**: run `chmod +x OwnYourNiimbot-*.AppImage` and start the AppImage, or install the .deb package. Bluetooth needs BlueZ 5.41 or later. For a USB cable, add your user to the `dialout` group (`uucp` on Arch) with `sudo usermod -aG dialout $USER`, then log out and in again.
+| System | First start |
+|---|---|
+| Windows | Start the installer. If SmartScreen shows "Windows protected your PC", click **More info**, then **Run anyway**. The installer has no questions: it installs the app for your user, adds shortcuts and opens the app. |
+| macOS | Drag the app to Applications, then right-click it and click **Open**. Allow Bluetooth access when it asks. If macOS says that the app is damaged, run `xattr -dr com.apple.quarantine /Applications/OwnYourNiimbot.app` in Terminal. |
+| Linux | Run `chmod +x OwnYourNiimbot-*.AppImage` and start the AppImage, or install the .deb package. Bluetooth needs BlueZ 5.41 or later. For a USB cable, add your user to the `dialout` group (`uucp` on Arch) with `sudo usermod -aG dialout $USER`, then log out and in again. |
 
 ## Connect a printer
 
@@ -71,7 +77,9 @@ Press Ctrl+S to save the label. To rename the label, click its name next to the 
 
 ### Tabs
 
-Each label opens in its own tab above the design area, so you can work on several labels at the same time. A saved label that is already open shows its tab. **Print** prints the label of the active tab; when more than one label is open, the print dialog lets you choose another one. Each tab has its own undo steps, zoom and data. **Save all** saves every open label that has changes.
+Each label opens in its own tab above the design area, so you can work on several labels at the same time. Each tab shows the name and the size of its label, a dot when the label has changes that are not saved, and a close button. A saved label that is already open shows its tab. Each tab has its own undo steps, zoom and data. **Save all** saves every open label that has changes.
+
+**Print** prints the label of the active tab. When more than one label is open, choose another label in **Label to print** in the print dialog.
 
 | Key | Action |
 |---|---|
@@ -81,9 +89,19 @@ Each label opens in its own tab above the design area, so you can work on severa
 | Ctrl+Shift+T | Open the last closed tab again, with its changes |
 | Ctrl+Shift+W | Close the window |
 
-Right-click a tab to duplicate it ("Shelf - Copy", then "Shelf - Copy (2)"), save it, or close it, the other tabs, the tabs to its left or right, the saved tabs or all tabs. Drag a tab to move it, and click it with the middle mouse button to close it. The open tabs, also with changes that are not saved, open again when the app starts and after an update. On macOS, use Cmd instead of Ctrl for W, T and the numbers, and Cmd+Shift+] and Cmd+Shift+[ to change the tab.
+Right-click a tab to duplicate it ("Shelf - Copy", then "Shelf - Copy (2)") or save it. The same menu closes the tab, the other tabs, the tabs to its left or right, the saved tabs or all tabs. Drag a tab to move it, and click it with the middle mouse button to close it. The open tabs, also with changes that are not saved, open again when the app starts and after an update. On macOS, use Cmd instead of Ctrl for W, T and the numbers, and Cmd+Shift+] and Cmd+Shift+[ to change the tab.
 
-Press Ctrl+0 to fit the whole label to the design area. While you edit a text, the usual text keys work: Ctrl+B, Ctrl+I and Ctrl+U for bold, italic and underline of the selected words, Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A, copy, cut and paste, Home and End, and Ctrl with the arrow keys to move by word. On macOS, use Cmd instead of Ctrl, and Option with the arrow keys to move by word.
+Press Ctrl+0 to fit the whole label to the design area. While you edit a text, the usual text keys work:
+
+| Key | Action |
+|---|---|
+| Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic and underline of the selected words |
+| Ctrl+Z, Ctrl+Y | Undo and redo |
+| Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V | Select all, copy, cut and paste |
+| Home, End | Go to the start or the end of the line |
+| Ctrl with the arrow keys | Move by word |
+
+On macOS, use Cmd instead of Ctrl, and Option with the arrow keys to move by word.
 
 ### Templates
 
@@ -120,38 +138,47 @@ Tips:
 - One print job can have up to 10,000 labels. Print larger sets in parts with **From** and **To**.
 - The **Server labels from a spreadsheet** template is a ready example with the columns `Hostname`, `IP`, `BMC`, `Serial` and `Role`.
 
+## Saved labels and print history
+
+The **Labels** page shows the labels that you saved on this computer. Click a label to open it. If the label is already open, the app shows its tab. The buttons under each label make a copy ("Shelf - Copy"), export the label to a file, or delete it. Click **Import** to open a label file from another computer.
+
+The **History** page lists the labels that you printed. Click **Open** to open a print in a new tab, or **Print again** to open it with the print dialog. If the saved label of a print is open in a tab, the print opens as a new label that is not saved. The tab of the saved label stays as it is.
+
 ## Change the language
 
 The app starts in the language of your system if it has that language, else in English. To change it, click the globe button (for example **EN**) at the bottom of the side bar and select a language. The app keeps your choice. The app has English, Bulgarian, Chinese (Simplified and Traditional), Croatian, Czech, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Marathi, Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish, Ukrainian and Vietnamese. You can also change it in **Settings**. Templates and symbol names stay in English.
 
 ## Label size detection
 
-When a printer connects, and when you close the cover after you change the roll, the app gets the size of the loaded roll from the printer, from a size that you saved for that roll, or from the roll list in the app. A new, empty label changes to that size. If the app cannot find the size, select it in the **NIIMBOT roll** list and click **Save** under the list.
+The app gets the size of the loaded roll when a printer connects, and when you close the cover after you change the roll. The size comes from the printer, from a size that you saved for that roll, or from the roll list in the app. A new, empty label changes to that size. If the app cannot find the size, select it in the **NIIMBOT roll** list and click **Save** under the list.
 
 ## Use with AI assistants (MCP)
 
 An AI assistant on the same computer can make labels, look at a preview and print through the Model Context Protocol. The server is off by default.
 
 1. Go to **Settings**, **AI assistants (MCP)**, and select **Allow AI assistants to use OwnYourNiimbot**.
-2. Copy the setup for your assistant from the same section:
-   - **Claude Code**: run the **Claude Code command** in a terminal.
-   - **Claude Desktop**: add the JSON to `claude_desktop_config.json`, then restart Claude Desktop.
-   - **Other MCP clients**, for example Mistral Vibe, Gemini CLI, Codex, Cursor or a client that runs GLM: use `http://127.0.0.1:47821/mcp` with the header `Authorization: Bearer <token>`.
+2. Copy the setup for your assistant from the same section.
 
-The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. It gets the print area of each label. The server accepts connections from this computer only and needs the token, and by default the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
+| Assistant | Setup |
+|---|---|
+| Claude Code | Run the **Claude Code command** in a terminal. |
+| Claude Desktop | Add the JSON to `claude_desktop_config.json`, then restart Claude Desktop. |
+| Other MCP clients, for example Mistral Vibe, Gemini CLI, Codex, Cursor or a client that runs GLM | Use `http://127.0.0.1:47821/mcp` with the header `Authorization: Bearer <token>`. |
+
+The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. It gets the print area of each label. A label that an assistant opens in the app opens in a new tab, and your open labels stay as they are. The server accepts connections from this computer only and needs the token. By default, the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
 
 ## Updates
 
-The installed app checks the [Releases](https://github.com/JakeSmithQUT/OwnYourNiimbot/releases) page when it starts and every 6 hours. On Windows and with the Linux AppImage, a small window shows the download, then the installer shows its progress and the app opens again with a **What's new** link. Click **Start without updating** to use the app while it downloads; a **Restart to update** button shows when it is ready. On macOS, with the portable Windows app and with the .deb package, a bar links to the new release. To turn off the check, go to **Settings**, **Updates**.
+The installed app checks the [Releases](https://github.com/JakeSmithQUT/OwnYourNiimbot/releases) page when it starts and every 6 hours. On Windows and with the Linux AppImage, a small window shows the download, then the installer shows its progress and the app opens again with a **What's new** link. Click **Start without updating** to use the app while it downloads. A **Restart to update** button shows when the update is ready. Your open tabs, also with changes that are not saved, come back after the restart. On macOS, with the portable Windows app and with the .deb package, a bar links to the new release. To turn off the check, go to **Settings**, **Updates**.
 
 ## Privacy
 
-The app has no account, no analytics and no cloud service. The update check is its only internet connection: it asks GitHub for the latest release, and GitHub gets the app version and your IP address. Labels, history and settings stay in the app data folder (**Settings**, **Open data folder**).
+The app has no account, no analytics and no cloud service. The update check is its only internet connection: it asks GitHub for the latest release, and GitHub gets the app version and your IP address. Labels, open tabs, history and settings stay in the app data folder (**Settings**, **Open data folder**).
 
 ## Move to another computer
 
 1. Go to **Settings**, **Data**, and click **Export data…**. The app saves your saved labels, the print history, the settings and the remembered roll sizes in one file. The file includes the AI assistant token only if you select **Include the AI assistant token**.
-2. On the other computer, click **Import data…** and select the file. The app checks every label in the file before it saves anything, shows what the file contains, and asks before it replaces labels or settings that are already on that computer. Import data does not turn on AI assistant access, and it uses the token from the file only if you select **Use the AI assistant token from this file**.
+2. On the other computer, click **Import data…** and select the file. The app checks every label in the file before it saves anything, and shows what the file contains. It asks before it replaces labels or settings that are already on that computer. Import data does not turn on AI assistant access, and it uses the token from the file only if you select **Use the AI assistant token from this file**.
 
 ## Build from source
 
@@ -171,6 +198,7 @@ npm run dev
 | `npm run typecheck` | Checks the TypeScript types |
 | `npm run build` | Builds the app into `dist/` |
 | `npm run dist:win`, `dist:mac`, `dist:linux` | Builds the installers into `release/` |
+| `npm run install:dev` | Windows only. Installs a dev build that runs next to the released app, with its own data folder |
 
 [docs/development.md](docs/development.md) describes the project layout, translations, tests and the release procedure. [docs/protocol.md](docs/protocol.md) describes the printer protocol.
 
