@@ -99,7 +99,9 @@ function measure(text: string, font: string): number {
 export interface TextOptions {
   bold?: boolean;
   italic?: boolean;
-  align?: 'left' | 'center' | 'right';
+  underline?: boolean;
+  linethrough?: boolean;
+  align?: 'left' | 'center' | 'right' | 'justify';
   valign?: 'top' | 'middle' | 'bottom';
   /** Largest font size in points. */
   maxPt?: number;
@@ -210,6 +212,8 @@ export function text(box_: Box, value: string, o: TextOptions = {}): FabricObjec
     textAlign: o.align ?? 'left',
     lineHeight: lh,
     charSpacing: o.spacing ?? 0,
+    underline: o.underline ?? false,
+    linethrough: o.linethrough ?? false,
     fill: o.invert ? WHITE : BLACK,
   });
   (t as unknown as { oyn: OynData }).oyn = o.data ?? { kind: 'text' };
@@ -281,6 +285,16 @@ export function qr(b: Box, value: string, align: 'start' | 'center' | 'end' = 'c
 export function datamatrix(b: Box, value: string, align: 'start' | 'center' | 'end' = 'center'): FabricObject[] {
   const s = codeSquare(b, 'datamatrix', value, align);
   return [new LabelBarcode({ ...ORIGIN, format: 'datamatrix', value, left: u(s.x), top: u(s.y), width: u(s.w), height: u(s.h), showText: false })];
+}
+
+export function aztec(b: Box, value: string, align: 'start' | 'center' | 'end' = 'center'): FabricObject[] {
+  const s = codeSquare(b, 'azteccode', value, align);
+  return [new LabelBarcode({ ...ORIGIN, format: 'azteccode', value, left: u(s.x), top: u(s.y), width: u(s.w), height: u(s.h), showText: false })];
+}
+
+/** A PDF417 code. It keeps its own shape and sits in the middle of the box. */
+export function pdf417(b: Box, value: string): FabricObject[] {
+  return [new LabelBarcode({ ...ORIGIN, format: 'pdf417', value, left: u(b.x), top: u(b.y), width: u(b.w), height: u(b.h), showText: false })];
 }
 
 export function barcode(b: Box, value: string, format = 'code128', showText = true, textPt?: number): FabricObject[] {

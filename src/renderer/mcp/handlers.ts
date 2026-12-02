@@ -261,7 +261,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
   async create_label(args) {
     const { w, h, type } = sizeFromArgs(args as { width_mm?: number; height_mm?: number; use_loaded_roll?: boolean });
     const a = areaFor(w, h);
-    const t = await buildFromSpec(args as LabelSpec, w, h, type ?? 1, a.clipped ? a : undefined);
+    const t = await buildFromSpec(args as LabelSpec, w, h, type ?? 1, a.clipped ? a : undefined, pixelsPerMm(activeModel().dpi));
     const id = remember(t);
     const open = await maybeOpen(t, args.open_in_editor as boolean | undefined);
     return { data: { ...info(id, t), ...(await areaReport(t)), ...open }, image: await preview(t) };

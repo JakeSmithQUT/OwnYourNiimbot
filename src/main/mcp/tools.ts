@@ -43,26 +43,78 @@ Sizes are in millimetres. Width and height are the label as the user sees it on 
 
 const mm = z.number().min(-50).max(500);
 const size = z.number().positive().max(500);
+const rotation = z
+  .number()
+  .min(-360)
+  .max(360)
+  .optional()
+  .describe('Clockwise turn in degrees round the middle of the element\'s box. x, y, width and height give the box before the turn. Use 90 or -90 for text that reads up or down the label.');
 const textStyle = {
   font: z.string().max(60).optional().describe('Font family. get_status lists the fonts that ship with the app.'),
   bold: z.boolean().optional(),
   italic: z.boolean().optional(),
-  align: z.enum(['left', 'center', 'right']).optional(),
+  underline: z.boolean().optional(),
+  strikethrough: z.boolean().optional(),
+  align: z.enum(['left', 'center', 'right', 'justify']).optional(),
   size_pt: z.number().min(3).max(200).optional().describe('Font size in points. Leave out to fit the text to the box.'),
+  line_height: z.number().min(0.5).max(4).optional().describe('Space between lines as a multiple of the font size. Default 1.12.'),
+  letter_spacing: z.number().min(-100).max(800).optional().describe('Extra space between letters in thousandths of the font size. Default 0.'),
   invert: z.boolean().optional().describe('White text on a black box.'),
+  rotation,
 };
 const box = { x: mm.describe('Left edge in mm'), y: mm.describe('Top edge in mm'), width: size, height: size };
 const ONE_D = ['code128', 'code39', 'code93', 'ean13', 'ean8', 'upca', 'upce', 'itf14', 'interleaved2of5', 'codabar', 'gs1-128', 'msi'] as const;
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'] as const;
+/** Base64 characters of an image. The request limit of the server is 1 MB, so a larger image cannot arrive anyway. */
+export const MAX_IMAGE_BASE64 = 900_000;
 
-const element = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string().max(2000), ...box, ...textStyle }),
-  z.object({ type: z.literal('barcode'), value: z.string().min(1).max(200), format: z.enum(ONE_D).optional(), show_text: z.boolean().optional(), ...box }),
-  z.object({ type: z.literal('qrcode'), value: z.string().min(1).max(2000), x: mm, y: mm, size }),
-  z.object({ type: z.literal('datamatrix'), value: z.string().min(1).max(1000), x: mm, y: mm, size }),
-  z.object({ type: z.literal('rect'), ...box, fill: z.boolean().optional(), stroke_mm: z.number().min(0).max(5).optional(), radius_mm: z.number().min(0).max(50).optional() }),
-  z.object({ type: z.literal('ellipse'), ...box, fill: z.boolean().optional(), stroke_mm: z.number().min(0).max(5).optional() }),
+const wordStyle = z.object({
+  find: z.string().min(1).max(200).describe('Text to style. Every place where it occurs gets the style.'),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
+  strikethrough: z.boolean().optional(),
+});
+
+export const element = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('text'),
+    text: z.string().max(2000),
+    ...box,
+    ...textStyle,
+    styles: z.array(wordStyle).max(50).optional().describe('Bold, italic, underline or strikethrough for some words only.'),
+  }),
+  z.object({ type: z.literal('barcode'), value: z.string().min(1).max(200), format: z.enum(ONE_D).optional(), show_text: z.boolean().optional(), ...box, rotation }),
+  z.object({
+    type: z.literal('qrcode'),
+    value: z.string().min(1).max(2000),
+    x: mm,
+    y: mm,
+    size,
+    error_correction: z.enum(['L', 'M', 'Q', 'H']).optional().describe('L 7%, M 15% (default), Q 25%, H 30%. Higher levels make a larger code that reads when part of it is damaged.'),
+    rotation,
+  }),
+  z.object({ type: z.literal('datamatrix'), value: z.string().min(1).max(1000), x: mm, y: mm, size, rotation }),
+  z.object({ type: z.literal('aztec'), value: z.string().min(1).max(1000), x: mm, y: mm, size, rotation }),
+  z.object({ type: z.literal('pdf417'), value: z.string().min(1).max(1000), ...box, rotation }).describe('A PDF417 code. It keeps its own shape, as large as fits in the box. It is wide: each column of the code needs whole printer dots, so give short values a box at least 30 mm wide and check the preview.'),
+  z.object({ type: z.literal('rect'), ...box, fill: z.boolean().optional(), stroke_mm: z.number().min(0).max(5).optional(), radius_mm: z.number().min(0).max(50).optional(), rotation }),
+  z.object({ type: z.literal('ellipse'), ...box, fill: z.boolean().optional(), stroke_mm: z.number().min(0).max(5).optional(), rotation }),
   z.object({ type: z.literal('line'), x1: mm, y1: mm, x2: mm, y2: mm, width_mm: z.number().min(0.1).max(5).optional(), dashed: z.boolean().optional() }),
-  z.object({ type: z.literal('icon'), name: z.string().max(40).describe('Symbol name, for example warning, recycle, wifi, star.'), x: mm, y: mm, size }),
+  z.object({ type: z.literal('icon'), name: z.string().max(40).describe('Symbol name, for example warning, recycle, wifi, star.'), x: mm, y: mm, size, rotation }),
+  z
+    .object({
+      type: z.literal('image'),
+      data: z.string().min(8).max(MAX_IMAGE_BASE64).regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Base64 data only, without a data: prefix.').describe('The image file as base64, without a data: prefix. At most about 650 KB of image.'),
+      mime_type: z.enum(IMAGE_TYPES),
+      ...box,
+      mode: z.enum(['floyd', 'atkinson', 'threshold', 'grey']).optional().describe('Conversion to black and white: floyd (default) or atkinson dithering for photos, threshold for logos and line art, grey for a dot pattern.'),
+      threshold: z.number().min(0).max(255).optional().describe('With mode threshold: grey levels darker than this print black. Default 128.'),
+      brightness: z.number().min(-100).max(100).optional(),
+      contrast: z.number().min(-100).max(100).optional(),
+      invert: z.boolean().optional(),
+      rotation,
+    })
+    .describe('A picture, for example a logo. It keeps its shape, as large as fits in the box, and is converted to black and white at the printer resolution.'),
   z.object({
     type: z.literal('date'),
     format: z.string().max(40).optional().describe('For example DD/MM/YYYY, D MMM YYYY, ddd D MMM, HH:mm.'),
@@ -87,6 +139,7 @@ const element = z.discriminatedUnion('type', [
     size_pt: z.number().min(3).max(60).optional(),
     bold: z.boolean().optional(),
     align: z.enum(['left', 'center', 'right']).optional(),
+    rotation,
   }),
 ]);
 
@@ -163,7 +216,7 @@ export function registerTools(server: McpServer, bridge: ToolBridge): void {
     {
       title: 'Make a label',
       description:
-        'Makes a label from your own layout. Use "lines" (with an optional "code") for a quick stacked layout inside the print area, or "elements" with positions in mm for full control (keep them inside print_area_mm from get_status). Returns a label_id, the print area, any elements outside it and a preview image.',
+        'Makes a label from your own layout. Use "lines" (with an optional "code") for a quick stacked layout inside the print area, or "elements" with positions in mm for full control (keep them inside print_area_mm from get_status). Elements can be text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, dates, serial numbers and tables, and most can be turned with "rotation". Returns a label_id, the print area, any elements outside it and a preview image.',
       inputSchema: {
         name: z.string().max(120).optional(),
         use_loaded_roll: z.boolean().optional().describe('Use the size of the roll in the printer. Default true when no size is given.'),
@@ -172,7 +225,7 @@ export function registerTools(server: McpServer, bridge: ToolBridge): void {
         label_type: z.number().int().min(1).max(11).optional().describe('1 gap, 2 black mark, 3 continuous, 5 transparent.'),
         lines: z.array(line).max(12).optional().describe('Text lines stacked from top to bottom, sized to fill the label.'),
         code: z
-          .object({ type: z.enum(['qrcode', 'datamatrix', ...ONE_D]), value: z.string().min(1).max(2000), side: z.enum(['left', 'right']).optional() })
+          .object({ type: z.enum(['qrcode', 'datamatrix', 'aztec', ...ONE_D]), value: z.string().min(1).max(2000), side: z.enum(['left', 'right']).optional() })
           .optional()
           .describe('With "lines": a code on one side of the text.'),
         elements: z.array(element).max(200).optional(),

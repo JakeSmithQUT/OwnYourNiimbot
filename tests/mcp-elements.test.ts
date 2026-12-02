@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { Rect } from 'fabric';
+import { element, MAX_IMAGE_BASE64 } from '../src/main/mcp/tools';
+import { turn } from '../src/renderer/mcp/spec';
+import { mmToUnits as u } from '../src/renderer/editor/units';
+
+// A 1 x 1 PNG.
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+describe('MCP element schema', () => {
+  it('accepts the new codes, rotation, text options and pictures', () => {
+    const ok = [
+      { type: 'aztec', value: 'A1', x: 1, y: 1, size: 10, rotation: 90 },
+      { type: 'pdf417', value: 'A1', x: 1, y: 1, width: 30, height: 10 },
+      { type: 'qrcode', value: 'A1', x: 1, y: 1, size: 10, error_correction: 'H' },
+      { type: 'text', text: 'Hi there', x: 0, y: 0, width: 20, height: 5, underline: true, strikethrough: true, align: 'justify', line_height: 1.4, letter_spacing: 50, rotation: -90, styles: [{ find: 'there', bold: true }] },
+      { type: 'image', data: PNG, mime_type: 'image/png', x: 0, y: 0, width: 10, height: 10, mode: 'threshold', threshold: 100 },
+    ];
+    for (const e of ok) expect(element.safeParse(e).success, JSON.stringify(e)).toBe(true);
+  });
+
+  it('refuses picture data that is a URL, a data URL, SVG or too large', () => {
+    const base = { type: 'image', x: 0, y: 0, width: 10, height: 10 };
+    expect(element.safeParse({ ...base, data: `data:image/png;base64,${PNG}`, mime_type: 'image/png' }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: 'file:///etc/passwd', mime_type: 'image/png' }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: PNG, mime_type: 'image/svg+xml' }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: 'A'.repeat(MAX_IMAGE_BASE64 + 4), mime_type: 'image/png' }).success).toBe(false);
+  });
+
+  it('refuses rotation outside one turn', () => {
+    expect(element.safeParse({ type: 'rect', x: 0, y: 0, width: 5, height: 5, rotation: 400 }).success).toBe(false);
+  });
+});
+
+describe('turning an element', () => {
+  it('turns round the middle of the box', () => {
+    const r = new Rect({ originX: 'left', originY: 'top', left: u(10), top: u(20), width: u(30), height: u(10), strokeWidth: 0 });
+    const [out] = turn([r], { x: 10, y: 20, width: 30, height: 10 }, 90) as Rect[];
+    expect(out.angle).toBe(90);
+    const c = out.getCenterPoint();
+    expect(c.x).toBeCloseTo(u(25), 6);
+    expect(c.y).toBeCloseTo(u(25), 6);
+  });
+
+  it('moves a part that is not in the middle with the turn', () => {
+    // A 10 mm square in the top-left corner of a 40 x 20 box, turned 180 degrees, ends in the bottom-right corner.
+    const r = new Rect({ originX: 'left', originY: 'top', left: 0, top: 0, width: u(10), height: u(10), strokeWidth: 0 });
+    const [out] = turn([r], { x: 0, y: 0, width: 40, height: 20 }, 180) as Rect[];
+    const c = out.getCenterPoint();
+    expect(c.x).toBeCloseTo(u(35), 6);
+    expect(c.y).toBeCloseTo(u(15), 6);
+  });
+
+  it('leaves the parts alone without a rotation', () => {
+    const r = new Rect({ left: 1, top: 2, width: 3, height: 4 });
+    expect(turn([r], { x: 0, y: 0, width: 1, height: 1 }, 360)[0]).toBe(r);
+    expect(r.angle).toBe(0);
+  });
+});
