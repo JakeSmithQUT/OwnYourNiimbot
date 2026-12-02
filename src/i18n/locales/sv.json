@@ -694,6 +694,8 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Okänd storlek",
   "state.roll.sizeSet": "Etikettstorleken har ställts in på {width} × {height} mm från den isatta rullen",
+  "changelog.1.13.1.assistantElements": "AI-assistenter kan lägga till bilder och Aztec- och PDF417-koder på en etikett och ställa in felkorrigeringen för en QR-kod.",
+  "changelog.1.13.1.assistantText": "AI-assistenter kan rotera element, göra enskilda ord feta, kursiva, understrukna eller genomstrukna och ställa in marginaljusterad text, radavstånd och teckenavstånd.",
   "changelog.1.13.0.tabs": "Öppna flera etiketter samtidigt: varje etikett öppnas i en egen flik ovanför designytan. Ctrl+Tab går till nästa flik, Ctrl+W stänger en flik och Ctrl+Skift+T öppnar den senast stängda fliken igen.",
   "changelog.1.13.0.tabMenu": "Högerklicka på en flik för att duplicera eller spara den, eller för att stänga den, de andra flikarna, flikarna till vänster eller höger om den, de sparade flikarna eller alla flikar. Etiketter med ändringar som inte har sparats frågar innan de stängs.",
   "changelog.1.13.0.saveAll": "”Spara alla”, bredvid ”Spara”, sparar alla öppna etiketter som har ändringar.",

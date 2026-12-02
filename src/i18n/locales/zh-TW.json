@@ -673,6 +673,8 @@
   "state.dataName": "資料",
   "state.roll.unknownSize": "尺寸不明",
   "state.roll.sizeSet": "已依據裝入的標籤捲將標籤尺寸設為 {width} × {height} mm",
+  "changelog.1.13.1.assistantElements": "AI 助理可以在標籤中加入圖片以及 Aztec 碼和 PDF417 碼，並設定 QR 碼的錯誤修正等級。",
+  "changelog.1.13.1.assistantText": "AI 助理可以旋轉元素，將個別文字設為粗體、斜體、底線或刪除線，並設定左右對齊、行距和字距。",
   "changelog.1.13.0.tabs": "可同時開啟多張標籤：每張標籤都會在設計區域上方的專屬分頁中開啟。Ctrl+Tab 可切換到下一個分頁，Ctrl+W 可關閉分頁，Ctrl+Shift+T 可重新開啟最後關閉的分頁。",
   "changelog.1.13.0.tabMenu": "在分頁上按右鍵可建立複本或儲存，也可關閉此分頁、其他分頁、其左側或右側的分頁、已儲存的分頁或所有分頁。有尚未儲存變更的標籤在關閉前會先詢問。",
   "changelog.1.13.0.saveAll": "「儲存」旁的「全部儲存」可儲存所有有變更的已開啟標籤。",

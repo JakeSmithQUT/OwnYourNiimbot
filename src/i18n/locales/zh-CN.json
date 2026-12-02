@@ -673,6 +673,8 @@
   "state.dataName": "数据",
   "state.roll.unknownSize": "尺寸未知",
   "state.roll.sizeSet": "已根据装入的标签卷将标签尺寸设为 {width} × {height} mm",
+  "changelog.1.13.1.assistantElements": "AI 助手可以在标签中添加图片以及 Aztec 码和 PDF417 码，并设置二维码的纠错等级。",
+  "changelog.1.13.1.assistantText": "AI 助手可以旋转元素，将个别文字设为粗体、斜体、下划线或删除线，并设置两端对齐、行距和字间距。",
   "changelog.1.13.0.tabs": "可同时打开多张标签：每张标签都在设计区域上方的独立选项卡中打开。Ctrl+Tab 切换到下一个选项卡，Ctrl+W 关闭选项卡，Ctrl+Shift+T 重新打开最后关闭的选项卡。",
   "changelog.1.13.0.tabMenu": "右键单击选项卡可创建副本或保存，也可关闭此选项卡、其他选项卡、其左侧或右侧的选项卡、已保存的选项卡或所有选项卡。有未保存更改的标签在关闭前会先询问。",
   "changelog.1.13.0.saveAll": "“保存”旁边的“全部保存”可保存所有已打开且有更改的标签。",

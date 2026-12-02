@@ -673,6 +673,8 @@
   "state.dataName": "데이터",
   "state.roll.unknownSize": "알 수 없는 크기",
   "state.roll.sizeSet": "장착된 라벨 롤에 맞춰 라벨 크기를 {width} × {height} mm로 설정했습니다",
+  "changelog.1.13.1.assistantElements": "AI 도우미가 라벨에 이미지와 Aztec, PDF417 코드를 추가하고 QR 코드의 오류 정정 수준을 설정할 수 있습니다.",
+  "changelog.1.13.1.assistantText": "AI 도우미가 요소를 회전하고, 일부 단어만 굵게, 기울임꼴, 밑줄 또는 취소선으로 표시하고, 양쪽 맞춤, 줄 간격, 자간을 설정할 수 있습니다.",
   "changelog.1.13.0.tabs": "여러 라벨을 동시에 열 수 있습니다. 각 라벨은 디자인 영역 위의 자체 탭에서 열립니다. Ctrl+Tab은 다음 탭으로 이동하고, Ctrl+W는 탭을 닫으며, Ctrl+Shift+T는 마지막으로 닫은 탭을 다시 엽니다.",
   "changelog.1.13.0.tabMenu": "탭을 마우스 오른쪽 단추로 클릭하면 탭을 복제하거나 저장할 수 있고, 해당 탭, 다른 탭, 왼쪽 또는 오른쪽 탭, 저장된 탭 또는 모든 탭을 닫을 수 있습니다. 저장하지 않은 변경 내용이 있는 라벨은 닫기 전에 확인합니다.",
   "changelog.1.13.0.saveAll": "'저장' 옆의 '모두 저장'은 변경 내용이 있는 열린 라벨을 모두 저장합니다.",

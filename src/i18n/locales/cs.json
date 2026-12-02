@@ -736,6 +736,8 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Neznámá velikost",
   "state.roll.sizeSet": "Velikost štítku byla podle vložené role nastavena na {width} × {height} mm",
+  "changelog.1.13.1.assistantElements": "AI asistenti mohou na štítek přidat obrázky a kódy Aztec a PDF417 a nastavit opravu chyb QR kódu.",
+  "changelog.1.13.1.assistantText": "AI asistenti mohou otáčet prvky, udělat z jednotlivých slov tučná, kurzívní, podtržená nebo přeškrtnutá a nastavit zarovnání do bloku, řádkování a mezery mezi znaky.",
   "changelog.1.13.0.tabs": "Otevřete několik štítků najednou: každý štítek se otevře na vlastní kartě nad plochou návrhu. Ctrl+Tab přepne na další kartu, Ctrl+W kartu zavře a Ctrl+Shift+T znovu otevře naposledy zavřenou kartu.",
   "changelog.1.13.0.tabMenu": "Kliknutím pravým tlačítkem na kartu ji můžete duplikovat nebo uložit, případně zavřít ji, ostatní karty, karty vlevo nebo vpravo od ní, uložené karty nebo všechny karty. Před zavřením štítků s neuloženými změnami se zobrazí dotaz.",
   "changelog.1.13.0.saveAll": "Tlačítko „Uložit vše“ vedle tlačítka „Uložit“ uloží všechny otevřené štítky se změnami.",

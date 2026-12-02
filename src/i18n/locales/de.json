@@ -694,6 +694,8 @@
   "state.dataName": "Daten",
   "state.roll.unknownSize": "Unbekannte Größe",
   "state.roll.sizeSet": "Etikettengröße anhand der eingelegten Rolle auf {width} × {height} mm festgelegt",
+  "changelog.1.13.1.assistantElements": "KI-Assistenten können einem Etikett Bilder sowie Aztec- und PDF417-Codes hinzufügen und die Fehlerkorrektur eines QR-Codes festlegen.",
+  "changelog.1.13.1.assistantText": "KI-Assistenten können Elemente drehen, einzelne Wörter fett, kursiv, unterstrichen oder durchgestrichen formatieren und Blocksatz, Zeilenabstand und Zeichenabstand festlegen.",
   "changelog.1.13.0.tabs": "Öffnen Sie mehrere Etiketten gleichzeitig: Jedes Etikett wird in einem eigenen Tab über dem Entwurfsbereich geöffnet. Strg+Tab wechselt zum nächsten Tab, Strg+W schließt einen Tab und Strg+Umschalt+T öffnet den zuletzt geschlossenen Tab wieder.",
   "changelog.1.13.0.tabMenu": "Klicken Sie mit der rechten Maustaste auf einen Tab, um ihn zu duplizieren oder zu speichern oder um ihn, die anderen Tabs, die Tabs links oder rechts davon, die gespeicherten Tabs oder alle Tabs zu schließen. Bei Etiketten mit nicht gespeicherten Änderungen fragt die App vor dem Schließen nach.",
   "changelog.1.13.0.saveAll": "„Alle speichern“ neben „Speichern“ speichert alle geöffneten Etiketten mit Änderungen.",

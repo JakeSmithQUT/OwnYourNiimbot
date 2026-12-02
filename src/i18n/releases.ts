@@ -12,6 +12,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { version: '1.13.1', date: '2026-12-03', notes: ['changelog.1.13.1.assistantElements', 'changelog.1.13.1.assistantText'] },
   {
     version: '1.13.0',
     date: '2026-12-01',

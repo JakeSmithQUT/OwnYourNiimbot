@@ -715,6 +715,8 @@
   "state.dataName": "Données",
   "state.roll.unknownSize": "Taille inconnue",
   "state.roll.sizeSet": "Taille de l’étiquette définie sur {width} × {height} mm d’après le rouleau chargé",
+  "changelog.1.13.1.assistantElements": "Les assistants IA peuvent ajouter des images et des codes Aztec et PDF417 à une étiquette, et régler la correction d’erreurs d’un code QR.",
+  "changelog.1.13.1.assistantText": "Les assistants IA peuvent faire pivoter des éléments, mettre des mots isolés en gras, en italique, soulignés ou barrés, et régler le texte justifié, l’interligne et l’espacement des lettres.",
   "changelog.1.13.0.tabs": "Ouvrez plusieurs étiquettes à la fois : chaque étiquette s’ouvre dans son propre onglet au-dessus de la zone de création. Ctrl+Tab passe à l’onglet suivant, Ctrl+W ferme un onglet et Ctrl+Maj+T rouvre le dernier onglet fermé.",
   "changelog.1.13.0.tabMenu": "Cliquez avec le bouton droit sur un onglet pour le dupliquer ou l’enregistrer, ou pour fermer cet onglet, les autres onglets, les onglets à sa gauche ou à sa droite, les onglets enregistrés ou tous les onglets. Les étiquettes qui ont des modifications non enregistrées demandent une confirmation avant de se fermer.",
   "changelog.1.13.0.saveAll": "« Tout enregistrer », à côté de « Enregistrer », enregistre toutes les étiquettes ouvertes qui ont des modifications.",

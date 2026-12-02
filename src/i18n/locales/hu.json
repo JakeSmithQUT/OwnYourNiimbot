@@ -694,6 +694,8 @@
   "state.dataName": "Adatok",
   "state.roll.unknownSize": "Ismeretlen méret",
   "state.roll.sizeSet": "Címkeméret beállítva a behelyezett tekercs alapján: {width} × {height} mm",
+  "changelog.1.13.1.assistantElements": "Az MI-asszisztensek képeket, valamint Aztec- és PDF417-kódokat adhatnak hozzá a címkéhez, és beállíthatják a QR-kód hibajavítását.",
+  "changelog.1.13.1.assistantText": "Az MI-asszisztensek elforgathatják az elemeket, egyes szavakat félkövérré, dőltté, aláhúzottá vagy áthúzottá tehetnek, és beállíthatják a sorkizárt szöveget, a sortávolságot és a betűközt.",
   "changelog.1.13.0.tabs": "Egyszerre több címkét is megnyithat: minden címke saját lapon nyílik meg a tervezési terület felett. A Ctrl+Tab a következő lapra vált, a Ctrl+W bezár egy lapot, a Ctrl+Shift+T pedig újranyitja a legutóbb bezárt lapot.",
   "changelog.1.13.0.tabMenu": "Kattintson a jobb gombbal egy lapra a lap kettőzéséhez vagy mentéséhez, illetve a lap, a többi lap, a tőle balra vagy jobbra lévő lapok, a mentett lapok vagy az összes lap bezárásához. A nem mentett módosításokat tartalmazó címkék bezárás előtt rákérdeznek.",
   "changelog.1.13.0.saveAll": "A „Mentés” mellett lévő „Összes mentése” az összes megnyitott, nem mentett módosításokat tartalmazó címkét menti.",

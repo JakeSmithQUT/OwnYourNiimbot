@@ -673,6 +673,8 @@
   "state.dataName": "Dữ liệu",
   "state.roll.unknownSize": "Không rõ kích thước",
   "state.roll.sizeSet": "Đã đặt kích thước nhãn thành {width} × {height} mm theo cuộn nhãn đang lắp",
+  "changelog.1.13.1.assistantElements": "Trợ lý AI có thể thêm hình ảnh và mã Aztec, PDF417 vào nhãn và đặt mức độ sửa lỗi cho mã QR.",
+  "changelog.1.13.1.assistantText": "Trợ lý AI có thể xoay các phần tử, in đậm, in nghiêng, gạch chân hoặc gạch ngang riêng từng từ và đặt căn đều hai bên, giãn dòng và giãn cách chữ.",
   "changelog.1.13.0.tabs": "Mở nhiều nhãn cùng lúc: mỗi nhãn mở trong một thẻ riêng phía trên vùng thiết kế. Ctrl+Tab chuyển sang thẻ tiếp theo, Ctrl+W đóng một thẻ và Ctrl+Shift+T mở lại thẻ vừa đóng gần nhất.",
   "changelog.1.13.0.tabMenu": "Bấm chuột phải vào một thẻ để nhân bản hoặc lưu thẻ đó, hoặc để đóng thẻ đó, các thẻ khác, các thẻ bên trái hoặc bên phải thẻ đó, các thẻ đã lưu hoặc tất cả các thẻ. Nhãn có thay đổi chưa lưu sẽ hỏi trước khi đóng.",
   "changelog.1.13.0.saveAll": "“Lưu tất cả”, bên cạnh “Lưu”, lưu tất cả nhãn đang mở có thay đổi.",

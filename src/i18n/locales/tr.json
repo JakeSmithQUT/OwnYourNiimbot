@@ -694,6 +694,8 @@
   "state.dataName": "Veriler",
   "state.roll.unknownSize": "Bilinmeyen boyut",
   "state.roll.sizeSet": "Etiket boyutu, takılı ruloya göre {width} × {height} mm olarak ayarlandı",
+  "changelog.1.13.1.assistantElements": "Yapay zeka asistanları bir etikete resimler, Aztec ve PDF417 kodları ekleyebilir ve bir QR kodun hata düzeltme düzeyini ayarlayabilir.",
+  "changelog.1.13.1.assistantText": "Yapay zeka asistanları öğeleri döndürebilir, tek tek sözcükleri kalın, italik, altı çizili veya üstü çizili yapabilir ve iki yana yaslı metni, satır aralığını ve harf aralığını ayarlayabilir.",
   "changelog.1.13.0.tabs": "Aynı anda birden fazla etiket açın: her etiket, tasarım alanının üstünde kendi sekmesinde açılır. Ctrl+Tab sonraki sekmeye geçer, Ctrl+W bir sekmeyi kapatır ve Ctrl+Shift+T son kapatılan sekmeyi yeniden açar.",
   "changelog.1.13.0.tabMenu": "Bir sekmeyi çoğaltmak veya kaydetmek ya da o sekmeyi, diğer sekmeleri, solundaki veya sağındaki sekmeleri, kaydedilmiş sekmeleri veya tüm sekmeleri kapatmak için sekmeye sağ tıklayın. Kaydedilmemiş değişiklikler içeren etiketler kapanmadan önce sorar.",
   "changelog.1.13.0.saveAll": "“Kaydet” düğmesinin yanındaki “Tümünü kaydet”, değişiklik içeren tüm açık etiketleri kaydeder.",

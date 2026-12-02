@@ -715,6 +715,8 @@
   "state.dataName": "Podaci",
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
+  "changelog.1.13.1.assistantElements": "AI asistenti mogu na naljepnicu dodati slike te Aztec i PDF417 kodove te postaviti ispravak pogrešaka QR koda.",
+  "changelog.1.13.1.assistantText": "AI asistenti mogu zakretati elemente, pojedine riječi oblikovati podebljano, kurzivno, podcrtano ili precrtano te postaviti obostrano poravnanje teksta, prored i razmak između slova.",
   "changelog.1.13.0.tabs": "Otvorite više naljepnica odjednom: svaka se naljepnica otvara na vlastitoj kartici iznad područja dizajna. Ctrl+Tab prelazi na sljedeću karticu, Ctrl+W zatvara karticu, a Ctrl+Shift+T ponovno otvara posljednju zatvorenu karticu.",
   "changelog.1.13.0.tabMenu": "Desnom tipkom miša kliknite karticu da biste je duplicirali ili spremili, odnosno da biste zatvorili nju, ostale kartice, kartice lijevo ili desno od nje, spremljene kartice ili sve kartice. Naljepnice s nespremljenim promjenama traže potvrdu prije zatvaranja.",
   "changelog.1.13.0.saveAll": "Gumb „Spremi sve” pokraj gumba „Spremi” sprema sve otvorene naljepnice s promjenama.",

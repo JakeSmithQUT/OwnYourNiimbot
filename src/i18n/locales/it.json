@@ -715,6 +715,8 @@
   "state.dataName": "Dati",
   "state.roll.unknownSize": "Dimensioni sconosciute",
   "state.roll.sizeSet": "Dimensioni dell'etichetta impostate su {width} × {height} mm in base al rotolo caricato",
+  "changelog.1.13.1.assistantElements": "Gli assistenti IA possono aggiungere immagini e codici Aztec e PDF417 a un'etichetta e impostare la correzione degli errori di un codice QR.",
+  "changelog.1.13.1.assistantText": "Gli assistenti IA possono ruotare gli elementi, rendere singole parole in grassetto, corsivo, sottolineate o barrate e impostare il testo giustificato, l'interlinea e la spaziatura tra le lettere.",
   "changelog.1.13.0.tabs": "Apri più etichette contemporaneamente: ogni etichetta si apre in una propria scheda sopra l'area di design. Ctrl+Tab passa alla scheda successiva, Ctrl+W chiude una scheda e Ctrl+Maiusc+T riapre l'ultima scheda chiusa.",
   "changelog.1.13.0.tabMenu": "Fai clic destro su una scheda per duplicarla o salvarla, oppure per chiudere la scheda, le altre schede, le schede alla sua sinistra o alla sua destra, le schede salvate o tutte le schede. Le etichette con modifiche non salvate chiedono conferma prima di chiudersi.",
   "changelog.1.13.0.saveAll": "\"Salva tutto\", accanto a \"Salva\", salva tutte le etichette aperte con modifiche.",

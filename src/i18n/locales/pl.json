@@ -736,6 +736,8 @@
   "state.dataName": "Dane",
   "state.roll.unknownSize": "Nieznany rozmiar",
   "state.roll.sizeSet": "Ustawiono rozmiar etykiety {width} × {height} mm na podstawie włożonej rolki",
+  "changelog.1.13.1.assistantElements": "Asystenci AI mogą dodawać do etykiety obrazy oraz kody Aztec i PDF417, a także ustawiać korekcję błędów kodu QR.",
+  "changelog.1.13.1.assistantText": "Asystenci AI mogą obracać elementy, pogrubiać, pochylać, podkreślać lub przekreślać pojedyncze słowa oraz ustawiać wyjustowanie tekstu, interlinię i odstępy między literami.",
   "changelog.1.13.0.tabs": "Otwieraj kilka etykiet jednocześnie: każda etykieta otwiera się na własnej karcie nad obszarem projektu. Ctrl+Tab przechodzi do następnej karty, Ctrl+W zamyka kartę, a Ctrl+Shift+T ponownie otwiera ostatnio zamkniętą kartę.",
   "changelog.1.13.0.tabMenu": "Kliknij kartę prawym przyciskiem myszy, aby ją zduplikować, zapisać lub zamknąć: tę kartę, pozostałe karty, karty po jej lewej lub prawej stronie, zapisane karty albo wszystkie karty. Etykiety z niezapisanymi zmianami pytają przed zamknięciem.",
   "changelog.1.13.0.saveAll": "Przycisk „Zapisz wszystko” obok przycisku „Zapisz” zapisuje wszystkie otwarte etykiety, które mają zmiany.",

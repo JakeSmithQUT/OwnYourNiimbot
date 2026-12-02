@@ -715,6 +715,8 @@
   "state.dataName": "Datos",
   "state.roll.unknownSize": "Tamaño desconocido",
   "state.roll.sizeSet": "Tamaño de etiqueta establecido en {width} × {height} mm según el rollo cargado",
+  "changelog.1.13.1.assistantElements": "Los asistentes de IA pueden añadir imágenes y códigos Aztec y PDF417 a una etiqueta y establecer la corrección de errores de un código QR.",
+  "changelog.1.13.1.assistantText": "Los asistentes de IA pueden girar elementos, poner palabras sueltas en negrita, cursiva, subrayado o tachado y establecer la alineación justificada, el interlineado y el espaciado entre caracteres.",
   "changelog.1.13.0.tabs": "Abre varias etiquetas a la vez: cada etiqueta se abre en su propia pestaña encima del área de diseño. Ctrl+Tab pasa a la pestaña siguiente, Ctrl+W cierra una pestaña y Ctrl+Mayús+T vuelve a abrir la última pestaña cerrada.",
   "changelog.1.13.0.tabMenu": "Haz clic derecho en una pestaña para duplicarla o guardarla, o para cerrar esa pestaña, las demás pestañas, las pestañas a su izquierda o a su derecha, las pestañas guardadas o todas las pestañas. Las etiquetas con cambios sin guardar preguntan antes de cerrarse.",
   "changelog.1.13.0.saveAll": "\"Guardar todo\", junto a \"Guardar\", guarda todas las etiquetas abiertas que tienen cambios.",

@@ -3,6 +3,8 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.13.1.assistantElements': 'AI assistants can add pictures and Aztec and PDF417 codes to a label, and can set the error correction of a QR code.',
+  'changelog.1.13.1.assistantText': 'AI assistants can turn elements, make single words bold, italic, underlined or struck through, and set justified text, line spacing and letter spacing.',
   'changelog.1.13.0.tabs': 'Open more than one label at a time: each label opens in its own tab above the design area. Ctrl+Tab goes to the next tab, Ctrl+W closes a tab and Ctrl+Shift+T opens the last closed tab again.',
   'changelog.1.13.0.tabMenu': 'Right-click a tab to duplicate or save it, or to close it, the other tabs, the tabs to its left or right, the saved tabs or all tabs. Labels with changes that are not saved ask before they close.',
   'changelog.1.13.0.saveAll': 'Save all, next to Save, saves every open label that has changes.',
