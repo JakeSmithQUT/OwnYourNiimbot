@@ -45,6 +45,17 @@ function jpegSize(b: Uint8Array): ImageSize | null {
   return null;
 }
 
+/** Sizes of the BMP headers after the file header. Others are not read. */
+const BMP_INFO_HEADERS = new Set([40, 52, 56, 64, 108, 124]);
+
+function bmpSize(b: Uint8Array): ImageSize | null {
+  const header = i32le(b, 14);
+  // The old OS/2 header keeps the size as two 16-bit numbers.
+  if (header === 12) return { width: u16le(b, 18), height: u16le(b, 20) };
+  if (!BMP_INFO_HEADERS.has(header)) return null;
+  return { width: Math.abs(i32le(b, 18)), height: Math.abs(i32le(b, 22)) };
+}
+
 /**
  * The size of a PNG, JPEG, GIF, BMP or WebP data URL, or null if the header
  * is not valid or not found. SVG has no pixel size and also gives null.
@@ -58,7 +69,7 @@ export function imageSize(dataUrl: string): ImageSize | null {
   }
   if (b.length >= 24 && b[0] === 0x89 && text(b, 1, 3) === 'PNG' && text(b, 12, 4) === 'IHDR') return { width: u32be(b, 16), height: u32be(b, 20) };
   if (b.length >= 10 && text(b, 0, 4) === 'GIF8') return { width: u16le(b, 6), height: u16le(b, 8) };
-  if (b.length >= 26 && text(b, 0, 2) === 'BM') return { width: Math.abs(i32le(b, 18)), height: Math.abs(i32le(b, 22)) };
+  if (b.length >= 26 && text(b, 0, 2) === 'BM') return bmpSize(b);
   if (b.length >= 30 && text(b, 0, 4) === 'RIFF' && text(b, 8, 4) === 'WEBP') {
     const chunk = text(b, 12, 4);
     if (chunk === 'VP8 ') return { width: u16le(b, 26) & 0x3fff, height: u16le(b, 28) & 0x3fff };

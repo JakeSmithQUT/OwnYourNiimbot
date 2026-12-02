@@ -16,8 +16,13 @@ describe('image size from the header', () => {
     expect(imageSize(ONE_PIXEL)).toEqual({ width: 1, height: 1 });
     expect(imageSize(pngClaiming(16000, 9000))).toEqual({ width: 16000, height: 9000 });
     expect(imageSize(`data:image/gif;base64,${b64([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x40, 0x01, 0xf0, 0x00, 0, 0])}`)).toEqual({ width: 320, height: 240 });
-    const bmp = [0x42, 0x4d, ...Array(16).fill(0), 0x80, 0x02, 0, 0, 0xe0, 0x01, 0, 0, 0, 0];
+    const bmp = [0x42, 0x4d, ...Array(12).fill(0), 40, 0, 0, 0, 0x80, 0x02, 0, 0, 0xe0, 0x01, 0, 0, 0, 0];
     expect(imageSize(`data:image/bmp;base64,${b64(bmp)}`)).toEqual({ width: 640, height: 480 });
+    // The old OS/2 header has 16-bit sizes, and the bytes after them are colours, not a size.
+    const core = [0x42, 0x4d, ...Array(12).fill(0), 12, 0, 0, 0, 0x30, 0x75, 0x30, 0x75, 1, 0, 24, 0, 0, 0];
+    expect(imageSize(`data:image/bmp;base64,${b64(core)}`)).toEqual({ width: 30000, height: 30000 });
+    const unknown = [0x42, 0x4d, ...Array(12).fill(0), 20, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+    expect(imageSize(`data:image/bmp;base64,${b64(unknown)}`)).toBeNull();
     const vp8x = [...'RIFF'].map((c) => c.charCodeAt(0)).concat([0, 0, 0, 0], [...'WEBPVP8X'].map((c) => c.charCodeAt(0)), [10, 0, 0, 0, 0, 0, 0, 0], [0x1f, 0x03, 0x00, 0xdf, 0x01, 0x00]);
     expect(imageSize(`data:image/webp;base64,${b64(vp8x)}`)).toEqual({ width: 800, height: 480 });
     // JPEG: an APP0 segment, then a start-of-frame segment with height 1080 and width 1920.

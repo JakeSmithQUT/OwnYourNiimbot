@@ -114,7 +114,7 @@ export const element = z.discriminatedUnion('type', [
       invert: z.boolean().optional(),
       rotation,
     })
-    .describe('A picture, for example a logo. It keeps its shape, as large as fits in the box, and is converted to black and white at the printer resolution.'),
+    .describe('A picture, for example a logo. It keeps its shape, as large as fits in the box, and is converted to black and white at the printer resolution. At most 10 pictures in a label and 25 million pixels in each picture.'),
   z.object({
     type: z.literal('date'),
     format: z.string().max(40).optional().describe('For example DD/MM/YYYY, D MMM YYYY, ddd D MMM, HH:mm.'),

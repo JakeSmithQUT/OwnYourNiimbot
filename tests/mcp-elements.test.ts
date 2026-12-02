@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rect } from 'fabric';
 import { element, MAX_IMAGE_BASE64 } from '../src/main/mcp/tools';
-import { turn } from '../src/renderer/mcp/spec';
+import { checkAssistantImage, MAX_ASSISTANT_IMAGE_PIXELS, turn } from '../src/renderer/mcp/spec';
 import { mmToUnits as u } from '../src/renderer/editor/units';
 
 // A 1 x 1 PNG.
@@ -55,5 +55,23 @@ describe('turning an element', () => {
     const r = new Rect({ left: 1, top: 2, width: 3, height: 4 });
     expect(turn([r], { x: 0, y: 0, width: 1, height: 1 }, 360)[0]).toBe(r);
     expect(r.angle).toBe(0);
+  });
+});
+
+describe('pictures from assistants', () => {
+  const b64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
+  const u32 = (v: number) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+  const pngClaiming = (w: number, h: number) =>
+    `data:image/png;base64,${b64([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...u32(w), ...u32(h), 8, 6, 0, 0, 0, 0, 0, 0, 0])}`;
+
+  it('refuses a picture whose header claims too many pixels, before it is decoded', () => {
+    expect(checkAssistantImage(pngClaiming(5000, 5000))).toEqual({ width: 5000, height: 5000 });
+    expect(5001 * 5000).toBeGreaterThan(MAX_ASSISTANT_IMAGE_PIXELS);
+    expect(() => checkAssistantImage(pngClaiming(5001, 5000))).toThrow(/too large/);
+    expect(() => checkAssistantImage(pngClaiming(10000, 10000))).toThrow(/too large/);
+  });
+
+  it('refuses data that is not a picture', () => {
+    expect(() => checkAssistantImage('data:image/png;base64,AAAAAAAA')).toThrow(/not a PNG/);
   });
 });

@@ -12,7 +12,7 @@ import { LIMITS, validateTemplate } from '../editor/validate';
 import { mmToUnits as u } from '../editor/units';
 import { loadBundledFonts } from '../editor/bundledFonts';
 import type { OynData } from '../editor/render';
-import { DEFAULT_IMAGE_SETTINGS, loadImage, processImage, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
+import { DEFAULT_IMAGE_SETTINGS, processImage, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
 import { fitInside } from '../editor/imageFit';
 import { imageSize } from '../editor/imageSize';
 
@@ -138,15 +138,40 @@ export function turn(parts: Part[], b: Pos, degrees: number | undefined): Part[]
   return parts.map((p) => (p instanceof Promise ? p.then(apply) : apply(p)));
 }
 
-/** Converts a picture to black and white at the printer resolution and fits it in the box. */
-async function imagePart(e: ImageElement, dotsPerMm: number): Promise<FabricObject> {
-  const src = `data:${e.mime_type};base64,${e.data}`;
-  // The size comes from the file header before the picture is decoded, so a small file cannot make a huge image.
+/** Largest picture from an assistant, in pixels. A small file can describe a very large picture. */
+export const MAX_ASSISTANT_IMAGE_PIXELS = 25_000_000;
+/** Largest number of pictures in one label from an assistant. */
+export const MAX_ASSISTANT_IMAGES = 10;
+
+// Pictures from assistants are converted one at a time, also across tool calls, so that
+// several large pictures do not have to fit in memory at the same time.
+let imageQueue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
+  const next = imageQueue.then(fn, fn);
+  imageQueue = next.catch(() => undefined);
+  return next;
+}
+
+/** Checks the size in the file header before the picture is decoded. */
+export function checkAssistantImage(src: string): { width: number; height: number } {
   const size = imageSize(src);
   if (!size || !size.width || !size.height) throw new Error('The image data is not a PNG, JPEG, WebP, GIF or BMP file.');
-  if (size.width * size.height > LIMITS.maxOriginalPixels) throw new Error(`The image is too large: ${size.width} x ${size.height} pixels.`);
-  const probe = await loadImage(src);
-  const fit = fitInside(e.width, e.height, probe.naturalWidth, probe.naturalHeight);
+  if (size.width * size.height > Math.min(MAX_ASSISTANT_IMAGE_PIXELS, LIMITS.maxOriginalPixels)) {
+    throw new Error(`The image is too large: ${size.width} x ${size.height} pixels. Send at most ${MAX_ASSISTANT_IMAGE_PIXELS / 1_000_000} million pixels.`);
+  }
+  return size;
+}
+
+/** Converts a picture to black and white at the printer resolution and fits it in the box. */
+function imagePart(e: ImageElement, dotsPerMm: number): Promise<FabricObject> {
+  const src = `data:${e.mime_type};base64,${e.data}`;
+  const size = checkAssistantImage(src);
+  return oneAtATime(() => convertImage(e, src, size, dotsPerMm));
+}
+
+async function convertImage(e: ImageElement, src: string, size: { width: number; height: number }, dotsPerMm: number): Promise<FabricObject> {
+  // The shape comes from the header, so the picture is decoded only once, in processImage.
+  const fit = fitInside(e.width, e.height, size.width, size.height);
   const settings: ImageSettings = {
     ...DEFAULT_IMAGE_SETTINGS,
     ...(e.mode ? { mode: e.mode } : {}),
@@ -284,6 +309,8 @@ export async function buildFromSpec(
   } else if (spec.code) {
     parts.push(...codeParts(spec.code.type, spec.code.value, a));
   }
+  const images = (spec.elements ?? []).filter((e) => e.type === 'image').length;
+  if (images > MAX_ASSISTANT_IMAGES) throw new Error(`A label can have at most ${MAX_ASSISTANT_IMAGES} pictures.`);
   for (const e of spec.elements ?? []) parts.push(...elementParts(e, dotsPerMm));
   if (!parts.length) throw new Error('The label is empty. Give "lines", "code" or "elements".');
 
