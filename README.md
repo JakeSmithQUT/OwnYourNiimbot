@@ -10,7 +10,8 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 | Feature | Description |
 |---|---|
-| Label editor | Text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, PDF pages, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place. Add a page of a PDF, for example a shipping label, and double-click it to crop it. |
+| Label editor | Text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, PDF pages, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place. |
+| PDF files | Print a page of a PDF, for example a shipping label from an online shop or a courier. Text and barcodes print solid black and grey areas are shaded. Crop the page, move it and change the page in the editor. |
 | Tabs | Several labels open at the same time, each in its own tab with its own undo steps, zoom and data. **Save all** saves every label that has changes. The open tabs come back after a restart or an update. |
 | Template library | 535 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use. |
 | Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
@@ -25,6 +26,8 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 | 22 languages | The app starts in the language of your system. The globe button at the bottom of the side bar changes it. |
 | AI assistants | An optional local MCP server lets AI assistants such as Claude, Mistral Vibe, GLM, Gemini and Codex make, preview and print labels. |
 | Automatic updates | A progress window on Windows and Linux, and a link to the new release on macOS. |
+
+![A 100 × 150 mm shipping label made from a PDF page, selected in the design view. The properties panel on the right shows the PDF file, the Crop and Replace PDF buttons, the scale and the Automatic black and white mode.](docs/images/pdf.png)
 
 | Template library | Batch printing from a spreadsheet |
 |---|---|
@@ -108,6 +111,14 @@ On macOS, use Cmd instead of Ctrl, and Option with the arrow keys to move by wor
 The **Templates** page shows each design in the sizes that suit it. The list at the top shows the sizes that match the loaded roll, the NIIMBOT rolls for your printer, or every size. Click a size to open the design, then change the text.
 
 Some templates count up on each label (asset tags, cable markers, raffle tickets) or calculate a date (use-by, next test). The templates use 19 included fonts, so labels look the same on every computer.
+
+### PDF files
+
+1. Click **PDF** in the **Insert** panel and select a PDF file. For a PDF with more than one page, choose the page.
+2. A page that fits on the label keeps its size, so that its barcodes print at the size they were made for. A larger page shrinks to fit the label.
+3. To show only a part of the page, double-click the PDF element or click **Crop** in the right panel. Drag the blue edges to crop and drag the page to move it in the element. Hold Ctrl (Cmd on macOS) and drag to move the whole element. **Crop to content** removes the white margins. Press Enter to finish or Esc to cancel.
+
+The right panel changes the page, the scale and the black and white mode. **Automatic** prints text, lines and barcodes of any colour solid and shades large grey areas. **Replace PDF…** puts another PDF in the same place with the same crop, scale and position. The app draws the page again at the printer resolution for each print and at each zoom, so text stays sharp. Label files keep the PDF, so a saved label prints the same later.
 
 ### Print area
 
