@@ -111,6 +111,54 @@ input[type='checkbox'] {
   height: 15px;
 }
 
+/* ---------- calendar ---------- */
+
+.calendar {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  background: var(--panel);
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-wd {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 2px 0;
+}
+
+.cal-day {
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.cal-day:hover {
+  background: var(--accent-soft);
+}
+
+.cal-day.on {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
 /* ---------- layout ---------- */
 
 .app {

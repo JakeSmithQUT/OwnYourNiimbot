@@ -22,7 +22,7 @@ import { BARCODE_FORMATS, barcodeFormat, LabelBarcode, LabelTable } from '../edi
 import { oyn } from '../editor/render';
 import { listFonts } from '../editor/fonts';
 import { BUNDLED_FONTS } from '../editor/bundledFonts';
-import { DATE_FORMATS, formatDate, formatSerial, systemTimeZone, timeZoneOptions, type SerialSettings } from '../editor/placeholders';
+import { calendarCells, DATE_FORMATS, dateParts, formatDate, formatParts, formatSerial, hasTimeTokens, systemTimeZone, timeZoneOptions, type DateParts, type SerialSettings } from '../editor/placeholders';
 import { DEFAULT_IMAGE_SETTINGS, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
 import { mmToUnits, ptToUnits, unitsToMm, unitsToPt } from '../editor/units';
 import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
@@ -33,7 +33,7 @@ import { printArea } from '../../printer/printArea';
 import { LabelPicker } from './LabelPicker';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
 import { Check, Field, NumberInput, Segmented, TextInput } from './ui';
-import { t, tn } from '../i18n';
+import { currentLanguage, t, tn } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
 
 function useFonts(): string[] {
@@ -79,6 +79,63 @@ const BUILT_IN_FIELDS: Record<string, MessageKey> = {
 
 /** The format dropdown value for a format the user typed themselves. */
 const CUSTOM_FORMAT = '__custom__';
+
+/** A calendar with an optional time picker. Works on wall-clock date parts, so it can show and set the value in the element's time zone. */
+function DateTimePicker(props: { value: DateParts; showTime: boolean; onChange: (p: DateParts) => void }) {
+  const lang = currentLanguage();
+  const [view, setView] = useState({ year: props.value.year, month: props.value.month });
+  const monthLabel = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(view.year, view.month - 1, 1));
+  // Weeks start on Monday. 1 January 2024 was a Monday.
+  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(Date.UTC(2024, 0, 1 + i)))), [lang]);
+  const cells = calendarCells(view.year, view.month);
+  const move = (months: number) => {
+    const d = new Date(Date.UTC(view.year, view.month - 1 + months, 1));
+    setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 });
+  };
+  const pick = (day: number) => {
+    props.onChange({ ...props.value, year: view.year, month: view.month, day, weekday: new Date(Date.UTC(view.year, view.month - 1, day)).getUTCDay() });
+  };
+  const selected = props.value.year === view.year && props.value.month === view.month;
+  return (
+    <div className="calendar">
+      <div className="cal-head">
+        <button type="button" className="btn small" title={t('props.prevMonth')} onClick={() => move(-1)}>
+          <ChevronLeft size={14} />
+        </button>
+        <span>{monthLabel}</span>
+        <button type="button" className="btn small" title={t('props.nextMonth')} onClick={() => move(1)}>
+          <ChevronRight size={14} />
+        </button>
+      </div>
+      <div className="cal-grid">
+        {weekdays.map((w, i) => (
+          <span key={i} className="cal-wd">
+            {w}
+          </span>
+        ))}
+        {cells.map((d, i) =>
+          d === null ? (
+            <span key={i} />
+          ) : (
+            <button key={i} type="button" className={`cal-day${selected && d === props.value.day ? ' on' : ''}`} onClick={() => pick(d)}>
+              {d}
+            </button>
+          ),
+        )}
+      </div>
+      {props.showTime && (
+        <div className="field-row">
+          <Field label={t('props.hour')}>
+            <NumberInput value={props.value.hours} min={0} max={23} step={1} decimals={0} onChange={(v) => props.onChange({ ...props.value, hours: Math.min(23, Math.max(0, Math.round(v))) })} />
+          </Field>
+          <Field label={t('props.minute')}>
+            <NumberInput value={props.value.minutes} min={0} max={59} step={1} decimals={0} onChange={(v) => props.onChange({ ...props.value, minutes: Math.min(59, Math.max(0, Math.round(v))) })} />
+          </Field>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function FieldInsert(props: { onInsert: (token: string) => void }) {
   const { dataset } = appStore.use();
@@ -191,12 +248,30 @@ function TextProps({ obj }: { obj: Textbox }) {
   const inverted = obj.backgroundColor === '#000000';
   const [custom, setCustom] = useState(false);
   const zones = useMemo(() => timeZoneOptions(), []);
+  // The date and time the calendar shows, as wall-clock parts in the element's time zone.
+  const [picked, setPicked] = useState<DateParts>(() => dateParts(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.timezone));
   // The current date and time plus the offset, in the element's format and time zone.
-  const stamp = () => formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format || 'DD/MM/YYYY', data.timezone);
+  const stamp = () => {
+    const p = dateParts(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.timezone);
+    setPicked(p);
+    return formatParts(p, data.format || 'DD/MM/YYYY');
+  };
   return (
     <>
       {data.kind === 'datetime' ? (
         <>
+          <Field label={t('props.title.dateTime')}>
+            <DateTimePicker
+              value={picked}
+              showTime={hasTimeTokens(data.format || 'DD/MM/YYYY')}
+              onChange={(p) => {
+                setPicked(p);
+                // A picked date is absolute, so the day offset no longer applies.
+                data.offsetDays = 0;
+                set({ text: formatParts(p, data.format || 'DD/MM/YYYY') });
+              }}
+            />
+          </Field>
           <Field label={t('props.dateFormat')}>
             <select
               value={DATE_FORMATS.includes(data.format || 'DD/MM/YYYY') ? data.format || 'DD/MM/YYYY' : CUSTOM_FORMAT}

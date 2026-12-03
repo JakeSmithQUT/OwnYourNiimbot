@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DATE_FORMATS, formatDate, isValidTimeZone, substitute, systemTimeZone, timeZoneOptions } from '../src/renderer/editor/placeholders';
+import { calendarCells, DATE_FORMATS, formatDate, hasTimeTokens, isValidTimeZone, substitute, systemTimeZone, timeZoneOptions } from '../src/renderer/editor/placeholders';
 import { validateTemplate } from '../src/renderer/editor/validate';
 
 const label = (objects: unknown[]) => ({ name: 'Test', widthMm: 50, heightMm: 30, labelType: 1, canvas: { version: '7', objects } });
@@ -69,6 +69,32 @@ describe('date formats in other time zones', () => {
     expect(zones.find((z) => z.zone === 'Australia/Sydney')?.offset).toBe('GMT+11:00');
     expect(zones.find((z) => z.zone === 'Asia/Calcutta')?.offset).toBe('GMT+05:30');
     expect(zones.find((z) => z.zone === 'America/New_York')?.offset).toBe('GMT-04:00');
+  });
+});
+
+describe('calendar helpers', () => {
+  it('detects time tokens in a format', () => {
+    expect(hasTimeTokens('DD/MM/YYYY')).toBe(false);
+    expect(hasTimeTokens('D MMMM YYYY')).toBe(false);
+    expect(hasTimeTokens('DD/MM/YYYY HH:mm')).toBe(true);
+    expect(hasTimeTokens('YYYY-MM-DD HH:mm:ss')).toBe(true);
+    expect(hasTimeTokens('hh:mm A')).toBe(true);
+    // The T is literal, the HH:mm are tokens.
+    expect(hasTimeTokens('YYYY-MM-DDTHH:mm')).toBe(true);
+  });
+
+  it('builds a Monday-first month grid', () => {
+    // March 2026 starts on a Sunday and has 31 days: 6 empty cells, then 1..31, padded to 42.
+    const mar = calendarCells(2026, 3);
+    expect(mar.length).toBe(42);
+    expect(mar.slice(0, 6)).toEqual([null, null, null, null, null, null]);
+    expect(mar[6]).toBe(1);
+    expect(mar[36]).toBe(31);
+    // February 2026 starts on a Sunday and has 28 days: padded to 35.
+    const feb = calendarCells(2026, 2);
+    expect(feb.length).toBe(35);
+    expect(feb[6]).toBe(1);
+    expect(feb[33]).toBe(28);
   });
 });
 

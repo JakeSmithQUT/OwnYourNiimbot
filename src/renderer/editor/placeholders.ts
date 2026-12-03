@@ -111,6 +111,23 @@ export function formatDate(date: Date, format: string, timeZone?: string): strin
   return formatParts(dateParts(date, timeZone), format);
 }
 
+const TOKENS = /YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g;
+
+/** True when the format has a time token (hours, minutes or seconds), so a time picker makes sense. */
+export function hasTimeTokens(format: string): boolean {
+  return (format.match(TOKENS) ?? []).some((tk) => tk === 'HH' || tk === 'H' || tk === 'hh' || tk === 'h' || tk === 'mm' || tk === 'ss');
+}
+
+/** Cells of a month grid that starts on Monday: day numbers with null padding to whole weeks. */
+export function calendarCells(year: number, month: number): (number | null)[] {
+  const first = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cells: (number | null)[] = Array.from({ length: first }, () => null);
+  for (let d = 1; d <= days; d++) cells.push(d);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
 /** The IANA time zone of this computer, for example Australia/Brisbane. */
 export function systemTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
