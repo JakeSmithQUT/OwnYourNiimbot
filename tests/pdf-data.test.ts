@@ -70,6 +70,22 @@ describe('PDF elements in label files', () => {
     expect(() => validateTemplate(label([{ type: 'Rect', left: 0, top: 0, width: 5, height: 5, oyn: goodData }]))).toThrow();
   });
 
+  it('limits the number of PDF elements in a label', () => {
+    const one = pdfElement(goodData);
+    expect(() => validateTemplate(label(Array(50).fill(one)))).not.toThrow();
+    expect(() => validateTemplate(label(Array(51).fill(one)))).toThrow();
+  });
+
+  it('counts the saved pictures of PDF elements together', () => {
+    // A PNG header that claims 6000 x 6000 pixels. The image data is not needed for the check.
+    const u32 = (v: number) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    const header = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...u32(6000), ...u32(6000), 8, 6, 0, 0, 0, 0, 0, 0, 0];
+    const big = `data:image/png;base64,${btoa(String.fromCharCode(...header))}`;
+    const one = { ...pdfElement(goodData), src: big };
+    expect(() => validateTemplate(label([one, one]))).not.toThrow();
+    expect(() => validateTemplate(label([one, one, one]))).toThrow();
+  });
+
   it('limits the PDF data of all elements together', () => {
     // About 10 MB of base64 each: three are more than the limit for a label.
     const bigPdf = `data:application/pdf;base64,${btoa('%PDF-1.4\n')}${'A'.repeat(10_000_000)}`;

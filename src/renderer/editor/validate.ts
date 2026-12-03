@@ -27,6 +27,10 @@ export const LIMITS = {
   maxOriginalPixels: 100_000_000,
   /** Characters of all the PDF files in a label together. One PDF can be up to 8 MB (about 11 million characters). */
   maxLabelPdfChars: 32 * 1024 * 1024,
+  /** PDF elements in a label. Each one is drawn from its PDF again at every zoom change and print. */
+  maxPdfElements: 50,
+  /** Pixels of the saved pictures of all PDF elements in a label together. */
+  maxLabelPdfPixels: 100_000_000,
 };
 
 const TYPES = new Set([
@@ -163,7 +167,7 @@ function checkImageSrc(src: unknown, maxPixels: number): number {
   return pixels;
 }
 
-function checkObject(o: unknown, depth: number, count: { n: number; pixels: number; pdfChars: number }): void {
+function checkObject(o: unknown, depth: number, count: { n: number; pixels: number; pdfChars: number; pdfs: number; pdfPixels: number }): void {
   if (!o || typeof o !== 'object' || Array.isArray(o)) fail(t('errors.label.elementNotValid'));
   const obj = o as Record<string, unknown>;
   if (++count.n > LIMITS.maxObjects) fail(t('errors.label.tooManyElements', { max: LIMITS.maxObjects }));
@@ -200,14 +204,19 @@ function checkObject(o: unknown, depth: number, count: { n: number; pixels: numb
     if (extra?.kind === 'pdf') {
       if (type !== 'image') fail(t('errors.label.pdfNotValid'));
       count.pdfChars += (extra.pdf as string).length;
-      if (count.pdfChars > LIMITS.maxLabelPdfChars) fail(t('errors.label.pdfTooLarge'));
+      count.pdfs++;
+      if (count.pdfChars > LIMITS.maxLabelPdfChars || count.pdfs > LIMITS.maxPdfElements) fail(t('errors.label.pdfTooLarge'));
     }
   }
   if (type === 'image') {
     // A PDF element's picture is drawn again from its PDF, at the zoom on
-    // screen and at the printer's dots for printing, so only its own size counts.
+    // screen and at the printer's dots for printing. The saved picture is still
+    // decoded when the label opens, so it counts in a total of its own.
     const pixels = checkImageSrc(obj.src, LIMITS.maxImagePixels);
-    if ((obj.oyn as { kind?: unknown } | undefined)?.kind !== 'pdf') count.pixels += pixels;
+    if ((obj.oyn as { kind?: unknown } | undefined)?.kind === 'pdf') {
+      count.pdfPixels += pixels;
+      if (count.pdfPixels > LIMITS.maxLabelPdfPixels) fail(t('errors.label.pdfTooLarge'));
+    } else count.pixels += pixels;
     if (count.pixels > LIMITS.maxLabelPixels) fail(t('errors.label.imagesTooLarge'));
   }
   if (type === 'labelbarcode') {
@@ -242,7 +251,7 @@ export function validateTemplate(input: unknown): LabelTemplate {
   const heightMm = finite(raw.heightMm, 'heightMm', LIMITS.minMm, LIMITS.maxHeightMm, 'errors.label.heightNotNumber');
   const canvas = raw.canvas as Record<string, unknown> | undefined;
   if (!canvas || typeof canvas !== 'object' || !Array.isArray(canvas.objects)) fail(t('errors.label.notLabelFile'));
-  const count = { n: 0, pixels: 0, pdfChars: 0 };
+  const count = { n: 0, pixels: 0, pdfChars: 0, pdfs: 0, pdfPixels: 0 };
   for (const o of canvas.objects) checkObject(o, 0, count);
 
   const labelType = typeof raw.labelType === 'number' && Number.isInteger(raw.labelType) && raw.labelType >= 0 && raw.labelType <= 255 ? raw.labelType : 1;

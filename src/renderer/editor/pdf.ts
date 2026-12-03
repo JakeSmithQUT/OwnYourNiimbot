@@ -8,7 +8,7 @@
 // fonts are off.
 
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import { isPdfDataUrl, MAX_PAGE_PT, pdfBytes, PdfError, type PdfData, type PdfPageSize, type PdfRect } from './pdfData';
+import { isPdfDataUrl, MAX_PAGE_PT, MAX_PDF_PAGES, pdfBytes, PdfError, type PdfData, type PdfPageSize, type PdfRect } from './pdfData';
 import { convertCanvas, MAX_IMAGE_PX, monoToDataUrl } from './imageProcessing';
 import { autoMono } from './pdfMono';
 
@@ -158,12 +158,13 @@ class Doc implements PdfDoc {
   private sizes = new Map<number, PdfPageSize>();
   constructor(private pdf: PDFDocumentProxy) {}
 
+  /** The PDF says how many pages it has, so the count is limited. */
   get pageCount(): number {
-    return this.pdf.numPages;
+    return Math.max(1, Math.min(this.pdf.numPages, MAX_PDF_PAGES));
   }
 
   private async page(n: number): Promise<PDFPageProxy> {
-    const index = Math.min(Math.max(1, Math.round(n)), this.pdf.numPages);
+    const index = Math.min(Math.max(1, Math.round(n)), this.pageCount);
     return this.pdf.getPage(index);
   }
 
@@ -297,8 +298,22 @@ function boxDown(big: HTMLCanvasElement, w: number, h: number, k: number): HTMLC
  * picture on screen. Automatic mode uses it to keep its area sizes in dots.
  * On screen the pixels are already small, so they get less supersampling.
  */
-export async function pdfBitmap(data: Pick<PdfData, 'pdf' | 'page' | 'crop' | 'settings'>, outW: number, outH: number, dotScale = 1): Promise<string> {
-  const fit = Math.min(1, MAX_IMAGE_PX / Math.max(1, outW, outH));
+export function pdfBitmap(data: Pick<PdfData, 'pdf' | 'page' | 'crop' | 'settings'>, outW: number, outH: number, dotScale = 1): Promise<string> {
+  // pdf.js runs on this thread, so two pictures at once are not faster. One at
+  // a time also limits the memory that many requests together can use.
+  const job = bitmapQueue.then(() => drawBitmap(data, outW, outH, dotScale));
+  bitmapQueue = job.catch(() => undefined);
+  return job;
+}
+
+/** The largest PDF picture. A 300 × 500 mm label at 300 dpi is about 21 million pixels. */
+const MAX_BITMAP_PIXELS = 25_000_000;
+let bitmapQueue: Promise<unknown> = Promise.resolve();
+
+async function drawBitmap(data: Pick<PdfData, 'pdf' | 'page' | 'crop' | 'settings'>, outW: number, outH: number, dotScale: number): Promise<string> {
+  const sideW = Number.isFinite(outW) ? Math.max(1, outW) : 1;
+  const sideH = Number.isFinite(outH) ? Math.max(1, outH) : 1;
+  const fit = Math.min(1, MAX_IMAGE_PX / Math.max(sideW, sideH), Math.sqrt(MAX_BITMAP_PIXELS / (sideW * sideH)));
   const w = Math.max(1, Math.round((Number.isFinite(outW) ? outW : 1) * fit));
   const h = Math.max(1, Math.round((Number.isFinite(outH) ? outH : 1) * fit));
   const doc = await openPdf(data.pdf);
