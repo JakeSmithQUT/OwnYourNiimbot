@@ -3,6 +3,9 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.14.1.dateFormats': 'Date elements have more date formats, with month and weekday names, and you can type your own format.',
+  'changelog.1.14.1.updateOnPrint': 'A date element can get the date and time when the label prints, in your time zone or a different one, or show a date that you choose in a calendar.',
+  'changelog.1.14.1.fitLarge': 'Labels of 100 × 150 mm and longer fit in the window.',
   'changelog.1.14.0.pdf': 'Add a page of a PDF file, for example a shipping label, with PDF in the Insert bar. A PDF with more than one page asks which page to add. Change the page later in the properties panel.',
   'changelog.1.14.0.pdfQuality': 'PDF pages print text and lines of any colour solid and shade large grey areas. They stay sharp at every zoom level and print at the full resolution of the printer.',
   'changelog.1.14.0.crop': 'Double-click a PDF element to crop it, move the page in it or resize the page. Hold Ctrl (Cmd on macOS) and drag to move the whole element.',
