@@ -480,10 +480,11 @@ export class EditorController {
     this.canvas.backgroundColor = '#ffffff';
     for (const obj of this.canvas.getObjects()) {
       this.applyLock(obj, Boolean(oyn(obj).locked));
+      this.applyEditable(obj);
       const data = oyn(obj);
-      // Show today's date in date fields when a saved label opens.
-      if (obj instanceof Textbox && data.kind === 'datetime') {
-        obj.set('text', formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format ?? 'DD/MM/YYYY'));
+      // Show today's date in date fields that update on print when a saved label opens.
+      if (obj instanceof Textbox && data.kind === 'datetime' && data.updateOnPrint !== false) {
+        obj.set('text', formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format ?? 'DD/MM/YYYY', data.timezone));
       }
     }
     this.suspendHistory = false;
@@ -785,6 +786,7 @@ export class EditorController {
   /** Applies property changes to the active object and records one history step. */
   update(obj: FabricObject, props: Record<string, unknown>): void {
     obj.set(props);
+    this.applyEditable(obj);
     obj.setCoords();
     obj.dirty = true;
     this.canvas?.requestRenderAll();
@@ -829,6 +831,7 @@ export class EditorController {
       lineHeight: 1.1,
     });
     (box as unknown as { oyn: OynData }).oyn = data;
+    this.applyEditable(box);
     return box;
   }
 
@@ -1517,6 +1520,12 @@ export class EditorController {
     this.canvas?.requestRenderAll();
     this.recordHistory();
     this.emit();
+  }
+
+  /** A date element that updates on print cannot be edited as text. */
+  private applyEditable(obj: FabricObject): void {
+    const data = oyn(obj);
+    obj.set('editable', !(obj instanceof Textbox && data.kind === 'datetime' && data.updateOnPrint !== false));
   }
 
   private applyLock(obj: FabricObject, locked: boolean): void {

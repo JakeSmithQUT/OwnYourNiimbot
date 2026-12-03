@@ -95,7 +95,7 @@ export type SpecElement =
   | ({ type: 'icon'; name: string; x: number; y: number; size: number } & Turn)
   | ImageElement
   | PdfElement
-  | ({ type: 'date'; format?: string; offset_days?: number } & Pos & TextStyle)
+  | ({ type: 'date'; format?: string; offset_days?: number; update_on_print?: boolean; timezone?: string } & Pos & TextStyle)
   | ({ type: 'serial'; prefix?: string; suffix?: string; start?: number; step?: number; digits?: number } & Pos & TextStyle)
   | ({ type: 'table'; cells: string[][]; size_pt?: number; bold?: boolean; align?: Align } & Pos & Turn);
 
@@ -344,8 +344,12 @@ function shapeParts(e: SpecElement, dotsPerMm: number): Part[] {
       if (!found) throw new Error(`Unknown symbol "${e.name}". Symbols: ${ICONS.map((i) => i.name).join(', ')}.`);
       return icon(box(e.x, e.y, e.size, e.size), iconSvg(found.Icon));
     }
-    case 'date':
-      return date(box(e.x, e.y, e.width, e.height), e.format ?? 'DD/MM/YYYY', e.offset_days ?? 0, textOpts(e));
+    case 'date': {
+      const extra: Partial<OynData> = {};
+      if (e.update_on_print !== undefined) extra.updateOnPrint = e.update_on_print;
+      if (e.timezone) extra.timezone = e.timezone;
+      return date(box(e.x, e.y, e.width, e.height), e.format ?? 'DD/MM/YYYY', e.offset_days ?? 0, textOpts(e), extra);
+    }
     case 'serial':
       return serial(
         box(e.x, e.y, e.width, e.height),

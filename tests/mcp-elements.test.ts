@@ -20,6 +20,7 @@ describe('MCP element schema', () => {
       { type: 'pdf', data: PDF, x: 0, y: 0, width: 50, height: 30 },
       { type: 'pdf', data: PDF, page: 2, crop_mm: { x: 5, y: 5, width: 40, height: 20 }, mode: 'auto', x: 0, y: 0, width: 50, height: 30, rotation: 90 },
       { type: 'pdf', data: PDF, trim: true, mode: 'threshold', threshold: 140, x: 0, y: 0, width: 50, height: 30 },
+      { type: 'date', x: 0, y: 0, width: 30, height: 8, format: 'DD/MM/YYYY HH:mm', offset_days: 7, update_on_print: false, timezone: 'Australia/Sydney' },
     ];
     for (const e of ok) expect(element.safeParse(e).success, JSON.stringify(e)).toBe(true);
   });
@@ -45,6 +46,12 @@ describe('MCP element schema', () => {
 
   it('refuses rotation outside one turn', () => {
     expect(element.safeParse({ type: 'rect', x: 0, y: 0, width: 5, height: 5, rotation: 400 }).success).toBe(false);
+  });
+
+  it('refuses a date format or time zone that is too long', () => {
+    const base = { type: 'date', x: 0, y: 0, width: 10, height: 5 };
+    expect(element.safeParse({ ...base, format: 'D'.repeat(41) }).success).toBe(false);
+    expect(element.safeParse({ ...base, timezone: 'Z'.repeat(61) }).success).toBe(false);
   });
 });
 

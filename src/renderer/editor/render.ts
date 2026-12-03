@@ -14,6 +14,10 @@ export interface OynData {
   kind?: 'text' | 'datetime' | 'serial' | 'image' | 'shape' | 'icon' | 'pdf';
   format?: string;
   offsetDays?: number;
+  /** A date element stamps the print time unless this is false. */
+  updateOnPrint?: boolean;
+  /** IANA time zone for the printed date, for example Australia/Sydney. The local zone when unset. */
+  timezone?: string;
   serial?: SerialSettings;
   locked?: boolean;
   [key: string]: unknown;
@@ -30,9 +34,12 @@ export function applyRecord(objects: FabricObject[], ctx: RecordContext): void {
     const data = oyn(obj);
     if (obj instanceof Textbox) {
       if (data.kind === 'datetime') {
-        const d = new Date(now.getTime() + (data.offsetDays ?? 0) * 86400000);
-        obj.styles = {};
-        obj.set('text', formatDate(d, data.format ?? 'DD/MM/YYYY'));
+        // A date element that updates on print gets the print time in its time zone. Otherwise it keeps the text as it is.
+        if (data.updateOnPrint !== false) {
+          const d = new Date(now.getTime() + (data.offsetDays ?? 0) * 86400000);
+          obj.styles = {};
+          obj.set('text', formatDate(d, data.format ?? 'DD/MM/YYYY', data.timezone));
+        }
       } else if (data.kind === 'serial' && data.serial) {
         obj.styles = {};
         obj.set('text', formatSerial(data.serial, ctx.index));

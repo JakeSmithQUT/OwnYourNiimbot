@@ -243,9 +243,9 @@ export function field(b: Box, caption: string, value: string, o: TextOptions & {
   return [...text(c, caption.toUpperCase(), { maxPt: 6, spacing: 40, valign: 'bottom' }), ...text(v, value, { ...o, valign: 'top' })];
 }
 
-export function date(b: Box, format: string, offsetDays: number, o: TextOptions = {}): FabricObject[] {
-  const sample = formatDate(new Date(Date.now() + offsetDays * 86400000), format);
-  return text(b, sample, { ...o, data: { kind: 'datetime', format, offsetDays } });
+export function date(b: Box, format: string, offsetDays: number, o: TextOptions = {}, extra: Partial<OynData> = {}): FabricObject[] {
+  const sample = formatDate(new Date(Date.now() + offsetDays * 86400000), format, extra.timezone);
+  return text(b, sample, { ...o, data: { kind: 'datetime', format, offsetDays, ...extra } });
 }
 
 export function serial(b: Box, s: SerialSettings, o: TextOptions = {}): FabricObject[] {

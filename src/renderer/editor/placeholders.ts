@@ -7,43 +7,155 @@ export interface RecordContext {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export const DATE_FORMATS = [
   'DD/MM/YYYY',
-  'D MMM YYYY',
-  'YYYY-MM-DD',
   'MM/DD/YYYY',
+  'YYYY-MM-DD',
+  'DD-MM-YYYY',
   'DD.MM.YYYY',
-  'ddd D MMM',
+  'YYYY/MM/DD',
+  'D MMM YYYY',
+  'D MMMM YYYY',
+  'MMMM D, YYYY',
+  'ddd, D MMM YYYY',
+  'dddd, D MMMM YYYY',
   'HH:mm',
+  'HH:mm:ss',
   'DD/MM/YYYY HH:mm',
   'YYYY-MM-DD HH:mm:ss',
 ];
 
 const pad = (n: number, len = 2) => String(n).padStart(len, '0');
 
-export function formatDate(date: Date, format: string): string {
-  return format.replace(/YYYY|YY|MMM|MM|M|DD|D|ddd|HH|H|hh|h|mm|ss|A/g, (token) => {
+/** The parts of a date that the format tokens use. */
+export interface DateParts {
+  year: number;
+  month: number;
+  day: number;
+  weekday: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+/** The date and time of `date` as seen in `timeZone`, or in the local zone when no zone is given. */
+export function dateParts(date: Date, timeZone?: string): DateParts {
+  if (!timeZone) {
+    return {
+      year: date.getFullYear(),
+      month: date.getMonth() + 1,
+      day: date.getDate(),
+      weekday: date.getDay(),
+      hours: date.getHours(),
+      minutes: date.getMinutes(),
+      seconds: date.getSeconds(),
+    };
+  }
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(date);
+  const num = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const year = num('year');
+  const month = num('month');
+  const day = num('day');
+  return {
+    year,
+    month,
+    day,
+    weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay(),
+    hours: num('hour') % 24,
+    minutes: num('minute'),
+    seconds: num('second'),
+  };
+}
+
+/** Formats date parts with tokens such as DD, MMMM, YYYY, HH, mm, ss, dddd and A. Other letters stay as written. */
+export function formatParts(p: DateParts, format: string): string {
+  return format.replace(/YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g, (token) => {
     switch (token) {
-      case 'YYYY': return String(date.getFullYear());
-      case 'YY': return pad(date.getFullYear() % 100);
-      case 'MMM': return MONTHS[date.getMonth()];
-      case 'MM': return pad(date.getMonth() + 1);
-      case 'M': return String(date.getMonth() + 1);
-      case 'DD': return pad(date.getDate());
-      case 'D': return String(date.getDate());
-      case 'ddd': return DAYS[date.getDay()];
-      case 'HH': return pad(date.getHours());
-      case 'H': return String(date.getHours());
-      case 'hh': return pad(date.getHours() % 12 || 12);
-      case 'h': return String(date.getHours() % 12 || 12);
-      case 'mm': return pad(date.getMinutes());
-      case 'ss': return pad(date.getSeconds());
-      case 'A': return date.getHours() < 12 ? 'AM' : 'PM';
+      case 'YYYY': return String(p.year);
+      case 'YY': return pad(p.year % 100);
+      case 'MMMM': return MONTHS_FULL[p.month - 1];
+      case 'MMM': return MONTHS[p.month - 1];
+      case 'MM': return pad(p.month);
+      case 'M': return String(p.month);
+      case 'DD': return pad(p.day);
+      case 'D': return String(p.day);
+      case 'dddd': return DAYS_FULL[p.weekday];
+      case 'ddd': return DAYS[p.weekday];
+      case 'HH': return pad(p.hours);
+      case 'H': return String(p.hours);
+      case 'hh': return pad(p.hours % 12 || 12);
+      case 'h': return String(p.hours % 12 || 12);
+      case 'mm': return pad(p.minutes);
+      case 'ss': return pad(p.seconds);
+      case 'A': return p.hours < 12 ? 'AM' : 'PM';
       default: return token;
     }
   });
+}
+
+/** Formats `date` in `timeZone`, or in the local zone when no zone is given. */
+export function formatDate(date: Date, format: string, timeZone?: string): string {
+  return formatParts(dateParts(date, timeZone), format);
+}
+
+/** The IANA time zone of this computer, for example Australia/Brisbane. */
+export function systemTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+}
+
+/** True when `zone` is an IANA time zone name that this system knows. */
+export function isValidTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface TimeZoneOption {
+  zone: string;
+  /** The current GMT offset of the zone, for example GMT+10:00. */
+  offset: string;
+}
+
+/** Every IANA time zone with its current GMT offset, sorted by offset and name. UTC comes first. */
+export function timeZoneOptions(now: Date = new Date()): TimeZoneOption[] {
+  const zones = Intl.supportedValuesOf('timeZone');
+  // Some systems do not list UTC itself, only Etc/UTC and friends.
+  if (!zones.includes('UTC')) zones.unshift('UTC');
+  const options = zones.map((zone) => ({ zone, offset: gmtOffset(zone, now) }));
+  const rank = (o: TimeZoneOption) => {
+    if (o.zone === 'UTC') return Number.MIN_SAFE_INTEGER;
+    const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(o.offset);
+    if (!m) return Number.MAX_SAFE_INTEGER;
+    const minutes = Number(m[2]) * 60 + Number(m[3] ?? 0);
+    return m[1] === '-' ? -minutes : minutes;
+  };
+  return options.sort((a, b) => rank(a) - rank(b) || a.zone.localeCompare(b.zone));
+}
+
+/** The GMT offset of a zone at `now`, as Intl writes it, for example GMT+05:30. */
+function gmtOffset(zone: string, now: Date): string {
+  try {
+    const name = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value;
+    return name && name.startsWith('GMT') ? name : 'GMT';
+  } catch {
+    return 'GMT';
+  }
 }
 
 export interface SerialSettings {

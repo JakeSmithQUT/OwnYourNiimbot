@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Ellipse, FabricImage, Line, Rect, Textbox, type FabricObject } from 'fabric';
 import {
   AlignCenter,
@@ -22,7 +22,7 @@ import { BARCODE_FORMATS, barcodeFormat, LabelBarcode, LabelTable } from '../edi
 import { oyn } from '../editor/render';
 import { listFonts } from '../editor/fonts';
 import { BUNDLED_FONTS } from '../editor/bundledFonts';
-import { DATE_FORMATS, formatDate, formatSerial, type SerialSettings } from '../editor/placeholders';
+import { DATE_FORMATS, formatDate, formatSerial, systemTimeZone, timeZoneOptions, type SerialSettings } from '../editor/placeholders';
 import { DEFAULT_IMAGE_SETTINGS, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
 import { mmToUnits, ptToUnits, unitsToMm, unitsToPt } from '../editor/units';
 import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
@@ -76,6 +76,9 @@ const BUILT_IN_FIELDS: Record<string, MessageKey> = {
   time: 'props.field.time',
   index: 'props.field.index',
 };
+
+/** The format dropdown value for a format the user typed themselves. */
+const CUSTOM_FORMAT = '__custom__';
 
 function FieldInsert(props: { onInsert: (token: string) => void }) {
   const { dataset } = appStore.use();
@@ -186,25 +189,51 @@ function TextProps({ obj }: { obj: Textbox }) {
   const data = oyn(obj);
   const set = (props: Record<string, unknown>) => editor.update(obj, props);
   const inverted = obj.backgroundColor === '#000000';
+  const [custom, setCustom] = useState(false);
+  const zones = useMemo(() => timeZoneOptions(), []);
+  // The current date and time plus the offset, in the element's format and time zone.
+  const stamp = () => formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format || 'DD/MM/YYYY', data.timezone);
   return (
     <>
       {data.kind === 'datetime' ? (
         <>
           <Field label={t('props.dateFormat')}>
             <select
-              value={data.format}
+              value={DATE_FORMATS.includes(data.format || 'DD/MM/YYYY') ? data.format || 'DD/MM/YYYY' : CUSTOM_FORMAT}
               onChange={(e) => {
-                data.format = e.target.value;
-                set({ text: formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format) });
+                const v = e.target.value;
+                setCustom(v === CUSTOM_FORMAT);
+                if (v !== CUSTOM_FORMAT) {
+                  data.format = v;
+                  set({ text: stamp() });
+                }
               }}
             >
-              {[...new Set([...DATE_FORMATS, data.format ?? ''])].filter(Boolean).map((f) => (
+              {DATE_FORMATS.map((f) => (
                 <option key={f} value={f}>
                   {formatDate(new Date(), f)} ({f})
                 </option>
               ))}
+              {data.format && !DATE_FORMATS.includes(data.format) && (
+                <option value={data.format}>
+                  {formatDate(new Date(), data.format)} ({data.format})
+                </option>
+              )}
+              <option value={CUSTOM_FORMAT}>{t('props.customFormat')}</option>
             </select>
           </Field>
+          {(custom || (!!data.format && !DATE_FORMATS.includes(data.format))) && (
+            <Field label={t('props.customFormatLabel')} hint={data.format ? stamp() : t('props.customFormatHint')}>
+              <TextInput
+                value={data.format ?? ''}
+                placeholder="DD/MM/YYYY HH:mm"
+                onChange={(v) => {
+                  data.format = v.slice(0, 40);
+                  set({ text: stamp() });
+                }}
+              />
+            </Field>
+          )}
           <Field label={t('props.addDays')} hint={t('props.addDaysHint')}>
             <NumberInput
               value={data.offsetDays ?? 0}
@@ -212,10 +241,45 @@ function TextProps({ obj }: { obj: Textbox }) {
               decimals={0}
               onChange={(v) => {
                 data.offsetDays = Math.round(v);
-                set({ text: formatDate(new Date(Date.now() + data.offsetDays * 86400000), data.format ?? 'DD/MM/YYYY') });
+                set({ text: stamp() });
               }}
             />
           </Field>
+          <div className="field">
+            <Check
+              checked={data.updateOnPrint !== false}
+              onChange={(v) => {
+                data.updateOnPrint = v;
+                set(v ? { text: stamp() } : {});
+              }}
+            >
+              {t('props.updateOnPrint')}
+            </Check>
+            <small className="muted">{t('props.updateOnPrintHint')}</small>
+          </div>
+          {data.updateOnPrint !== false && (
+            <Field label={t('props.timezone')}>
+              <select
+                value={data.timezone ?? systemTimeZone()}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  data.timezone = v === systemTimeZone() ? undefined : v;
+                  set({ text: stamp() });
+                }}
+              >
+                {zones.map((o) => (
+                  <option key={o.zone} value={o.zone}>
+                    {o.offset} {o.zone}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {data.updateOnPrint === false && (
+            <Field label={t('props.text')}>
+              <TextInput multiline value={obj.text ?? ''} onChange={(v) => set({ text: v })} />
+            </Field>
+          )}
         </>
       ) : data.kind === 'serial' && data.serial ? (
         <SerialFields

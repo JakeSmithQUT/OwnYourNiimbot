@@ -5,6 +5,7 @@
 
 import type { LabelTemplate } from './template';
 import { imageSize } from './imageSize';
+import { isValidTimeZone } from './placeholders';
 import { cleanPdfFields } from './pdfData';
 import { t } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
@@ -70,6 +71,9 @@ function cleanEditorData(v: unknown): Record<string, unknown> | undefined {
   if (typeof d.locked === 'boolean') out.locked = d.locked;
   if (typeof d.format === 'string') out.format = d.format.slice(0, 40);
   if (d.offsetDays !== undefined) out.offsetDays = Math.round(clampNumber(d.offsetDays, -36500, 36500, 0));
+  if (typeof d.updateOnPrint === 'boolean') out.updateOnPrint = d.updateOnPrint;
+  // A time zone that this system does not know falls back to the local zone.
+  if (typeof d.timezone === 'string' && d.timezone.length <= 60 && isValidTimeZone(d.timezone)) out.timezone = d.timezone;
   if (typeof d.name === 'string') out.name = d.name.slice(0, 60);
   if (d.serial && typeof d.serial === 'object' && !Array.isArray(d.serial)) {
     const s = d.serial as Record<string, unknown>;
