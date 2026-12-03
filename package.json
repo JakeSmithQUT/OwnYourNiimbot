@@ -1,7 +1,7 @@
 {
   "name": "ownyourniimbot",
   "productName": "OwnYourNiimbot",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "description": "Offline desktop label designer and print tool for NIIMBOT label printers",
   "author": "Jake Smith",
   "license": "MIT",
@@ -67,6 +67,7 @@
     "fabric": "^7.4.0",
     "lucide-react": "^1.76.0",
     "papaparse": "^5.7.1",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "read-excel-file": "^5.8.8",
