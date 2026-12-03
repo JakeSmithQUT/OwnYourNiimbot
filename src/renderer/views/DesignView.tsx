@@ -13,6 +13,7 @@ import {
   Circle,
   Copy,
   Crop,
+  FileText,
   Grid3x3,
   Hash,
   Image as ImageIcon,
@@ -42,6 +43,9 @@ import { PropertiesPanel } from '../components/PropertiesPanel';
 import { COMMON_ICONS, ICON_GROUPS, ICONS, iconSvg, searchIcons, type SymbolEntry } from '../editor/icons';
 import { oyn } from '../editor/render';
 import { pickImage, replaceImageFromFile } from '../editor/pickImage';
+import { insertPdf } from '../editor/pickPdf';
+import { PdfCropOverlay } from '../components/PdfCropOverlay';
+import { PdfPageDialog } from '../components/PdfPageDialog';
 import { pixelsPerMm } from '../../printer/models';
 import { rollEditorSize, rollStore, applyRollSize } from '../state/roll';
 import { SOURCE_TEXT } from '../components/LabelPicker';
@@ -84,11 +88,19 @@ function Sidebar() {
       toast((err as Error).message, 'error');
     }
   };
+  const addPdf = async () => {
+    try {
+      await insertPdf();
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    }
+  };
   const tools: { label: MessageKey; icon: typeof Type; run: () => unknown }[] = [
     { label: 'design.insert.text', icon: Type, run: () => editor.addText() },
     { label: 'design.insert.barcode', icon: Barcode, run: () => editor.addBarcode('code128') },
     { label: 'design.insert.qrCode', icon: QrCode, run: () => editor.addBarcode('qrcode') },
     { label: 'design.insert.image', icon: ImageIcon, run: insertImage },
+    { label: 'design.insert.pdf', icon: FileText, run: addPdf },
     { label: 'design.insert.date', icon: Calendar, run: () => editor.addDateTime() },
     { label: 'design.insert.serial', icon: Hash, run: () => editor.addSerial() },
     { label: 'design.insert.table', icon: Table, run: () => editor.addTable() },
@@ -355,6 +367,8 @@ function Stage() {
         return;
       }
       if (isTextEntry(target)) return;
+      // Crop mode of a PDF has keys of its own.
+      if (editor.cropping) return;
       // Keys in a dialog, for example on its buttons, do not change the label behind it.
       if (target.closest?.('[role="dialog"]')) return;
       if (editing) return;
@@ -385,6 +399,9 @@ function Stage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // The canvas clips the label to its shape, with the rounded corners of the roll.
+  useEffect(() => editor.setCornerRadius(template.cornerRadiusMm), [template.cornerRadiusMm]);
+
   const radiusPx = template.cornerRadiusMm * 10 * editor.zoom;
   const rotated = model.printDirection === 90 || model.printDirection === 270;
   return (
@@ -394,7 +411,7 @@ function Stage() {
       <RollSuggestion />
       <div className="stage" ref={stageRef}>
         <div className="stage-inner">
-          <div className="label-frame" style={{ borderRadius: radiusPx }}>
+          <div className="label-frame" style={{ borderRadius: radiusPx, width: Math.round(editor.labelUnits.w * editor.zoom), height: Math.round(editor.labelUnits.h * editor.zoom) }}>
             <span className="size-badge">
               {editor.widthMm} × {editor.heightMm} mm
             </span>
@@ -409,6 +426,8 @@ function Stage() {
         <span>{tr('design.status.help', { kbd: (s) => <kbd>{s}</kbd> })}</span>
       </div>
       <ElementMenu />
+      <PdfCropOverlay stage={stageRef.current} />
+      <PdfPageDialog />
     </div>
   );
 }

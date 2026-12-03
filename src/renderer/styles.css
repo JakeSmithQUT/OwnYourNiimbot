@@ -1009,7 +1009,8 @@ input[type='checkbox'] {
 
 .stage-inner {
   margin: auto;
-  padding: 40px;
+  /* The same as CANVAS_MARGIN: the canvas reaches this far out of the label for the handles. */
+  padding: 56px;
 }
 
 .label-frame {
@@ -1018,12 +1019,9 @@ input[type='checkbox'] {
   background: #fff;
 }
 
+/* The canvas is larger than the label so that handles show outside it. The label shape is a clip on the canvas. */
 .label-frame .canvas-container {
-  border-radius: inherit;
-}
-
-.label-frame .lower-canvas {
-  border-radius: inherit;
+  z-index: 1;
 }
 
 .print-area {
@@ -1859,4 +1857,177 @@ pre.licences {
   overflow: auto;
   margin: 0;
   user-select: text;
+}
+
+/* Crop mode of a PDF element. It covers the design area, so the whole page can show outside the label. */
+.crop-overlay {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+}
+
+.crop-overlay canvas {
+  display: block;
+  touch-action: none;
+}
+
+.crop-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  white-space: nowrap;
+  max-width: calc(100% - 20px);
+  overflow-x: auto;
+}
+
+.crop-bar .btn {
+  gap: 5px;
+}
+
+.crop-bar .sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 4px;
+  background: var(--border);
+}
+
+.crop-scale {
+  min-width: 82px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.crop-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(720px, calc(100% - 20px));
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(17, 19, 23, 0.78);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Page choice for a PDF with more than one page */
+.pdf-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.pdf-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pdf-page.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pdf-thumb {
+  width: 134px;
+  height: 134px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdf-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+/* Properties panel of a PDF element */
+.pdf-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.pdf-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.pdf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pdf-actions .btn,
+.field .btn.small {
+  gap: 5px;
+}
+
+.crop-bar.docked {
+  position: fixed;
+  z-index: 41;
+  transform: none;
+  max-width: none;
+  border-radius: 0;
+  border-width: 0 0 1px;
+  box-shadow: none;
+  justify-content: center;
+  padding: 0 10px;
+}
+
+.crop-bar.docked .crop-title {
+  margin-right: auto;
+}
+
+.crop-hint.docked {
+  position: fixed;
+  z-index: 41;
+  transform: none;
+  max-width: none;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  background: var(--accent);
+}
+
+.crop-hint.docked span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

@@ -3,6 +3,13 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.14.0.pdf': 'Add a page of a PDF file, for example a shipping label, with PDF in the Insert bar. A PDF with more than one page asks which page to add. Change the page later in the properties panel.',
+  'changelog.1.14.0.pdfQuality': 'PDF pages print text and lines of any colour solid and shade large grey areas. They stay sharp at every zoom level and print at the full resolution of the printer.',
+  'changelog.1.14.0.crop': 'Double-click a PDF element to crop it, move the page in it or resize the page. Hold Ctrl (Cmd on macOS) and drag to move the whole element.',
+  'changelog.1.14.0.replacePdf': 'Right-click a PDF element and click Replace PDF to put another PDF file in its place. The crop, scale and position stay the same.',
+  'changelog.1.14.0.assistant': 'AI assistants can add pages of PDF files to a label, with a crop or without the white margins.',
+  'changelog.1.14.0.handles': 'The handles to resize and turn an element stay visible when the element goes past the edge of the label.',
+  'changelog.1.14.0.zoom': 'Ctrl+= and Ctrl with + on the number pad make the window larger again after Ctrl+- makes it smaller.',
   'changelog.1.13.1.assistantElements': 'AI assistants can add pictures and Aztec and PDF417 codes to a label, and can set the error correction of a QR code.',
   'changelog.1.13.1.assistantText': 'AI assistants can turn elements, make single words bold, italic, underlined or struck through, and set justified text, line spacing and letter spacing.',
   'changelog.1.13.0.tabs': 'Open more than one label at a time: each label opens in its own tab above the design area. Ctrl+Tab goes to the next tab, Ctrl+W closes a tab and Ctrl+Shift+T opens the last closed tab again.',

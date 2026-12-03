@@ -15,6 +15,8 @@ import type { OynData } from '../editor/render';
 import { DEFAULT_IMAGE_SETTINGS, processImage, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
 import { fitInside } from '../editor/imageFit';
 import { imageSize } from '../editor/imageSize';
+import { contentBounds, openPdf, pdfBitmap } from '../editor/pdf';
+import { clampRect, DEFAULT_PDF_SETTINGS, PdfError, pdfDataUrl, type PdfData, type PdfRect } from '../editor/pdfData';
 
 type Align = 'left' | 'center' | 'right';
 
@@ -64,6 +66,23 @@ export interface ImageElement extends Pos, Turn {
   invert?: boolean;
 }
 
+export interface PdfElement extends Pos, Turn {
+  type: 'pdf';
+  /** The PDF file as base64, without a data URL prefix. */
+  data: string;
+  /** Page number, from 1. Default 1. */
+  page?: number;
+  /** The part of the page to show, in mm from the top-left corner of the page. Default: the whole page. */
+  crop_mm?: { x: number; y: number; width: number; height: number };
+  /** Crop to the printed content of the page (no white margins). Ignored with crop_mm. */
+  trim?: boolean;
+  mode?: ImageMode;
+  threshold?: number;
+  brightness?: number;
+  contrast?: number;
+  invert?: boolean;
+}
+
 export type SpecElement =
   | ({ type: 'text'; text: string; styles?: WordStyle[] } & Pos & TextStyle)
   | ({ type: 'barcode'; value: string; format?: string; show_text?: boolean } & Pos & Turn)
@@ -75,6 +94,7 @@ export type SpecElement =
   | { type: 'line'; x1: number; y1: number; x2: number; y2: number; width_mm?: number; dashed?: boolean }
   | ({ type: 'icon'; name: string; x: number; y: number; size: number } & Turn)
   | ImageElement
+  | PdfElement
   | ({ type: 'date'; format?: string; offset_days?: number } & Pos & TextStyle)
   | ({ type: 'serial'; prefix?: string; suffix?: string; start?: number; step?: number; digits?: number } & Pos & TextStyle)
   | ({ type: 'table'; cells: string[][]; size_pt?: number; bold?: boolean; align?: Align } & Pos & Turn);
@@ -188,6 +208,60 @@ async function convertImage(e: ImageElement, src: string, size: { width: number;
   return img;
 }
 
+/** A message in English for a PDF that cannot be used. The app's own messages are translated; these go to an assistant. */
+function pdfProblem(err: unknown): Error {
+  if (!(err instanceof PdfError)) return err instanceof Error ? err : new Error(String(err));
+  const reasons: Record<PdfError['reason'], string> = {
+    notPdf: 'The data is not a PDF file.',
+    tooLarge: 'The PDF file is too large.',
+    password: 'The PDF file has a password. Send a PDF without one.',
+    damaged: 'The PDF file is damaged or cannot be read.',
+    pageSize: 'The PDF page is too large or has no size.',
+    timeout: 'The PDF file took too long to open or draw.',
+  };
+  return new Error(reasons[err.reason]);
+}
+
+const PT_PER_MM = 72 / 25.4;
+
+/**
+ * Puts a page of a PDF in the box: the crop (or the whole page) as large as
+ * fits, in the middle of the box. The result is a normal PDF element: the user
+ * can crop it again, change the page or replace the file in the editor.
+ */
+function pdfPart(e: PdfElement, dotsPerMm: number): Promise<FabricObject> {
+  return oneAtATime(async () => {
+    try {
+      const dataUrl = pdfDataUrl(e.data);
+      const doc = await openPdf(dataUrl);
+      const page = Math.max(1, Math.round(e.page ?? 1));
+      if (page > doc.pageCount) throw new Error(`The PDF has ${doc.pageCount} page${doc.pageCount === 1 ? '' : 's'}. Use a page from 1 to ${doc.pageCount}.`);
+      const size = await doc.pageSize(page);
+      let crop: PdfRect = { x: 0, y: 0, w: size.w, h: size.h };
+      if (e.crop_mm) crop = clampRect({ x: e.crop_mm.x * PT_PER_MM, y: e.crop_mm.y * PT_PER_MM, w: e.crop_mm.width * PT_PER_MM, h: e.crop_mm.height * PT_PER_MM }, size);
+      else if (e.trim) crop = (await contentBounds(doc, page)) ?? crop;
+      const fit = fitInside(e.width, e.height, crop.w, crop.h);
+      const settings: ImageSettings = {
+        ...DEFAULT_PDF_SETTINGS,
+        ...(e.mode ? { mode: e.mode } : {}),
+        ...(e.threshold !== undefined ? { threshold: e.threshold } : {}),
+        ...(e.brightness !== undefined ? { brightness: e.brightness } : {}),
+        ...(e.contrast !== undefined ? { contrast: e.contrast } : {}),
+        invert: e.invert ?? false,
+      };
+      const data: PdfData = { kind: 'pdf', pdf: dataUrl, name: 'PDF from assistant', page, pageCount: doc.pageCount, crop, settings };
+      const src = await pdfBitmap(data, fit.width * dotsPerMm, fit.height * dotsPerMm);
+      const img = await FabricImage.fromURL(src);
+      img.set({ originX: 'left', originY: 'top', imageSmoothing: false, left: u(e.x + (e.width - fit.width) / 2), top: u(e.y + (e.height - fit.height) / 2) });
+      img.set({ scaleX: u(fit.width) / img.width, scaleY: u(fit.height) / img.height });
+      (img as unknown as { oyn: PdfData }).oyn = data;
+      return img;
+    } catch (err) {
+      throw pdfProblem(err);
+    }
+  });
+}
+
 function shape<T extends { set: (k: Record<string, unknown>) => unknown }>(o: T): T {
   (o as unknown as { oyn: OynData }).oyn = { kind: 'shape' };
   return o;
@@ -225,6 +299,8 @@ function shapeParts(e: SpecElement, dotsPerMm: number): Part[] {
       return pdf417(box(e.x, e.y, e.width, e.height), e.value);
     case 'image':
       return [imagePart(e, dotsPerMm)];
+    case 'pdf':
+      return [pdfPart(e, dotsPerMm)];
     case 'rect':
       return [rect(box(e.x, e.y, e.width, e.height), { fill: e.fill, stroke: e.fill ? e.stroke_mm : (e.stroke_mm ?? 0.4), radius: e.radius_mm })];
     case 'ellipse': {
@@ -309,8 +385,8 @@ export async function buildFromSpec(
   } else if (spec.code) {
     parts.push(...codeParts(spec.code.type, spec.code.value, a));
   }
-  const images = (spec.elements ?? []).filter((e) => e.type === 'image').length;
-  if (images > MAX_ASSISTANT_IMAGES) throw new Error(`A label can have at most ${MAX_ASSISTANT_IMAGES} pictures.`);
+  const images = (spec.elements ?? []).filter((e) => e.type === 'image' || e.type === 'pdf').length;
+  if (images > MAX_ASSISTANT_IMAGES) throw new Error(`A label can have at most ${MAX_ASSISTANT_IMAGES} pictures and PDF pages together.`);
   for (const e of spec.elements ?? []) parts.push(...elementParts(e, dotsPerMm));
   if (!parts.length) throw new Error('The label is empty. Give "lines", "code" or "elements".');
 

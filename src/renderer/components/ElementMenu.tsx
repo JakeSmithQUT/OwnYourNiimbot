@@ -10,6 +10,9 @@ import {
   ChevronRight,
   Circle,
   Copy,
+  Crop as CropIcon,
+  FileText,
+  FileUp,
   Hash,
   Image as ImageIcon,
   ImageUp,
@@ -30,6 +33,7 @@ import {
 import { editor, type ContextMenuRequest, type ElementKind } from '../editor/EditorController';
 import { iconSvg, searchIcons } from '../editor/icons';
 import { pickImage, replaceImageFromFile } from '../editor/pickImage';
+import { replacePdfFromFile, replaceWithPdf } from '../editor/pickPdf';
 import { oyn } from '../editor/render';
 import { toast } from '../state/app';
 import { t } from '../i18n';
@@ -40,6 +44,7 @@ const REPLACE_ITEMS: { kind: ElementKind; label: MessageKey; icon: LucideIcon }[
   { kind: 'barcode', label: 'element.type.barcode', icon: Barcode },
   { kind: 'qrcode', label: 'element.type.qrCode', icon: QrCode },
   { kind: 'image', label: 'element.type.image', icon: ImageIcon },
+  { kind: 'pdf', label: 'element.type.pdf', icon: FileText },
   { kind: 'date', label: 'element.type.date', icon: Calendar },
   { kind: 'serial', label: 'element.type.serial', icon: Hash },
   { kind: 'table', label: 'element.type.table', icon: Table },
@@ -233,6 +238,8 @@ export function ElementMenu() {
         const dataUrl = await pickImage();
         if (!dataUrl) return;
         await editor.replace(target, 'image', { dataUrl });
+      } else if (kind === 'pdf') {
+        await replaceWithPdf(target);
       } else {
         await editor.replace(target, kind);
       }
@@ -329,6 +336,28 @@ export function ElementMenu() {
             onHover={() => setPanel('none')}
             onFocus={() => setPanel('none')}
           />
+        )}
+        {current === 'pdf' && (
+          <>
+            <Item
+              icon={CropIcon}
+              label={t('element.cropPdf')}
+              disabled={locked}
+              title={locked ? t('element.cropUnlock') : undefined}
+              onClick={run(() => editor.startCrop(target))}
+              onHover={() => setPanel('none')}
+              onFocus={() => setPanel('none')}
+            />
+            <Item
+              icon={FileUp}
+              label={t('element.replacePdf')}
+              disabled={locked}
+              title={locked ? t('element.replaceUnlock') : undefined}
+              onClick={run(() => replacePdfFromFile(target))}
+              onHover={() => setPanel('none')}
+              onFocus={() => setPanel('none')}
+            />
+          </>
         )}
         <div ref={replaceRef} className="ctx-row">
           <Item

@@ -5,6 +5,7 @@
 
 import type { LabelTemplate } from './template';
 import { imageSize } from './imageSize';
+import { cleanPdfFields } from './pdfData';
 import { t } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
 
@@ -24,6 +25,8 @@ export const LIMITS = {
   maxLabelPixels: 100_000_000,
   /** Pixels of the original image that the app keeps to resize an image again. */
   maxOriginalPixels: 100_000_000,
+  /** Characters of all the PDF files in a label together. One PDF can be up to 8 MB (about 11 million characters). */
+  maxLabelPdfChars: 32 * 1024 * 1024,
 };
 
 const TYPES = new Set([
@@ -43,8 +46,8 @@ const COLOUR_PROPS = ['fill', 'stroke', 'backgroundColor', 'textBackgroundColor'
 
 export class LabelFileError extends Error {}
 
-const KINDS = new Set(['text', 'datetime', 'serial', 'image', 'shape', 'icon']);
-const IMAGE_MODES = new Set(['threshold', 'floyd', 'atkinson', 'grey']);
+const KINDS = new Set(['text', 'datetime', 'serial', 'image', 'shape', 'icon', 'pdf']);
+const IMAGE_MODES = new Set(['auto', 'threshold', 'floyd', 'atkinson', 'grey']);
 
 function clampNumber(v: unknown, min: number, max: number, fallback: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
@@ -77,6 +80,12 @@ function cleanEditorData(v: unknown): Record<string, unknown> | undefined {
   if (d.original !== undefined) {
     checkImageSrc(d.original, LIMITS.maxOriginalPixels);
     out.original = d.original;
+  }
+  if (out.kind === 'pdf') {
+    // A PDF element without its PDF cannot be edited or replaced. The picture still prints.
+    const pdf = cleanPdfFields(d);
+    if (!pdf) fail(t('errors.label.pdfNotValid'));
+    Object.assign(out, pdf);
   }
   if (d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings)) {
     const s = d.settings as Record<string, unknown>;
@@ -154,7 +163,7 @@ function checkImageSrc(src: unknown, maxPixels: number): number {
   return pixels;
 }
 
-function checkObject(o: unknown, depth: number, count: { n: number; pixels: number }): void {
+function checkObject(o: unknown, depth: number, count: { n: number; pixels: number; pdfChars: number }): void {
   if (!o || typeof o !== 'object' || Array.isArray(o)) fail(t('errors.label.elementNotValid'));
   const obj = o as Record<string, unknown>;
   if (++count.n > LIMITS.maxObjects) fail(t('errors.label.tooManyElements', { max: LIMITS.maxObjects }));
@@ -188,9 +197,17 @@ function checkObject(o: unknown, depth: number, count: { n: number; pixels: numb
     const extra = cleanEditorData(obj.oyn);
     if (extra) obj.oyn = extra;
     else delete obj.oyn;
+    if (extra?.kind === 'pdf') {
+      if (type !== 'image') fail(t('errors.label.pdfNotValid'));
+      count.pdfChars += (extra.pdf as string).length;
+      if (count.pdfChars > LIMITS.maxLabelPdfChars) fail(t('errors.label.pdfTooLarge'));
+    }
   }
   if (type === 'image') {
-    count.pixels += checkImageSrc(obj.src, LIMITS.maxImagePixels);
+    // A PDF element's picture is drawn again from its PDF, at the zoom on
+    // screen and at the printer's dots for printing, so only its own size counts.
+    const pixels = checkImageSrc(obj.src, LIMITS.maxImagePixels);
+    if ((obj.oyn as { kind?: unknown } | undefined)?.kind !== 'pdf') count.pixels += pixels;
     if (count.pixels > LIMITS.maxLabelPixels) fail(t('errors.label.imagesTooLarge'));
   }
   if (type === 'labelbarcode') {
@@ -225,7 +242,7 @@ export function validateTemplate(input: unknown): LabelTemplate {
   const heightMm = finite(raw.heightMm, 'heightMm', LIMITS.minMm, LIMITS.maxHeightMm, 'errors.label.heightNotNumber');
   const canvas = raw.canvas as Record<string, unknown> | undefined;
   if (!canvas || typeof canvas !== 'object' || !Array.isArray(canvas.objects)) fail(t('errors.label.notLabelFile'));
-  const count = { n: 0, pixels: 0 };
+  const count = { n: 0, pixels: 0, pdfChars: 0 };
   for (const o of canvas.objects) checkObject(o, 0, count);
 
   const labelType = typeof raw.labelType === 'number' && Number.isInteger(raw.labelType) && raw.labelType >= 0 && raw.labelType <= 255 ? raw.labelType : 1;

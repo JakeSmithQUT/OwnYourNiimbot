@@ -21,6 +21,8 @@ import { fitInside } from './imageFit';
 import { formatDate, formatSerial, type SerialSettings } from './placeholders';
 import { mmToUnits, ptToUnits, UNITS_PER_MM } from './units';
 import { outsideArea, type PrintArea } from '../../printer/printArea';
+import { clampRect, DEFAULT_PDF_SETTINGS, type PdfData, type PdfRect } from './pdfData';
+import { openPdf, pdfBitmap } from './pdf';
 import { t } from '../i18n';
 import { isMacPlatform, type TextEditAction } from './shortcuts';
 
@@ -127,7 +129,8 @@ export type ElementKind =
   | 'circle'
   | 'line'
   | 'vline'
-  | 'symbol';
+  | 'symbol'
+  | 'pdf';
 
 /** A right-click on an element of the label. The position is in window coordinates. */
 export interface ContextMenuRequest {
@@ -141,6 +144,39 @@ export interface ReplaceSource {
   dataUrl?: string;
   svg?: string;
   name?: string;
+  /** A PDF data URL for a PDF element, and its page number. */
+  pdf?: string;
+  page?: number;
+}
+
+/** A new crop for a PDF element from crop mode: the crop, the width of the element in units and its new centre. */
+export interface PdfCropResult {
+  crop: PdfRect;
+  width: number;
+  center: Point;
+}
+
+/** The data of a PDF element. */
+export function pdfOf(obj: FabricObject): PdfData {
+  return oyn(obj) as unknown as PdfData;
+}
+
+/** PDF elements keep their aspect ratio, so they have only the corner handles. */
+function setupPdfControls(obj: FabricObject): void {
+  obj.setControlsVisibility({ ml: false, mr: false, mt: false, mb: false });
+}
+
+/** Changes of a PDF element that need the page drawn again. */
+interface PdfChange {
+  pdf?: string;
+  name?: string;
+  page?: number;
+  pageCount?: number;
+  crop?: PdfRect;
+  settings?: ImageSettings;
+  /** New width of the element in units. The height follows from the crop. Without it, the scale stays. */
+  width?: number;
+  center?: Point;
 }
 
 /** Centre, size and rotation of an element in label units. */
@@ -158,17 +194,35 @@ const DEFAULT_SERIAL: SerialSettings = { start: 1, step: 1, digits: 4, prefix: '
 export type AlignOp = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
 
 const HISTORY_LIMIT = 100;
+/** Largest picture of one PDF element on screen, in pixels. Prints are drawn apart from it. */
+const PDF_SCREEN_PIXELS = 8_000_000;
+/**
+ * Room around the label on the canvas, in screen pixels, so that the handles
+ * of an element at the edge (the rotate handle is 40 px out) stay visible and
+ * usable. The label itself is clipped to its shape. On a side where elements
+ * go past the label, the room grows to take them in, up to MAX_CANVAS_MARGIN.
+ */
+export const CANVAS_MARGIN = 56;
+const MAX_CANVAS_MARGIN = 3000;
 
 export class EditorController {
   canvas?: Canvas;
   widthMm = 50;
   heightMm = 30;
   zoom = 4;
+  /** Rounded corners of the label on screen. */
+  cornerRadiusMm = 0;
   snapToGrid = true;
   gridMm = 0.5;
   /** Dots per mm of the selected printer. Used to process images at print resolution. */
   dotsPerMm = 8;
   version = 0;
+  /** The PDF element in crop mode, if any. It is hidden on the canvas while the crop overlay shows. */
+  cropping?: FabricImage;
+  private pdfJobs = new WeakMap<FabricObject, number>();
+  private pdfViewTimer?: ReturnType<typeof setTimeout>;
+  /** Room on each side of the label on the canvas, in screen pixels. */
+  private margins = { l: CANVAS_MARGIN, t: CANVAS_MARGIN, r: CANVAS_MARGIN, b: CANVAS_MARGIN };
 
   private listeners = new Set<Listener>();
   private contentListeners = new Set<Listener>();
@@ -226,16 +280,32 @@ export class EditorController {
       stopContextMenu: true,
       fireRightClick: true,
       uniformScaling: false,
+      // Handles are drawn after the label clip, so that they show outside the label.
+      controlsAboveOverlay: true,
     });
     this.canvas = canvas;
     canvas.on('selection:created', () => this.emit());
     canvas.on('selection:updated', () => this.emit());
     canvas.on('selection:cleared', () => this.emit());
-    canvas.on('object:added', () => this.recordHistory());
-    canvas.on('object:removed', () => this.recordHistory());
+    canvas.on('object:added', (e) => {
+      if (e.target && oyn(e.target).kind === 'pdf') setupPdfControls(e.target);
+      this.recordHistory();
+      this.updateMargins();
+    });
+    // PDF elements always scale with the same factor on both sides, also with Shift.
+    canvas.on('before:transform', ({ transform }) => {
+      const pdf = oyn(transform.target).kind === 'pdf';
+      canvas.uniformScaling = pdf;
+      canvas.uniScaleKey = pdf ? null : 'shiftKey';
+    });
+    canvas.on('object:removed', () => {
+      this.recordHistory();
+      this.updateMargins();
+    });
     canvas.on('object:modified', (e) => {
       if (e.target) this.normaliseScale(e.target);
       this.recordHistory();
+      this.updateMargins();
       this.emit();
     });
     canvas.on('text:changed', (e) => {
@@ -265,6 +335,7 @@ export class EditorController {
       if (e.target instanceof LabelTable || e.target instanceof LabelBarcode) this.emit();
       const target = e.target;
       if (target instanceof FabricImage && this.kindOf(target) === 'image') for (const fn of this.imageListeners) fn(target);
+      if (target instanceof FabricImage && this.kindOf(target) === 'pdf') this.startCrop(target);
     });
     canvas.on('contextmenu', ({ e, target }) => {
       if (!target || (target as { isEditing?: boolean }).isEditing) return;
@@ -298,14 +369,24 @@ export class EditorController {
     this.emit();
   }
 
+  /** Rounds the corners of the label on screen, like the label roll. */
+  setCornerRadius(mm: number): void {
+    if (mm === this.cornerRadiusMm) return;
+    this.cornerRadiusMm = mm;
+    this.applySize();
+  }
+
   setZoom(zoom: number): void {
     this.zoom = Math.max(0.5, Math.min(40, zoom));
     this.applySize();
     this.emit();
+    if (this.pdfViewTimer) clearTimeout(this.pdfViewTimer);
+    this.pdfViewTimer = setTimeout(() => void this.refreshPdfViews(), 250);
   }
 
   fitZoom(viewWidth: number, viewHeight: number): void {
-    const z = Math.min((viewWidth - 80) / mmToUnits(this.widthMm), (viewHeight - 80) / mmToUnits(this.heightMm));
+    const room = 2 * CANVAS_MARGIN;
+    const z = Math.min((viewWidth - room) / mmToUnits(this.widthMm), (viewHeight - room) / mmToUnits(this.heightMm));
     this.setZoom(Math.max(0.5, Math.min(20, z)));
   }
 
@@ -313,9 +394,57 @@ export class EditorController {
     if (!this.canvas) return;
     const w = mmToUnits(this.widthMm);
     const h = mmToUnits(this.heightMm);
-    this.canvas.setDimensions({ width: Math.round(w * this.zoom), height: Math.round(h * this.zoom) });
-    this.canvas.setZoom(this.zoom);
+    const m = (this.margins = this.neededMargins());
+    this.canvas.setDimensions({ width: Math.round(w * this.zoom) + m.l + m.r, height: Math.round(h * this.zoom) + m.t + m.b });
+    this.canvas.setViewportTransform([this.zoom, 0, 0, this.zoom, m.l, m.t]);
+    // The canvas sticks out of the label frame by the margin on each side.
+    const wrapper = this.canvas.wrapperEl;
+    wrapper.style.position = 'absolute';
+    wrapper.style.left = `${-m.l}px`;
+    wrapper.style.top = `${-m.t}px`;
+    this.applyClip();
     this.canvas.requestRenderAll();
+  }
+
+  /** Clips the elements and the white of the label to the label shape. Handles are drawn above it. */
+  private applyClip(): void {
+    if (!this.canvas) return;
+    const { w, h } = this.labelUnits;
+    const r = Math.min(mmToUnits(this.cornerRadiusMm), w / 2, h / 2);
+    this.canvas.clipPath = new Rect({ left: 0, top: 0, width: w, height: h, rx: r, ry: r, originX: 'left', originY: 'top', strokeWidth: 0 });
+  }
+
+  /** Room on each side of the label for the elements that go past it, and their handles. */
+  private neededMargins(): { l: number; t: number; r: number; b: number } {
+    const { w, h } = this.labelUnits;
+    const z = this.zoom;
+    let l = 0;
+    let t = 0;
+    let r = 0;
+    let b = 0;
+    for (const obj of this.canvas?.getObjects() ?? []) {
+      const box = obj.getBoundingRect();
+      l = Math.max(l, -box.left * z);
+      t = Math.max(t, -box.top * z);
+      r = Math.max(r, (box.left + box.width - w) * z);
+      b = Math.max(b, (box.top + box.height - h) * z);
+    }
+    const side = (v: number) => Math.min(MAX_CANVAS_MARGIN, CANVAS_MARGIN + Math.ceil(v));
+    return { l: side(l), t: side(t), r: side(r), b: side(b) };
+  }
+
+  /** Makes the canvas larger or smaller when elements go further past the label, or come back. */
+  private updateMargins(): void {
+    if (!this.canvas || this.suspendHistory) return;
+    const next = this.neededMargins();
+    const m = this.margins;
+    if (next.l !== m.l || next.t !== m.t || next.r !== m.r || next.b !== m.b) this.applySize();
+  }
+
+  /** Screen position of the top-left corner of the label. */
+  labelOrigin(): { x: number; y: number } {
+    const r = this.canvas?.getElement().getBoundingClientRect();
+    return { x: (r?.left ?? 0) + this.margins.l, y: (r?.top ?? 0) + this.margins.t };
   }
 
   get labelUnits(): { w: number; h: number } {
@@ -326,7 +455,10 @@ export class EditorController {
 
   toJSON(): { objects?: unknown[]; [key: string]: unknown } {
     if (!this.canvas) return { objects: [] };
-    return this.canvas.toObject(SERIAL_PROPS) as { objects?: unknown[] };
+    const json = this.canvas.toObject(SERIAL_PROPS) as { objects?: unknown[]; clipPath?: unknown };
+    // The clip is the label shape on screen, not part of the label.
+    delete json.clipPath;
+    return json;
   }
 
   /**
@@ -337,6 +469,7 @@ export class EditorController {
     if (!this.canvas) return;
     // A change of the label before must not be saved in the history of this one.
     this.cancelPendingHistory();
+    this.cropping = undefined;
     this.suspendHistory = true;
     this.widthMm = widthMm;
     this.heightMm = heightMm;
@@ -362,6 +495,7 @@ export class EditorController {
     }
     this.applySize();
     this.emit();
+    void this.refreshPdfViews();
   }
 
   /**
@@ -413,6 +547,8 @@ export class EditorController {
     const commit = () => {
       this.historyTimer = undefined;
       this.pendingCommit = undefined;
+      // Any change can move an element further past the label, or back.
+      this.updateMargins();
       const snap = JSON.stringify(this.toJSON());
       if (this.history[this.historyIndex] === snap) return;
       this.history = this.history.slice(0, this.historyIndex + 1);
@@ -452,14 +588,16 @@ export class EditorController {
 
   private async restore(snap: string): Promise<void> {
     if (!this.canvas) return;
+    this.cropping = undefined;
     this.suspendHistory = true;
     this.canvas.discardActiveObject();
     await this.canvas.loadFromJSON(JSON.parse(snap));
     this.canvas.backgroundColor = '#ffffff';
     for (const obj of this.canvas.getObjects()) this.applyLock(obj, Boolean(oyn(obj).locked));
-    this.canvas.requestRenderAll();
     this.suspendHistory = false;
+    this.applySize();
     this.emit();
+    void this.refreshPdfViews();
   }
 
   // ---------- selection ----------
@@ -852,6 +990,212 @@ export class EditorController {
     return img;
   }
 
+  // ---------- PDF ----------
+
+  /**
+   * Adds the page of a PDF. A page that fits on the label shows at its true
+   * size, so that barcodes keep their size; a larger page fits the label.
+   */
+  async addPdf(dataUrl: string, name?: string, page = 1): Promise<FabricImage> {
+    const { w, h } = this.labelUnits;
+    const img = await this.newPdfFromFile(dataUrl, name, w, h, true, page);
+    this.place(img);
+    return img;
+  }
+
+  /** A PDF element with the whole page, fitted inside maxW × maxH. With `trueSize`, a page that fits keeps its size. */
+  private async newPdfFromFile(dataUrl: string, name: string | undefined, maxW: number, maxH: number, trueSize: boolean, page = 1): Promise<FabricImage> {
+    const doc = await openPdf(dataUrl);
+    const p = Math.min(Math.max(1, Math.round(page)), doc.pageCount);
+    const size = await doc.pageSize(p);
+    const realW = ptToUnits(size.w);
+    const realH = ptToUnits(size.h);
+    const fit = trueSize && realW <= maxW && realH <= maxH ? { width: realW, height: realH } : fitInside(maxW, maxH, size.w, size.h);
+    const data: PdfData = {
+      kind: 'pdf',
+      pdf: dataUrl,
+      name: name?.slice(0, 60),
+      page: p,
+      pageCount: doc.pageCount,
+      crop: { x: 0, y: 0, w: size.w, h: size.h },
+      settings: { ...DEFAULT_PDF_SETTINGS },
+    };
+    return this.newPdf(data, fit.width);
+  }
+
+  /**
+   * Pixels per unit for the picture of a PDF element on screen: at least the
+   * printer's dots, more when the zoom shows more, in steps of 2 so that a
+   * small zoom change draws nothing again. `dotScale` is pixels per dot.
+   */
+  private pdfView(width: number, height: number, group?: Group): { perUnit: number; dotScale: number } {
+    const dot = this.dotsPerMm / UNITS_PER_MM;
+    const groupScale = group ? Math.max(Math.abs(group.scaleX ?? 1), Math.abs(group.scaleY ?? 1)) : 1;
+    const screen = this.zoom * (window.devicePixelRatio || 1) * groupScale;
+    let dotScale = screen > dot ? 2 ** Math.ceil(Math.log2(screen / dot)) : 1;
+    while (dotScale > 1 && width * height * (dot * dotScale) ** 2 > PDF_SCREEN_PIXELS) dotScale /= 2;
+    return { perUnit: dot * dotScale, dotScale };
+  }
+
+  /**
+   * Draws the pictures of PDF elements again for the zoom on screen. It
+   * changes no element and makes no undo step. An element that changes
+   * meanwhile keeps the picture of its change.
+   */
+  private async refreshPdfViews(): Promise<void> {
+    const canvas = this.canvas;
+    if (!canvas) return;
+    const images: FabricImage[] = [];
+    const walk = (objs: FabricObject[]) => {
+      for (const obj of objs) {
+        if (obj instanceof Group) walk(obj.getObjects());
+        else if (obj instanceof FabricImage && oyn(obj).kind === 'pdf') images.push(obj);
+      }
+    };
+    walk(canvas.getObjects());
+    for (const img of images) {
+      if (img === this.cropping || (!img.canvas && !img.group)) continue;
+      const width = img.width * img.scaleX;
+      const height = img.height * img.scaleY;
+      const view = this.pdfView(width, height, img.group);
+      if (Math.abs(img.width - width * view.perUnit) <= 1) continue;
+      const job = this.pdfJobs.get(img);
+      const data = pdfOf(img);
+      try {
+        const src = await pdfBitmap(data, width * view.perUnit, height * view.perUnit, view.dotScale);
+        if (this.pdfJobs.get(img) !== job || this.canvas !== canvas || img === this.cropping) continue;
+        await img.setSrc(src);
+        if (this.pdfJobs.get(img) !== job) continue;
+        img.set({ scaleX: width / img.width, scaleY: height / img.height, imageSmoothing: view.dotScale > 1 });
+        img.setCoords();
+        canvas.requestRenderAll();
+      } catch {
+        // The element keeps its picture.
+      }
+    }
+  }
+
+  /** Draws the crop of a PDF at `width` units wide, at the resolution for the zoom on screen. */
+  private async newPdf(data: PdfData, width: number): Promise<FabricImage> {
+    const height = (width * data.crop.h) / data.crop.w;
+    const view = this.pdfView(width, height);
+    const src = await pdfBitmap(data, width * view.perUnit, height * view.perUnit, view.dotScale);
+    const img = await FabricImage.fromURL(src);
+    img.set({ imageSmoothing: view.dotScale > 1, scaleX: width / img.width, scaleY: height / img.height });
+    (img as unknown as { oyn: PdfData }).oyn = { ...data, crop: { ...data.crop }, settings: { ...data.settings } };
+    setupPdfControls(img);
+    return img;
+  }
+
+  /**
+   * Draws a PDF element again after a change: a new size, crop, page, file or
+   * black and white settings. The element keeps its centre and rotation, and
+   * one point of the page keeps its size unless `width` changes it. The
+   * change is one undo step. When several changes overlap, the last one wins.
+   */
+  async updatePdf(img: FabricImage, change: PdfChange): Promise<void> {
+    if (oyn(img).kind !== 'pdf') return;
+    const job = (this.pdfJobs.get(img) ?? 0) + 1;
+    this.pdfJobs.set(img, job);
+    const old = pdfOf(img);
+    const scale = img.getScaledWidth() / old.crop.w;
+    const next: PdfData = {
+      ...old,
+      ...(change.pdf !== undefined && { pdf: change.pdf }),
+      ...(change.name !== undefined && { name: change.name.slice(0, 60) }),
+      ...(change.page !== undefined && { page: change.page }),
+      ...(change.pageCount !== undefined && { pageCount: change.pageCount }),
+      crop: { ...(change.crop ?? old.crop) },
+      settings: { ...(change.settings ?? old.settings) },
+    };
+    const width = change.width ?? scale * next.crop.w;
+    const height = (width * next.crop.h) / next.crop.w;
+    const center = change.center ?? img.getCenterPoint();
+    const view = this.pdfView(width, height, img.group);
+    const src = await pdfBitmap(next, width * view.perUnit, height * view.perUnit, view.dotScale);
+    if (this.pdfJobs.get(img) !== job || !img.canvas) return;
+    await img.setSrc(src);
+    if (this.pdfJobs.get(img) !== job) return;
+    img.set({ scaleX: width / img.width, scaleY: height / img.height, imageSmoothing: view.dotScale > 1 });
+    (img as unknown as { oyn: PdfData }).oyn = { ...next, locked: old.locked };
+    img.setPositionByOrigin(center, 'center', 'center');
+    img.setCoords();
+    this.canvas?.requestRenderAll();
+    this.recordHistory();
+    this.emit();
+  }
+
+  /** Shows another page of the PDF with the same crop and scale. The crop stays inside the new page. */
+  async setPdfPage(img: FabricImage, page: number): Promise<void> {
+    const data = pdfOf(img);
+    const doc = await openPdf(data.pdf);
+    const p = Math.min(Math.max(1, Math.round(page)), doc.pageCount);
+    const size = await doc.pageSize(p);
+    await this.updatePdf(img, { page: p, pageCount: doc.pageCount, crop: clampRect(data.crop, size) });
+  }
+
+  /**
+   * Puts a new PDF file in a PDF element. The new file gets the same page
+   * number (or its last page), crop, scale, centre, rotation, layer and
+   * settings. The change is one undo step.
+   */
+  async replacePdf(old: FabricObject, dataUrl: string, name?: string, page?: number): Promise<FabricImage | undefined> {
+    const canvas = this.canvas;
+    if (!canvas || this.kindOf(old) !== 'pdf' || oyn(old).locked) return undefined;
+    const data = pdfOf(old);
+    const scale = old.getScaledWidth() / data.crop.w;
+    const doc = await openPdf(dataUrl);
+    const p = Math.min(Math.max(1, Math.round(page ?? data.page)), doc.pageCount);
+    const crop = clampRect(data.crop, await doc.pageSize(p));
+    const img = await this.newPdf({ ...data, pdf: dataUrl, name: name?.slice(0, 60), page: p, pageCount: doc.pageCount, crop, locked: undefined }, scale * crop.w);
+    if (this.canvas !== canvas) return undefined;
+    const index = canvas.getObjects().indexOf(old);
+    if (index < 0) return undefined;
+    img.set({ angle: old.angle ?? 0, flipX: old.flipX, flipY: old.flipY, opacity: old.opacity });
+    img.setPositionByOrigin(old.getCenterPoint(), 'center', 'center');
+    img.setCoords();
+    this.swap(old, img, index);
+    return img;
+  }
+
+  /** Starts crop mode for a PDF element. Returns false for other elements and locked ones. */
+  startCrop(img: FabricObject): boolean {
+    if (!this.canvas || !(img instanceof FabricImage) || this.kindOf(img) !== 'pdf' || oyn(img).locked) return false;
+    if (this.cropping) return this.cropping === img;
+    this.editingText?.exitEditing();
+    this.flushPendingHistory();
+    this.cropping = img;
+    // Hidden only on screen. No history step saves it, because nothing fires an event for it.
+    img.visible = false;
+    this.canvas.discardActiveObject();
+    this.canvas.requestRenderAll();
+    this.emit();
+    return true;
+  }
+
+  /** Ends crop mode. With a result, the element gets the new crop; without one, nothing changes. */
+  async endCrop(result?: PdfCropResult): Promise<void> {
+    const img = this.cropping;
+    if (!img) return;
+    this.cropping = undefined;
+    img.visible = true;
+    if (this.canvas && img.canvas === this.canvas) {
+      this.canvas.setActiveObject(img);
+      this.canvas.requestRenderAll();
+    }
+    this.emit();
+    if (!result || !img.canvas) return;
+    const old = pdfOf(img).crop;
+    const keys = ['x', 'y', 'w', 'h'] as const;
+    const center = img.getCenterPoint();
+    const same =
+      keys.every((k) => Math.abs(old[k] - result.crop[k]) < 1e-6) &&
+      Math.abs(img.getScaledWidth() - result.width) < 1e-6 &&
+      Math.abs(center.x - result.center.x) < 1e-6 &&
+      Math.abs(center.y - result.center.y) < 1e-6;
+    if (!same) await this.updatePdf(img, { crop: result.crop, width: result.width, center: result.center });
+  }
+
   async addSvg(svg: string, name: string): Promise<FabricObject | undefined> {
     const group = await this.newSvg(svg, name);
     if (!group) return undefined;
@@ -884,6 +1228,7 @@ export class EditorController {
     }
     if (obj instanceof LabelTable) return 'table';
     if (obj instanceof FabricImage && kind === 'image') return 'image';
+    if (obj instanceof FabricImage && kind === 'pdf') return 'pdf';
     if (obj instanceof Rect) return (obj.rx ?? 0) > 0 ? 'rounded' : 'rect';
     if (obj instanceof Ellipse) return 'circle';
     if (obj instanceof Line) return Math.abs((obj.x2 ?? 0) - (obj.x1 ?? 0)) < Math.abs((obj.y2 ?? 0) - (obj.y1 ?? 0)) ? 'vline' : 'line';
@@ -939,6 +1284,9 @@ export class EditorController {
         break;
       case 'symbol':
         if (source.svg) obj = await this.newSvg(source.svg, source.name ?? 'symbol');
+        break;
+      case 'pdf':
+        if (source.pdf) obj = await this.newPdfFromFile(source.pdf, source.name, box.w, box.h, false, source.page);
         break;
     }
     if (!obj) return undefined;
@@ -1193,6 +1541,9 @@ export class EditorController {
     } else if (obj instanceof FabricImage && oyn(obj).kind === 'image') {
       void this.reprocessImage(obj, (oyn(obj).settings as ImageSettings) ?? DEFAULT_IMAGE_SETTINGS);
       return;
+    } else if (obj instanceof FabricImage && oyn(obj).kind === 'pdf') {
+      void this.updatePdf(obj, { width: obj.getScaledWidth() });
+      return;
     }
     obj.setCoords();
   }
@@ -1225,20 +1576,22 @@ export class EditorController {
     if (!this.canvas || (this.guides.x === undefined && this.guides.y === undefined)) return;
     const ctx = this.canvas.getTopContext();
     const z = this.zoom;
+    const { l: ml, t: mt } = this.margins;
+    const { w, h } = this.labelUnits;
     ctx.save();
     ctx.strokeStyle = '#ec4899';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 3]);
     if (this.guides.x !== undefined) {
       ctx.beginPath();
-      ctx.moveTo(this.guides.x * z, 0);
-      ctx.lineTo(this.guides.x * z, this.canvas.height);
+      ctx.moveTo(ml + this.guides.x * z, mt);
+      ctx.lineTo(ml + this.guides.x * z, mt + h * z);
       ctx.stroke();
     }
     if (this.guides.y !== undefined) {
       ctx.beginPath();
-      ctx.moveTo(0, this.guides.y * z);
-      ctx.lineTo(this.canvas.width, this.guides.y * z);
+      ctx.moveTo(ml, mt + this.guides.y * z);
+      ctx.lineTo(ml + w * z, mt + this.guides.y * z);
       ctx.stroke();
     }
     ctx.restore();

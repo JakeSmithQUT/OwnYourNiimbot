@@ -6,11 +6,17 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  ChevronLeft,
+  ChevronRight,
+  Crop,
+  FileUp,
   Italic,
+  Ruler,
   Strikethrough,
   Underline,
 } from 'lucide-react';
-import { editor } from '../editor/EditorController';
+import { editor, pdfOf } from '../editor/EditorController';
+import { pdfErrorMessage, replacePdfFromFile } from '../editor/pickPdf';
 import { useEditor } from '../views/DesignView';
 import { BARCODE_FORMATS, barcodeFormat, LabelBarcode, LabelTable } from '../editor/objects';
 import { oyn } from '../editor/render';
@@ -106,6 +112,9 @@ function GeometryFields({ obj }: { obj: FabricObject }) {
   const locked = Boolean(oyn(obj).locked);
   const set = (props: Record<string, unknown>) => editor.update(obj, props);
   const isLine = obj instanceof Line;
+  const isPdf = oyn(obj).kind === 'pdf';
+  // A PDF element keeps its aspect ratio. Its page is drawn again at the new size.
+  const pdfWidth = (w: number) => void editor.updatePdf(obj as FabricImage, { width: w }).catch((err: unknown) => toast(pdfErrorMessage(err), 'error'));
   return (
     <>
       <div className="field-row">
@@ -125,7 +134,8 @@ function GeometryFields({ obj }: { obj: FabricObject }) {
               value={unitsToMm(obj.getScaledWidth())}
               disabled={locked}
               onChange={(v) => {
-                if (obj instanceof FabricImage || (!(obj instanceof Textbox) && !(obj instanceof LabelBarcode) && !(obj instanceof LabelTable) && !(obj instanceof Rect) && !(obj instanceof Ellipse))) {
+                if (isPdf) pdfWidth(mmToUnits(v));
+                else if (obj instanceof FabricImage || (!(obj instanceof Textbox) && !(obj instanceof LabelBarcode) && !(obj instanceof LabelTable) && !(obj instanceof Rect) && !(obj instanceof Ellipse))) {
                   set({ scaleX: mmToUnits(v) / obj.width });
                 } else if (obj instanceof Ellipse) {
                   set({ rx: mmToUnits(v) / 2 / (obj.scaleX ?? 1) });
@@ -143,7 +153,8 @@ function GeometryFields({ obj }: { obj: FabricObject }) {
                 value={unitsToMm(obj.getScaledHeight())}
                 disabled={locked}
                 onChange={(v) => {
-                  if (obj instanceof FabricImage || (!(obj instanceof LabelBarcode) && !(obj instanceof LabelTable) && !(obj instanceof Rect) && !(obj instanceof Ellipse))) {
+                  if (isPdf) pdfWidth((mmToUnits(v) * pdfOf(obj).crop.w) / pdfOf(obj).crop.h);
+                  else if (obj instanceof FabricImage || (!(obj instanceof LabelBarcode) && !(obj instanceof LabelTable) && !(obj instanceof Rect) && !(obj instanceof Ellipse))) {
                     set({ scaleY: mmToUnits(v) / obj.height });
                   } else if (obj instanceof Ellipse) {
                     set({ ry: mmToUnits(v) / 2 / (obj.scaleY ?? 1) });
@@ -373,47 +384,102 @@ function BarcodeProps({ obj }: { obj: LabelBarcode }) {
   );
 }
 
-function ImageProps({ obj }: { obj: FabricImage }) {
-  const data = oyn(obj);
-  const [settings, setSettings] = useState<ImageSettings>({ ...DEFAULT_IMAGE_SETTINGS, ...((data.settings as ImageSettings) ?? {}) });
+/** The black and white settings of an image or a PDF. Sliders apply when they are let go. */
+function ConvertFields({ value, onApply, pdf }: { value: ImageSettings; onApply: (next: ImageSettings) => Promise<void>; pdf?: boolean }) {
+  const [settings, setSettings] = useState<ImageSettings>(value);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    setSettings({ ...DEFAULT_IMAGE_SETTINGS, ...((oyn(obj).settings as ImageSettings) ?? {}) });
-  }, [obj]);
+  useEffect(() => setSettings(value), [value]);
   const apply = async (patch: Partial<ImageSettings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
     setBusy(true);
     try {
-      await editor.reprocessImage(obj, next);
+      await onApply(next);
     } finally {
       setBusy(false);
     }
   };
-  if (!data.original) return <p className="muted">{t('props.image.noSource')}</p>;
   return (
     <>
       <Field label={t('props.image.mode')}>
         <select value={settings.mode} onChange={(e) => void apply({ mode: e.target.value as ImageMode })}>
+          {(pdf || settings.mode === 'auto') && <option value="auto">{t('props.image.mode.auto')}</option>}
           <option value="floyd">{t('props.image.mode.floyd')}</option>
           <option value="atkinson">{t('props.image.mode.atkinson')}</option>
           <option value="threshold">{t('props.image.mode.threshold')}</option>
           <option value="grey">{t('props.image.mode.grey')}</option>
         </select>
       </Field>
-      <Field label={t('props.image.threshold', { value: settings.threshold })}>
-        <input type="range" min={10} max={245} value={settings.threshold} onChange={(e) => setSettings({ ...settings, threshold: Number(e.target.value) })} onMouseUp={() => void apply({})} />
-      </Field>
+      {settings.mode !== 'auto' && (
+        <Field label={t('props.image.threshold', { value: settings.threshold })}>
+          <input type="range" min={10} max={245} value={settings.threshold} onChange={(e) => setSettings({ ...settings, threshold: Number(e.target.value) })} onMouseUp={() => void apply({})} onKeyUp={() => void apply({})} />
+        </Field>
+      )}
       <Field label={t('props.image.brightness', { value: settings.brightness })}>
-        <input type="range" min={-100} max={100} value={settings.brightness} onChange={(e) => setSettings({ ...settings, brightness: Number(e.target.value) })} onMouseUp={() => void apply({})} />
+        <input type="range" min={-100} max={100} value={settings.brightness} onChange={(e) => setSettings({ ...settings, brightness: Number(e.target.value) })} onMouseUp={() => void apply({})} onKeyUp={() => void apply({})} />
       </Field>
       <Field label={t('props.image.contrast', { value: settings.contrast })}>
-        <input type="range" min={-100} max={100} value={settings.contrast} onChange={(e) => setSettings({ ...settings, contrast: Number(e.target.value) })} onMouseUp={() => void apply({})} />
+        <input type="range" min={-100} max={100} value={settings.contrast} onChange={(e) => setSettings({ ...settings, contrast: Number(e.target.value) })} onMouseUp={() => void apply({})} onKeyUp={() => void apply({})} />
       </Field>
       <Check checked={settings.invert} onChange={(v) => void apply({ invert: v })}>
         {t('props.image.invert')}
       </Check>
       {busy && <p className="muted">{t('props.image.processing')}</p>}
+    </>
+  );
+}
+
+function ImageProps({ obj }: { obj: FabricImage }) {
+  const data = oyn(obj);
+  if (!data.original) return <p className="muted">{t('props.image.noSource')}</p>;
+  const value = { ...DEFAULT_IMAGE_SETTINGS, ...((data.settings as ImageSettings) ?? {}) };
+  return <ConvertFields key={JSON.stringify(value)} value={value} onApply={(next) => editor.reprocessImage(obj, next)} />;
+}
+
+function PdfProps({ obj }: { obj: FabricImage }) {
+  const data = pdfOf(obj);
+  const locked = Boolean(data.locked);
+  const run = (fn: () => Promise<unknown>) => () => void fn().catch((err: unknown) => toast(pdfErrorMessage(err), 'error'));
+  // 100 % is the size of the page in the PDF. Barcodes made for a label printer are sharpest there.
+  const scale = obj.getScaledWidth() / data.crop.w / ptToUnits(1);
+  const pct = Math.round(scale * 100);
+  return (
+    <>
+      <Field label={t('props.pdf.file')}>
+        <div className="pdf-file" title={data.name}>
+          {data.name || t('props.pdf.noName')}
+        </div>
+      </Field>
+      {data.pageCount > 1 && (
+        <Field label={t('props.pdf.page')}>
+          <div className="pdf-pager">
+            <button className="btn ghost icon small" aria-label={t('props.pdf.previousPage')} title={t('props.pdf.previousPage')} disabled={locked || data.page <= 1} onClick={run(() => editor.setPdfPage(obj, data.page - 1))}>
+              <ChevronLeft size={16} />
+            </button>
+            <span>{t('props.pdf.pageOf', { page: data.page, count: data.pageCount })}</span>
+            <button className="btn ghost icon small" aria-label={t('props.pdf.nextPage')} title={t('props.pdf.nextPage')} disabled={locked || data.page >= data.pageCount} onClick={run(() => editor.setPdfPage(obj, data.page + 1))}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </Field>
+      )}
+      <div className="pdf-actions">
+        <button className="btn small" disabled={locked} title={t('props.pdf.cropHint')} onClick={() => editor.startCrop(obj)}>
+          <Crop size={15} />
+          {t('props.pdf.crop')}
+        </button>
+        <button className="btn small" disabled={locked} onClick={run(() => replacePdfFromFile(obj))}>
+          <FileUp size={15} />
+          {t('props.pdf.replace')}
+        </button>
+      </div>
+      <Field label={t('props.pdf.scale', { value: pct })} hint={t('props.pdf.scaleHint')}>
+        <button className="btn small" disabled={locked || pct === 100} onClick={run(() => editor.updatePdf(obj, { width: data.crop.w * ptToUnits(1) }))}>
+          <Ruler size={15} />
+          {t('props.pdf.actualSize')}
+        </button>
+      </Field>
+      <ConvertFields pdf key={JSON.stringify(data.settings)} value={data.settings} onApply={(next) => editor.updatePdf(obj, { settings: next })} />
     </>
   );
 }
@@ -618,6 +684,9 @@ export function PropertiesPanel() {
   } else if (obj instanceof LabelBarcode) {
     title = barcodeFormat(obj.format).twoD ? 'props.title.code2d' : 'props.title.barcode';
     body = <BarcodeProps obj={obj} />;
+  } else if (obj instanceof FabricImage && oyn(obj).kind === 'pdf') {
+    title = 'props.title.pdf';
+    body = <PdfProps obj={obj} />;
   } else if (obj instanceof FabricImage) {
     title = 'props.title.image';
     body = <ImageProps obj={obj} />;

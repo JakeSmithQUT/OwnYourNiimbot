@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -20,10 +21,31 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+// pdf.js loads its JBIG2 and JPEG 2000 decoders with import(folder + name), so
+// they keep their names. The dev server gives them from node_modules.
+const PDF_DECODERS = ['jbig2_nowasm_fallback.js', 'openjpeg_nowasm_fallback.js'];
+
+function pdfDecoders(): Plugin {
+  return {
+    name: 'pdf-decoders',
+    config(_config, { command }) {
+      const folder = command === 'build' ? './pdfjs/' : `/@fs/${resolve(root, 'node_modules/pdfjs-dist/wasm').replace(/\\/g, '/')}/`;
+      return { define: { __PDF_DECODERS__: JSON.stringify(folder) } };
+    },
+    generateBundle() {
+      for (const name of PDF_DECODERS) {
+        this.emitFile({ type: 'asset', fileName: `pdfjs/${name}`, source: readFileSync(resolve(root, 'node_modules/pdfjs-dist/wasm', name)) });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: resolve(root, 'src/renderer'),
   base: './',
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), pdfDecoders()],
+  // The standard fonts and character maps of pdf.js, which the app bundles as data.
+  assetsInclude: ['**/*.pfb', '**/*.bcmap'],
   build: {
     outDir: resolve(root, 'dist/renderer'),
     emptyOutDir: true,

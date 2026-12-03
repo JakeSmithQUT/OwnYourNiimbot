@@ -39,7 +39,9 @@ Typical flow:
 
 Print area: the print head can be narrower than the label, most often on printers that feed the label sideways (for example the D110 and H1S with 15 mm rolls). get_status, list_label_sizes and every label result give print_area_mm: the rectangle that prints, in mm from the top-left corner of the label. Keep all text, codes and shapes inside it. The automatic layout for "lines" and "code" already stays inside it. With "elements", place them inside print_area_mm yourself. A result with outside_print_area lists elements that will be cut off: fix them before you print. Grey parts of a preview image do not print.
 
-Sizes are in millimetres. Width and height are the label as the user sees it on screen. Prefer the loaded roll size (use_loaded_roll) when a roll is detected. Text that does not set size_pt is sized automatically to fill its box. Thermal labels print black only, so avoid tiny text (under 5 pt) and thin lines (under 0.3 mm).`;
+Sizes are in millimetres. Width and height are the label as the user sees it on screen. Prefer the loaded roll size (use_loaded_roll) when a roll is detected. Text that does not set size_pt is sized automatically to fill its box. Thermal labels print black only, so avoid tiny text (under 5 pt) and thin lines (under 0.3 mm).
+
+PDF files: to print a PDF, for example a shipping label, call create_label with an element of type "pdf" that has the file as base64. A box the size of the label (or of print_area_mm) fits the page to the label. Use crop_mm or trim to show part of the page, and page for another page. Then check the preview.`;
 
 const mm = z.number().min(-50).max(500);
 const size = z.number().positive().max(500);
@@ -115,6 +117,28 @@ export const element = z.discriminatedUnion('type', [
       rotation,
     })
     .describe('A picture, for example a logo. It keeps its shape, as large as fits in the box, and is converted to black and white at the printer resolution. At most 10 pictures in a label and 25 million pixels in each picture.'),
+  z
+    .object({
+      type: z.literal('pdf'),
+      data: z.string().min(8).max(MAX_IMAGE_BASE64).regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Base64 data only, without a data: prefix.').describe('The PDF file as base64, without a data: prefix. At most about 650 KB of PDF.'),
+      page: z.number().int().min(1).max(10000).optional().describe('Page number, from 1. Default 1.'),
+      crop_mm: z
+        .object({ x: z.number().min(0).max(5000), y: z.number().min(0).max(5000), width: z.number().min(0.5).max(5000), height: z.number().min(0.5).max(5000) })
+        .optional()
+        .describe('The part of the page to show, in mm from the top-left corner of the page. Default: the whole page.'),
+      trim: z.boolean().optional().describe('Crop to the printed content of the page, without its white margins. Ignored with crop_mm.'),
+      ...box,
+      mode: z
+        .enum(['auto', 'threshold', 'floyd', 'atkinson', 'grey'])
+        .optional()
+        .describe('Conversion to black and white: auto (default) prints text and lines of any colour solid and shades large grey areas; threshold for black and white line art; floyd or atkinson dithering for photos.'),
+      threshold: z.number().min(0).max(255).optional().describe('With mode threshold: grey levels darker than this print black. Default 128.'),
+      brightness: z.number().min(-100).max(100).optional(),
+      contrast: z.number().min(-100).max(100).optional(),
+      invert: z.boolean().optional(),
+      rotation,
+    })
+    .describe('A page of a PDF file, for example a shipping label. The page (or crop_mm of it) keeps its shape, as large as fits in the box. For a label that is a whole PDF page, use a box the size of the label or of print_area_mm. The user can crop it again, change the page or replace the file in the editor. Pictures and PDF pages together: at most 10 in a label.'),
   z.object({
     type: z.literal('date'),
     format: z.string().max(40).optional().describe('For example DD/MM/YYYY, D MMM YYYY, ddd D MMM, HH:mm.'),
@@ -216,7 +240,7 @@ export function registerTools(server: McpServer, bridge: ToolBridge): void {
     {
       title: 'Make a label',
       description:
-        'Makes a label from your own layout. Use "lines" (with an optional "code") for a quick stacked layout inside the print area, or "elements" with positions in mm for full control (keep them inside print_area_mm from get_status). Elements can be text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, dates, serial numbers and tables, and most can be turned with "rotation". Returns a label_id, the print area, any elements outside it and a preview image.',
+        'Makes a label from your own layout. Use "lines" (with an optional "code") for a quick stacked layout inside the print area, or "elements" with positions in mm for full control (keep them inside print_area_mm from get_status). Elements can be text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, PDF pages, dates, serial numbers and tables, and most can be turned with "rotation". Returns a label_id, the print area, any elements outside it and a preview image.',
       inputSchema: {
         name: z.string().max(120).optional(),
         use_loaded_roll: z.boolean().optional().describe('Use the size of the roll in the printer. Default true when no size is given.'),

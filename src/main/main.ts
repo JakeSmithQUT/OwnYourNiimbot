@@ -801,6 +801,11 @@ function buildMenu(): void {
         { label: tm('menu.actualSize'), click: () => mainWindow?.webContents.setZoomLevel(0) },
         { role: 'zoomIn', label: tm('menu.zoomIn') },
         { role: 'zoomOut', label: tm('menu.zoomOut') },
+        // The zoom in shortcut is Ctrl+Plus, which needs Shift on most keyboards. Ctrl+= (the same key
+        // without Shift) and the number pad keys also work, as in browsers.
+        { role: 'zoomIn', accelerator: 'CmdOrCtrl+=', visible: false },
+        { role: 'zoomIn', accelerator: 'CmdOrCtrl+numadd', visible: false },
+        { role: 'zoomOut', accelerator: 'CmdOrCtrl+numsub', visible: false },
         { type: 'separator' },
         { role: 'togglefullscreen', label: tm('menu.fullScreen') },
       ],

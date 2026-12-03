@@ -40,6 +40,8 @@ export const system = {
   'errors.label.imageNotValid': 'An image is not a valid image.',
   'errors.label.imagePixels': 'An image is too large ({width} x {height} pixels).',
   'errors.label.imagesTooLarge': 'The images in the label are too large together.',
+  'errors.label.pdfNotValid': 'A PDF element is not valid.',
+  'errors.label.pdfTooLarge': 'The PDF files in the label are too large together.',
   'errors.label.elementNotValid': 'A label element is not valid.',
   'errors.label.tooManyElements': 'The label has more than {max} elements.',
   'errors.label.unknownType': 'The label has an element of an unknown type ({type}).',

@@ -1,6 +1,8 @@
 import { t } from '../i18n';
+import { autoMono } from './pdfMono';
 
-export type ImageMode = 'threshold' | 'floyd' | 'atkinson' | 'grey';
+/** `auto` is for PDFs: see `autoMono`. */
+export type ImageMode = 'auto' | 'threshold' | 'floyd' | 'atkinson' | 'grey';
 
 export interface ImageSettings {
   mode: ImageMode;
@@ -27,13 +29,13 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Largest side of a processed image, in dots. A 500 mm label at 300 dpi is about 5,900 dots. */
+export const MAX_IMAGE_PX = 6000;
+
 /**
  * Converts an image to black and white at the given size in dots.
  * The result is a PNG data URL with transparent white areas.
  */
-/** Largest side of a processed image, in dots. A 500 mm label at 300 dpi is about 5,900 dots. */
-const MAX_IMAGE_PX = 6000;
-
 export async function processImage(src: string, widthPx: number, heightPx: number, s: ImageSettings): Promise<string> {
   const img = await loadImage(src);
   // Keep the aspect ratio when the size is more than the limit.
@@ -48,8 +50,20 @@ export async function processImage(src: string, widthPx: number, heightPx: numbe
   ctx.fillRect(0, 0, w, h);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, w, h);
+  return convertCanvas(canvas, s);
+}
+
+/**
+ * Converts a canvas to black and white in place, with the settings, and
+ * returns it as a PNG data URL with transparent white areas.
+ */
+export function convertCanvas(canvas: HTMLCanvasElement, s: ImageSettings): string {
+  const w = canvas.width;
+  const h = canvas.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const data = ctx.getImageData(0, 0, w, h);
   const px = data.data;
+  if (s.mode === 'auto') return monoToDataUrl(canvas, autoMono(px, w, h, 1, s));
 
   const grey = new Float32Array(w * h);
   const c = (s.contrast / 100) * 255;
@@ -76,6 +90,19 @@ export async function processImage(src: string, widthPx: number, heightPx: numbe
     }
   }
   ctx.putImageData(data, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+/**
+ * Draws 1-bit pixels (1 = black) on a canvas of the same size and returns it
+ * as a PNG data URL with transparent white areas.
+ */
+export function monoToDataUrl(canvas: HTMLCanvasElement, bits: Uint8Array): string {
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(canvas.width, canvas.height);
+  const px = img.data;
+  for (let i = 0, o = 3; i < bits.length; i++, o += 4) if (bits[i]) px[o] = 255;
+  ctx.putImageData(img, 0, 0);
   return canvas.toDataURL('image/png');
 }
 

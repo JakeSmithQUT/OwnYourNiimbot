@@ -10,7 +10,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 
 | Feature | Description |
 |---|---|
-| Label editor | Text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place. |
+| Label editor | Text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, PDF pages, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place. Add a page of a PDF, for example a shipping label, and double-click it to crop it. |
 | Tabs | Several labels open at the same time, each in its own tab with its own undo steps, zoom and data. **Save all** saves every label that has changes. The open tabs come back after a restart or an update. |
 | Template library | 535 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use. |
 | Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
@@ -165,7 +165,7 @@ An AI assistant on the same computer can make labels, look at a preview and prin
 | Claude Desktop | Add the JSON to `claude_desktop_config.json`, then restart Claude Desktop. |
 | Other MCP clients, for example Mistral Vibe, Gemini CLI, Codex, Cursor or a client that runs GLM | Use `http://127.0.0.1:47821/mcp` with the header `Authorization: Bearer <token>`. |
 
-The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. A label from an assistant can have text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, dates, serial numbers and tables, and the assistant can turn elements and make single words bold, italic, underlined or struck through. It gets the print area of each label. A label that an assistant opens in the app opens in a new tab, and your open labels stay as they are. The server accepts connections from this computer only and needs the token. By default, the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
+The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. A label from an assistant can have text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, PDF pages, dates, serial numbers and tables, and the assistant can turn elements and make single words bold, italic, underlined or struck through. It gets the print area of each label. A label that an assistant opens in the app opens in a new tab, and your open labels stay as they are. The server accepts connections from this computer only and needs the token. By default, the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
 
 ## Updates
 

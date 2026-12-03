@@ -4,6 +4,8 @@ import { element, MAX_IMAGE_BASE64 } from '../src/main/mcp/tools';
 import { checkAssistantImage, MAX_ASSISTANT_IMAGE_PIXELS, turn } from '../src/renderer/mcp/spec';
 import { mmToUnits as u } from '../src/renderer/editor/units';
 
+// The start of a PDF file, as base64. The schema checks only the form of the data.
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\n').toString('base64');
 // A 1 x 1 PNG.
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
@@ -15,6 +17,9 @@ describe('MCP element schema', () => {
       { type: 'qrcode', value: 'A1', x: 1, y: 1, size: 10, error_correction: 'H' },
       { type: 'text', text: 'Hi there', x: 0, y: 0, width: 20, height: 5, underline: true, strikethrough: true, align: 'justify', line_height: 1.4, letter_spacing: 50, rotation: -90, styles: [{ find: 'there', bold: true }] },
       { type: 'image', data: PNG, mime_type: 'image/png', x: 0, y: 0, width: 10, height: 10, mode: 'threshold', threshold: 100 },
+      { type: 'pdf', data: PDF, x: 0, y: 0, width: 50, height: 30 },
+      { type: 'pdf', data: PDF, page: 2, crop_mm: { x: 5, y: 5, width: 40, height: 20 }, mode: 'auto', x: 0, y: 0, width: 50, height: 30, rotation: 90 },
+      { type: 'pdf', data: PDF, trim: true, mode: 'threshold', threshold: 140, x: 0, y: 0, width: 50, height: 30 },
     ];
     for (const e of ok) expect(element.safeParse(e).success, JSON.stringify(e)).toBe(true);
   });
@@ -25,6 +30,17 @@ describe('MCP element schema', () => {
     expect(element.safeParse({ ...base, data: 'file:///etc/passwd', mime_type: 'image/png' }).success).toBe(false);
     expect(element.safeParse({ ...base, data: PNG, mime_type: 'image/svg+xml' }).success).toBe(false);
     expect(element.safeParse({ ...base, data: 'A'.repeat(MAX_IMAGE_BASE64 + 4), mime_type: 'image/png' }).success).toBe(false);
+  });
+
+  it('refuses PDF data that is a URL, a data URL or too large, and bad pages or crops', () => {
+    const base = { type: 'pdf', x: 0, y: 0, width: 50, height: 30 };
+    expect(element.safeParse({ ...base, data: `data:application/pdf;base64,${PDF}` }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: 'file:///C:/secret.pdf' }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: 'A'.repeat(MAX_IMAGE_BASE64 + 4) }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: PDF, page: 0 }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: PDF, page: 1.5 }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: PDF, crop_mm: { x: -1, y: 0, width: 10, height: 10 } }).success).toBe(false);
+    expect(element.safeParse({ ...base, data: PDF, mode: 'sepia' }).success).toBe(false);
   });
 
   it('refuses rotation outside one turn', () => {

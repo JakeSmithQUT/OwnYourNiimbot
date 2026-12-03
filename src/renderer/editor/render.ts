@@ -1,4 +1,4 @@
-import { StaticCanvas, Textbox, util, type FabricObject } from 'fabric';
+import { FabricImage, Group, StaticCanvas, Textbox, util, type FabricObject } from 'fabric';
 import './objects';
 import { LabelBarcode, LabelTable } from './objects';
 import { formatDate, formatSerial, hasPlaceholders, substitute, substituteStyled, type RecordContext, type SerialSettings } from './placeholders';
@@ -7,9 +7,11 @@ import { fitToPrinthead, rgbaToMono, rotateMono, type MonoImage } from '../../pr
 import { pixelsPerMm, printheadDots, type PrinterModel } from '../../printer/models';
 import type { LabelTemplate } from './template';
 import { loadBundledFonts } from './bundledFonts';
+import { pdfBitmap } from './pdf';
+import type { PdfData } from './pdfData';
 
 export interface OynData {
-  kind?: 'text' | 'datetime' | 'serial' | 'image' | 'shape' | 'icon';
+  kind?: 'text' | 'datetime' | 'serial' | 'image' | 'shape' | 'icon' | 'pdf';
   format?: string;
   offsetDays?: number;
   serial?: SerialSettings;
@@ -66,9 +68,38 @@ export async function renderLabel(t: Pick<LabelTemplate, 'canvas' | 'widthMm' | 
   await sc.loadFromJSON(t.canvas);
   sc.backgroundColor = '#ffffff';
   if (ctx) applyRecord(sc.getObjects(), ctx);
+  await drawPdfs(sc.getObjects(), dotsPerMm / UNITS_PER_MM);
   const out = sc.toCanvasElement(dotsPerMm / UNITS_PER_MM);
   await sc.dispose();
   return out;
+}
+
+/**
+ * Draws each PDF element again from its PDF at the output resolution, so a
+ * print never uses the picture made for the zoom on screen. If the PDF cannot
+ * be drawn, the element keeps the picture saved in the label.
+ */
+async function drawPdfs(objects: FabricObject[], dotsPerUnit: number): Promise<void> {
+  for (const obj of objects) {
+    if (obj instanceof Group) {
+      await drawPdfs(obj.getObjects(), dotsPerUnit);
+      continue;
+    }
+    if (!(obj instanceof FabricImage) || oyn(obj).kind !== 'pdf') continue;
+    const data = oyn(obj) as unknown as PdfData;
+    const m = obj.calcTransformMatrix();
+    const w = obj.width * Math.hypot(m[0], m[1]) * dotsPerUnit;
+    const h = obj.height * Math.hypot(m[2], m[3]) * dotsPerUnit;
+    try {
+      const src = await pdfBitmap(data, w, h);
+      const oldW = obj.width;
+      const oldH = obj.height;
+      await obj.setSrc(src);
+      obj.set({ scaleX: (obj.scaleX * oldW) / obj.width, scaleY: (obj.scaleY * oldH) / obj.height, imageSmoothing: false });
+    } catch {
+      // The saved picture is still a good print of the PDF.
+    }
+  }
 }
 
 export interface PrintImageOptions {
