@@ -11,6 +11,9 @@ const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** The longest date format, in characters. Label files and AI assistants have the same limit. */
+export const MAX_DATE_FORMAT = 40;
+
 export const DATE_FORMATS = [
   'DD/MM/YYYY',
   'DD/MM/YY',
@@ -85,8 +88,10 @@ export function dateParts(date: Date, timeZone?: string): DateParts {
 /**
  * The format tokens. Text in square brackets prints as written, so that words
  * with token letters stay whole: "[Packed] DD/MM" prints "Packed 15/03".
+ * The text in brackets cannot hold another "[". The scan stops there, so a
+ * long run of "[" takes linear time, not quadratic time.
  */
-const TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g;
+const TOKENS = /\[([^[\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g;
 const TIME_TOKENS = new Set(['HH', 'H', 'hh', 'h', 'mm', 'ss', 'A']);
 
 /** Formats date parts with tokens such as DD, MMMM, YYYY, HH, mm, ss, dddd and A. Other letters stay as written. */
@@ -333,7 +338,8 @@ export function substitute(text: string, ctx: RecordContext): string {
     // {{index:4}} gives the label number with leading zeros, for example 0007.
     const padded = /^index:(\d{1,2})$/.exec(lower);
     if (padded) return String(ctx.index + 1).padStart(Number(padded[1]), '0');
-    if (lower.startsWith('date:')) return formatDate(now, name.slice(5));
+    // The same length limit as the format of a date element.
+    if (lower.startsWith('date:')) return formatDate(now, name.slice(5, 5 + MAX_DATE_FORMAT));
     return ctx.row ? '' : whole;
   });
 }

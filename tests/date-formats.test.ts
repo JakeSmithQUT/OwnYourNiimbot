@@ -35,6 +35,18 @@ describe('date format tokens', () => {
     // A bracket without its pair is not a literal.
     expect(formatDate(d, '[DD')).toBe('[15');
     expect(formatDate(d, 'DD]')).toBe('15]');
+    // Brackets do not nest: the literal starts at the last "[".
+    expect(formatDate(d, '[[DD]')).toBe('[DD');
+  });
+
+  it('formats a long run of brackets in linear time', () => {
+    const start = performance.now();
+    for (const s of ['['.repeat(10_000), '[a'.repeat(5_000), `[${'a'.repeat(9_999)}`]) formatDate(d, s);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+
+  it('limits the format of a date placeholder to 40 characters', () => {
+    expect(substitute(`{{date:${'YYYY'.repeat(1_000)}}}`, { index: 0, now: d })).toBe('2026'.repeat(10));
   });
 
   it('lists internationally recognised formats, DD/MM/YYYY first', () => {
