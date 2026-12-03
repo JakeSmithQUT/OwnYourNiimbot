@@ -12,6 +12,7 @@ import { LIMITS, validateTemplate } from '../editor/validate';
 import { mmToUnits as u } from '../editor/units';
 import { loadBundledFonts } from '../editor/bundledFonts';
 import type { OynData } from '../editor/render';
+import { dateParts, isValidTimeZone, partsToStamp } from '../editor/placeholders';
 import { DEFAULT_IMAGE_SETTINGS, processImage, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
 import { fitInside } from '../editor/imageFit';
 import { imageSize } from '../editor/imageSize';
@@ -347,7 +348,12 @@ function shapeParts(e: SpecElement, dotsPerMm: number): Part[] {
     case 'date': {
       const extra: Partial<OynData> = {};
       if (e.update_on_print !== undefined) extra.updateOnPrint = e.update_on_print;
-      if (e.timezone) extra.timezone = e.timezone;
+      if (e.timezone) {
+        if (!isValidTimeZone(e.timezone)) throw new Error(`Unknown time zone "${e.timezone}". Use an IANA name, for example Australia/Sydney or UTC.`);
+        extra.timezone = e.timezone;
+      }
+      // A date that does not update on print keeps the date of today plus offset_days.
+      if (e.update_on_print === false) extra.fixedDate = partsToStamp(dateParts(new Date(Date.now() + (e.offset_days ?? 0) * 86_400_000), extra.timezone));
       return date(box(e.x, e.y, e.width, e.height), e.format ?? 'DD/MM/YYYY', e.offset_days ?? 0, textOpts(e), extra);
     }
     case 'serial':

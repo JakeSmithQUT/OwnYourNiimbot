@@ -15,7 +15,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 | Tabs | Several labels open at the same time, each in its own tab with its own undo steps, zoom and data. **Save all** saves every label that has changes. The open tabs come back after a restart or an update. |
 | Template library | 535 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use. |
 | Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
-| Serial numbers and dates | Numbers that count up on each label, and best-before or expiry dates that the app calculates. |
+| Serial numbers and dates | Numbers that count up on each label. Dates in 17 formats or your own, with the time and a time zone, that update when the label prints or show a date from the calendar. Best-before and expiry dates that the app calculates. |
 | Automatic label size | The app reads the roll in the printer and gives a new label the same size. |
 | Print area | The editor shades the parts of the label that the print head cannot reach, and can fit the design inside. |
 | Exact preview | The print preview shows the dots that the printer receives. |
@@ -105,6 +105,14 @@ Press Ctrl+0 to fit the whole label to the design area. While you edit a text, t
 | Ctrl with the arrow keys | Move by word |
 
 On macOS, use Cmd instead of Ctrl, and Option with the arrow keys to move by word.
+
+### Dates
+
+Click **Date** in the Insert panel. The date shows as DD/MM/YYYY. Select a different format in the right panel, for example `YYYY-MM-DD`, `MM/DD/YYYY`, `3 December 2026` or a format with the time.
+
+- **Custom…** lets you type your own format. `YYYY` is the year, `MM` the month, `MMM` or `MMMM` the month name, `DD` the day, `dddd` the weekday, `HH` and `mm` the time, `ss` the seconds, and `hh` with `A` the 12-hour time. Put words in square brackets so that their letters print as written: `[Packed] DD/MM`.
+- **Update on print** is on by default. The label gets the date and time when it prints, so you cannot type in the element. **Add days** makes a best-before or expiry date, and **Time zone** prints the time of a different place. It starts with the time zone of your computer.
+- Clear **Update on print** to choose a date in the calendar, or to type the text. The lists at the top of the calendar change the month and the year, and **Today** goes back to today.
 
 ### Templates
 

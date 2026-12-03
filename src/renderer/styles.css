@@ -123,10 +123,24 @@ input[type='checkbox'] {
 .cal-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 4px;
   margin-bottom: 6px;
+}
+
+.cal-head select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 4px;
   font-weight: 600;
+}
+
+.cal-head select.cal-year {
+  flex: 0 0 68px;
+}
+
+.cal-head .btn {
+  flex: none;
 }
 
 .cal-grid {
@@ -143,10 +157,11 @@ input[type='checkbox'] {
 }
 
 .cal-day {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   border-radius: var(--radius-sm);
-  padding: 4px 0;
+  padding: 3px 0;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
@@ -154,9 +169,47 @@ input[type='checkbox'] {
   background: var(--accent-soft);
 }
 
+.cal-day.today {
+  border-color: var(--border-strong);
+}
+
 .cal-day.on {
   background: var(--accent);
+  border-color: var(--accent);
   color: var(--accent-text);
+}
+
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cal-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.cal-time .unit-input input {
+  width: 56px;
+  padding-right: 4px;
+}
+
+/* A check box with a hint under it, spaced like a field. */
+.check-field {
+  margin-bottom: 10px;
+}
+
+.check-field .check {
+  margin-bottom: 2px;
+}
+
+.check-field small {
+  display: block;
 }
 
 /* ---------- layout ---------- */

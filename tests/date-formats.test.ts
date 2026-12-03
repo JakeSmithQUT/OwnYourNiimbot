@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCells, DATE_FORMATS, formatDate, hasTimeTokens, isValidTimeZone, substitute, systemTimeZone, timeZoneOptions } from '../src/renderer/editor/placeholders';
+import { calendarCells, DATE_FORMATS, dateElementText, formatDate, hasTimeTokens, isValidTimeZone, partsToStamp, stampToParts, substitute, systemTimeZone, timeZoneOptions, withDay } from '../src/renderer/editor/placeholders';
 import { validateTemplate } from '../src/renderer/editor/validate';
 
 const label = (objects: unknown[]) => ({ name: 'Test', widthMm: 50, heightMm: 30, labelType: 1, canvas: { version: '7', objects } });
@@ -26,6 +26,15 @@ describe('date format tokens', () => {
 
   it('leaves letters that are not tokens as written', () => {
     expect(formatDate(d, 'YYYY-MM-DDTHH:mm')).toBe('2026-03-15T09:05');
+  });
+
+  it('prints text in square brackets as written', () => {
+    expect(formatDate(d, '[Packed] DD/MM')).toBe('Packed 15/03');
+    expect(formatDate(d, '[Made in] MMMM')).toBe('Made in March');
+    expect(formatDate(d, '[]DD')).toBe('15');
+    // A bracket without its pair is not a literal.
+    expect(formatDate(d, '[DD')).toBe('[15');
+    expect(formatDate(d, 'DD]')).toBe('15]');
   });
 
   it('lists internationally recognised formats, DD/MM/YYYY first', () => {
@@ -81,6 +90,26 @@ describe('calendar helpers', () => {
     expect(hasTimeTokens('hh:mm A')).toBe(true);
     // The T is literal, the HH:mm are tokens.
     expect(hasTimeTokens('YYYY-MM-DDTHH:mm')).toBe(true);
+    // Letters in square brackets are not tokens.
+    expect(hasTimeTokens('[Hamburg] DD/MM/YYYY')).toBe(false);
+    expect(hasTimeTokens('[At] h A')).toBe(true);
+  });
+
+  it('stores a chosen date and reads it back', () => {
+    const p = { year: 2031, month: 2, day: 28, weekday: 5, hours: 7, minutes: 4, seconds: 0 };
+    expect(partsToStamp(p)).toBe('2031-02-28T07:04:00');
+    expect(stampToParts('2031-02-28T07:04:00')).toEqual(p);
+  });
+
+  it('refuses stored dates that do not exist', () => {
+    for (const bad of ['2031-02-29T00:00:00', '2026-13-01T00:00:00', '2026-01-01T24:00:00', '2026-01-01', 'yesterday', 42, undefined]) expect(stampToParts(bad), String(bad)).toBeUndefined();
+    expect(stampToParts('2028-02-29T23:59:59')?.weekday).toBe(2);
+  });
+
+  it('keeps a picked day inside the month and sets the weekday', () => {
+    const p = { year: 2026, month: 1, day: 31, weekday: 6, hours: 9, minutes: 30, seconds: 0 };
+    expect(withDay(p, 2026, 2, 31)).toEqual({ ...p, month: 2, day: 28, weekday: 6 });
+    expect(withDay(p, 2031, 12, 25)).toEqual({ ...p, year: 2031, month: 12, day: 25, weekday: 4 });
   });
 
   it('builds a Monday-first month grid', () => {
@@ -98,7 +127,35 @@ describe('calendar helpers', () => {
   });
 });
 
+describe('the printed text of a date element', () => {
+  const now = new Date(Date.UTC(2026, 2, 15, 23, 30));
+
+  it('stamps the print time plus the added days in the time zone', () => {
+    expect(dateElementText({ format: 'DD/MM/YYYY HH:mm', timezone: 'UTC' }, now)).toBe('15/03/2026 23:30');
+    expect(dateElementText({ format: 'DD/MM/YYYY HH:mm', timezone: 'Australia/Sydney' }, now)).toBe('16/03/2026 10:30');
+    expect(dateElementText({ format: 'DD/MM/YYYY', offsetDays: 7, timezone: 'UTC', updateOnPrint: true }, now)).toBe('22/03/2026');
+  });
+
+  it('uses DD/MM/YYYY when the format is missing or empty', () => {
+    expect(dateElementText({ timezone: 'UTC' }, now)).toBe('15/03/2026');
+    expect(dateElementText({ format: '', timezone: 'UTC' }, now)).toBe('15/03/2026');
+  });
+
+  it('keeps the text of an element that does not update on print', () => {
+    expect(dateElementText({ format: 'DD/MM/YYYY', updateOnPrint: false }, now)).toBeUndefined();
+  });
+});
+
 describe('label file checks for date elements', () => {
+  it('keeps a valid chosen date and drops one that does not exist', () => {
+    const keep = validateTemplate(label([{ type: 'Textbox', text: 'x', oyn: { kind: 'datetime', updateOnPrint: false, fixedDate: '2031-02-28T07:04:00' } }]));
+    expect((keep.canvas.objects![0] as { oyn: Record<string, unknown> }).oyn.fixedDate).toBe('2031-02-28T07:04:00');
+    for (const fixedDate of ['2031-02-30T00:00:00', 'x'.repeat(5000), 12]) {
+      const t = validateTemplate(label([{ type: 'Textbox', text: 'x', oyn: { kind: 'datetime', updateOnPrint: false, fixedDate } }]));
+      expect((t.canvas.objects![0] as { oyn: Record<string, unknown> }).oyn.fixedDate).toBeUndefined();
+    }
+  });
+
   it('keeps updateOnPrint and a valid time zone', () => {
     const t = validateTemplate(
       label([{ type: 'Textbox', text: 'x', oyn: { kind: 'datetime', format: 'DD/MM/YYYY', updateOnPrint: false, timezone: 'Australia/Sydney' } }]),

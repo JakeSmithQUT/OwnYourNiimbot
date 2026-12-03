@@ -18,7 +18,7 @@ import { LabelBarcode, LabelTable, barcodeFormat, renderBars } from './objects';
 import { oyn, type OynData } from './render';
 import { DEFAULT_IMAGE_SETTINGS, loadImage, processImage, type ImageSettings } from './imageProcessing';
 import { fitInside } from './imageFit';
-import { formatDate, formatSerial, type SerialSettings } from './placeholders';
+import { dateElementText, formatDate, formatSerial, type SerialSettings } from './placeholders';
 import { mmToUnits, ptToUnits, UNITS_PER_MM } from './units';
 import { outsideArea, type PrintArea } from '../../printer/printArea';
 import { clampRect, DEFAULT_PDF_SETTINGS, type PdfData, type PdfRect } from './pdfData';
@@ -483,9 +483,8 @@ export class EditorController {
       this.applyEditable(obj);
       const data = oyn(obj);
       // Show today's date in date fields that update on print when a saved label opens.
-      if (obj instanceof Textbox && data.kind === 'datetime' && data.updateOnPrint !== false) {
-        obj.set('text', formatDate(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.format ?? 'DD/MM/YYYY', data.timezone));
-      }
+      const stamped = obj instanceof Textbox && data.kind === 'datetime' ? dateElementText(data, new Date()) : undefined;
+      if (stamped !== undefined) obj.set('text', stamped);
     }
     this.suspendHistory = false;
     if (state && state.history.length && state.index >= 0 && state.index < state.history.length) {
@@ -596,7 +595,10 @@ export class EditorController {
     this.canvas.discardActiveObject();
     await this.canvas.loadFromJSON(JSON.parse(snap));
     this.canvas.backgroundColor = '#ffffff';
-    for (const obj of this.canvas.getObjects()) this.applyLock(obj, Boolean(oyn(obj).locked));
+    for (const obj of this.canvas.getObjects()) {
+      this.applyLock(obj, Boolean(oyn(obj).locked));
+      this.applyEditable(obj);
+    }
     this.suspendHistory = false;
     this.applySize();
     this.emit();
@@ -1433,6 +1435,7 @@ export class EditorController {
     const ownData = (o: FabricObject) => {
       const holder = o as unknown as { oyn?: OynData };
       if (holder.oyn) holder.oyn = structuredClone(holder.oyn);
+      this.applyEditable(o);
     };
     if (clone instanceof ActiveSelection) {
       clone.canvas = this.canvas;

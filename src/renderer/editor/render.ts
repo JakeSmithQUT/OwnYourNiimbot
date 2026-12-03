@@ -1,7 +1,7 @@
 import { FabricImage, Group, StaticCanvas, Textbox, util, type FabricObject } from 'fabric';
 import './objects';
 import { LabelBarcode, LabelTable } from './objects';
-import { formatDate, formatSerial, hasPlaceholders, substitute, substituteStyled, type RecordContext, type SerialSettings } from './placeholders';
+import { dateElementText, formatSerial, hasPlaceholders, substitute, substituteStyled, type RecordContext, type SerialSettings } from './placeholders';
 import { UNITS_PER_MM } from './units';
 import { fitToPrinthead, rgbaToMono, rotateMono, type MonoImage } from '../../printer/encoder';
 import { pixelsPerMm, printheadDots, type PrinterModel } from '../../printer/models';
@@ -18,6 +18,8 @@ export interface OynData {
   updateOnPrint?: boolean;
   /** IANA time zone for the printed date, for example Australia/Sydney. The local zone when unset. */
   timezone?: string;
+  /** The date that a date element shows when it does not update on print, YYYY-MM-DDTHH:mm:ss. */
+  fixedDate?: string;
   serial?: SerialSettings;
   locked?: boolean;
   [key: string]: unknown;
@@ -34,11 +36,11 @@ export function applyRecord(objects: FabricObject[], ctx: RecordContext): void {
     const data = oyn(obj);
     if (obj instanceof Textbox) {
       if (data.kind === 'datetime') {
-        // A date element that updates on print gets the print time in its time zone. Otherwise it keeps the text as it is.
-        if (data.updateOnPrint !== false) {
-          const d = new Date(now.getTime() + (data.offsetDays ?? 0) * 86400000);
+        // A date element that updates on print gets the print time in its time zone. Otherwise it keeps its text.
+        const stamped = dateElementText(data, now);
+        if (stamped !== undefined) {
           obj.styles = {};
-          obj.set('text', formatDate(d, data.format ?? 'DD/MM/YYYY', data.timezone));
+          obj.set('text', stamped);
         }
       } else if (data.kind === 'serial' && data.serial) {
         obj.styles = {};

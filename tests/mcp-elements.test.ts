@@ -53,6 +53,12 @@ describe('MCP element schema', () => {
     expect(element.safeParse({ ...base, format: 'D'.repeat(41) }).success).toBe(false);
     expect(element.safeParse({ ...base, timezone: 'Z'.repeat(61) }).success).toBe(false);
   });
+
+  it('refuses a time zone that the system does not know', () => {
+    const base = { type: 'date', x: 0, y: 0, width: 10, height: 5 };
+    expect(element.safeParse({ ...base, timezone: 'Mars/Olympus' }).success).toBe(false);
+    expect(element.safeParse({ ...base, timezone: 'UTC' }).success).toBe(true);
+  });
 });
 
 describe('turning an element', () => {

@@ -78,6 +78,16 @@ const wordStyle = z.object({
   strikethrough: z.boolean().optional(),
 });
 
+/** True when this system knows the IANA time zone. */
+function knownTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const element = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('text'),
@@ -141,10 +151,10 @@ export const element = z.discriminatedUnion('type', [
     .describe('A page of a PDF file, for example a shipping label. The page (or crop_mm of it) keeps its shape, as large as fits in the box. For a label that is a whole PDF page, use a box the size of the label or of print_area_mm. The user can crop it again, change the page or replace the file in the editor. Pictures and PDF pages together: at most 10 in a label.'),
   z.object({
     type: z.literal('date'),
-    format: z.string().max(40).optional().describe('For example DD/MM/YYYY, D MMM YYYY, ddd D MMM, HH:mm. Tokens: D DD M MM MMM MMMM YY YYYY ddd dddd H HH h hh mm ss A; other letters print as written.'),
+    format: z.string().max(40).optional().describe('For example DD/MM/YYYY, D MMM YYYY, ddd D MMM, HH:mm. Tokens: D DD M MM MMM MMMM YY YYYY ddd dddd H HH h hh mm ss A. Put words in square brackets, for example [Packed] DD/MM, so that their letters are not read as tokens.'),
     offset_days: z.number().int().min(-3650).max(3650).optional(),
     update_on_print: z.boolean().optional().describe('Stamp the current date and time when the label prints. Default true. When false, the text prints as it is.'),
-    timezone: z.string().max(60).optional().describe('IANA time zone of the printed date, for example Australia/Sydney. Default: the time zone of the computer.'),
+    timezone: z.string().max(60).refine(knownTimeZone, 'Unknown time zone. Use an IANA name, for example Australia/Sydney or UTC.').optional().describe('IANA time zone of the printed date, for example Australia/Sydney. Default: the time zone of the computer.'),
     ...box,
     ...textStyle,
   }),

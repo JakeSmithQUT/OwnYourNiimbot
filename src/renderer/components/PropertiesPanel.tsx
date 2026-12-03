@@ -19,10 +19,10 @@ import { editor, pdfOf } from '../editor/EditorController';
 import { pdfErrorMessage, replacePdfFromFile } from '../editor/pickPdf';
 import { useEditor } from '../views/DesignView';
 import { BARCODE_FORMATS, barcodeFormat, LabelBarcode, LabelTable } from '../editor/objects';
-import { oyn } from '../editor/render';
+import { oyn, type OynData } from '../editor/render';
 import { listFonts } from '../editor/fonts';
 import { BUNDLED_FONTS } from '../editor/bundledFonts';
-import { calendarCells, DATE_FORMATS, dateParts, formatDate, formatParts, formatSerial, hasTimeTokens, systemTimeZone, timeZoneOptions, type DateParts, type SerialSettings } from '../editor/placeholders';
+import { calendarCells, DATE_FORMATS, dateParts, formatDate, formatParts, formatSerial, hasTimeTokens, partsToStamp, stampToParts, systemTimeZone, timeZoneOptions, withDay, type DateParts, type SerialSettings } from '../editor/placeholders';
 import { DEFAULT_IMAGE_SETTINGS, type ImageMode, type ImageSettings } from '../editor/imageProcessing';
 import { mmToUnits, ptToUnits, unitsToMm, unitsToPt } from '../editor/units';
 import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
@@ -79,37 +79,69 @@ const BUILT_IN_FIELDS: Record<string, MessageKey> = {
 
 /** The format dropdown value for a format the user typed themselves. */
 const CUSTOM_FORMAT = '__custom__';
+const DEFAULT_DATE_FORMAT = 'DD/MM/YYYY';
+const DAY_MS = 86_400_000;
+/** The years in the year list of the calendar. A chosen year outside them is added to the list. */
+const FIRST_YEAR = 1900;
+const LAST_YEAR = 2100;
 
-/** A calendar with an optional time picker. Works on wall-clock date parts, so it can show and set the value in the element's time zone. */
-function DateTimePicker(props: { value: DateParts; showTime: boolean; onChange: (p: DateParts) => void }) {
+/**
+ * A month calendar with lists for the month and the year, and an optional
+ * time. It works on wall-clock date parts, so it shows and sets the date in
+ * the time zone of the element.
+ */
+function DateTimePicker(props: { value: DateParts; showTime: boolean; onChange: (p: DateParts) => void; onToday: () => void }) {
   const lang = currentLanguage();
-  const [view, setView] = useState({ year: props.value.year, month: props.value.month });
-  const monthLabel = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(new Date(view.year, view.month - 1, 1));
+  const { value } = props;
+  const [view, setView] = useState({ year: value.year, month: value.month });
+  // Go to the month of a date that changes from outside, for example with Today.
+  useEffect(() => setView({ year: value.year, month: value.month }), [value.year, value.month]);
+  const monthNames = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, i, 1)))),
+    [lang],
+  );
   // Weeks start on Monday. 1 January 2024 was a Monday.
-  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(Date.UTC(2024, 0, 1 + i)))), [lang]);
+  const weekdays = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang, { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i)))),
+    [lang],
+  );
+  const years: number[] = [];
+  for (let y = Math.min(FIRST_YEAR, view.year); y <= Math.max(LAST_YEAR, view.year); y++) years.push(y);
   const cells = calendarCells(view.year, view.month);
   const move = (months: number) => {
     const d = new Date(Date.UTC(view.year, view.month - 1 + months, 1));
     setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 });
   };
-  const pick = (day: number) => {
-    props.onChange({ ...props.value, year: view.year, month: view.month, day, weekday: new Date(Date.UTC(view.year, view.month - 1, day)).getUTCDay() });
-  };
-  const selected = props.value.year === view.year && props.value.month === view.month;
+  const today = dateParts(new Date());
+  const inView = value.year === view.year && value.month === view.month;
+  const isToday = (d: number) => today.year === view.year && today.month === view.month && today.day === d;
   return (
     <div className="calendar">
       <div className="cal-head">
-        <button type="button" className="btn small" title={t('props.prevMonth')} onClick={() => move(-1)}>
+        <button type="button" className="btn small icon" title={t('props.prevMonth')} aria-label={t('props.prevMonth')} onClick={() => move(-1)}>
           <ChevronLeft size={14} />
         </button>
-        <span>{monthLabel}</span>
-        <button type="button" className="btn small" title={t('props.nextMonth')} onClick={() => move(1)}>
+        <select aria-label={t('props.month')} value={view.month} onChange={(e) => setView({ ...view, month: Number(e.target.value) })}>
+          {monthNames.map((m, i) => (
+            <option key={m} value={i + 1}>
+              {m}
+            </option>
+          ))}
+        </select>
+        <select className="cal-year" aria-label={t('props.year')} value={view.year} onChange={(e) => setView({ ...view, year: Number(e.target.value) })}>
+          {years.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="btn small icon" title={t('props.nextMonth')} aria-label={t('props.nextMonth')} onClick={() => move(1)}>
           <ChevronRight size={14} />
         </button>
       </div>
       <div className="cal-grid">
         {weekdays.map((w, i) => (
-          <span key={i} className="cal-wd">
+          <span key={`w${i}`} className="cal-wd">
             {w}
           </span>
         ))}
@@ -117,24 +149,151 @@ function DateTimePicker(props: { value: DateParts; showTime: boolean; onChange: 
           d === null ? (
             <span key={i} />
           ) : (
-            <button key={i} type="button" className={`cal-day${selected && d === props.value.day ? ' on' : ''}`} onClick={() => pick(d)}>
+            <button
+              key={i}
+              type="button"
+              className={['cal-day', inView && d === value.day ? 'on' : '', isToday(d) ? 'today' : ''].filter(Boolean).join(' ')}
+              aria-pressed={inView && d === value.day}
+              onClick={() => props.onChange(withDay(value, view.year, view.month, d))}
+            >
               {d}
             </button>
           ),
         )}
       </div>
-      {props.showTime && (
-        <div className="field-row">
-          <Field label={t('props.hour')}>
-            <NumberInput value={props.value.hours} min={0} max={23} step={1} decimals={0} onChange={(v) => props.onChange({ ...props.value, hours: Math.min(23, Math.max(0, Math.round(v))) })} />
-          </Field>
-          <Field label={t('props.minute')}>
-            <NumberInput value={props.value.minutes} min={0} max={59} step={1} decimals={0} onChange={(v) => props.onChange({ ...props.value, minutes: Math.min(59, Math.max(0, Math.round(v))) })} />
-          </Field>
-        </div>
-      )}
+      <div className="cal-foot">
+        {props.showTime && (
+          <div className="cal-time">
+            <NumberInput value={value.hours} min={0} max={23} step={1} decimals={0} onChange={(v) => props.onChange({ ...value, hours: Math.min(23, Math.max(0, Math.round(v))) })} />
+            <span>:</span>
+            <NumberInput value={value.minutes} min={0} max={59} step={1} decimals={0} onChange={(v) => props.onChange({ ...value, minutes: Math.min(59, Math.max(0, Math.round(v))) })} />
+          </div>
+        )}
+        <button type="button" className="btn small" onClick={props.onToday}>
+          {t('props.today')}
+        </button>
+      </div>
     </div>
   );
+}
+
+/** The settings of a date element: the format, update on print, and then the added days and time zone, or a date that the user chooses. */
+function DateFields({ obj }: { obj: Textbox }) {
+  const data: OynData = oyn(obj);
+  const format = data.format || DEFAULT_DATE_FORMAT;
+  const updateOnPrint = data.updateOnPrint !== false;
+  const timeInFormat = hasTimeTokens(format);
+  const [custom, setCustom] = useState(() => !DATE_FORMATS.includes(format));
+  const zones = useMemo(() => timeZoneOptions(), []);
+  const set = (props: Record<string, unknown>) => editor.update(obj, props);
+  // The current time plus the added days, in the time zone of the element.
+  const nowParts = () => dateParts(new Date(Date.now() + (data.offsetDays ?? 0) * DAY_MS), data.timezone);
+  const fixed = stampToParts(data.fixedDate) ?? nowParts();
+  const shown = () => formatParts(updateOnPrint ? nowParts() : fixed, data.format || DEFAULT_DATE_FORMAT);
+
+  const setFormat = (f: string) => {
+    data.format = f.slice(0, 40);
+    set({ text: shown() });
+  };
+  const setFixed = (p: DateParts) => {
+    data.fixedDate = partsToStamp(p);
+    set({ text: formatParts(p, format) });
+  };
+
+  return (
+    <>
+      <Field label={t('props.dateFormat')}>
+        <select
+          value={custom ? CUSTOM_FORMAT : format}
+          onChange={(e) => {
+            const v = e.target.value;
+            setCustom(v === CUSTOM_FORMAT);
+            // The custom field starts with the current format, so that the user can change it from there.
+            if (v !== CUSTOM_FORMAT) setFormat(v);
+          }}
+        >
+          {DATE_FORMATS.map((f) => (
+            <option key={f} value={f}>
+              {formatDate(new Date(), f)} ({f})
+            </option>
+          ))}
+          <option value={CUSTOM_FORMAT}>{t('props.customFormat')}</option>
+        </select>
+      </Field>
+      {custom && (
+        <Field label={t('props.customFormatLabel')} hint={t('props.customFormatHint')}>
+          <TextInput value={data.format ?? ''} placeholder="[Packed] DD/MM/YYYY HH:mm" onChange={setFormat} />
+        </Field>
+      )}
+      <div className="check-field">
+        <Check
+          checked={updateOnPrint}
+          onChange={(v) => {
+            data.updateOnPrint = v;
+            if (v) {
+              delete data.fixedDate;
+              set({ text: formatParts(nowParts(), format) });
+            } else {
+              // Keep the date that shows now, so that the label does not change when the tick is cleared.
+              data.fixedDate = partsToStamp(nowParts());
+              set({});
+            }
+          }}
+        >
+          {t('props.updateOnPrint')}
+        </Check>
+        <small className="muted">{updateOnPrint ? t('props.updateOnPrintHint') : t('props.fixedDateHint')}</small>
+      </div>
+      {updateOnPrint ? (
+        <>
+          <Field label={t('props.addDays')} hint={t('props.addDaysHint')}>
+            <NumberInput
+              value={data.offsetDays ?? 0}
+              step={1}
+              decimals={0}
+              onChange={(v) => {
+                data.offsetDays = Math.round(v);
+                set({ text: shown() });
+              }}
+            />
+          </Field>
+          <Field label={t('props.timezone')}>
+            <select
+              value={data.timezone ?? ''}
+              onChange={(e) => {
+                if (e.target.value) data.timezone = e.target.value;
+                else delete data.timezone;
+                set({ text: shown() });
+              }}
+            >
+              <option value="">{t('props.timezoneLocal', { zone: systemTimeZone().replace(/_/g, ' ') })}</option>
+              {zones.map((o) => (
+                <option key={o.zone} value={o.zone}>
+                  {o.offset} {o.zone.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </>
+      ) : (
+        <Field label={timeInFormat ? t('props.title.dateTime') : t('props.date')}>
+          <DateTimePicker value={fixed} showTime={timeInFormat} onChange={setFixed} onToday={() => setFixed(dateParts(new Date(), data.timezone))} />
+        </Field>
+      )}
+    </>
+  );
+}
+
+/** A number for each Fabric object, so that a panel keeps its state only for the object that it shows. */
+const objectKeys = new WeakMap<FabricObject, number>();
+let nextObjectKey = 1;
+function objectKey(obj: FabricObject): number {
+  let key = objectKeys.get(obj);
+  if (key === undefined) {
+    key = nextObjectKey++;
+    objectKeys.set(obj, key);
+  }
+  return key;
 }
 
 function FieldInsert(props: { onInsert: (token: string) => void }) {
@@ -246,110 +405,11 @@ function TextProps({ obj }: { obj: Textbox }) {
   const data = oyn(obj);
   const set = (props: Record<string, unknown>) => editor.update(obj, props);
   const inverted = obj.backgroundColor === '#000000';
-  const [custom, setCustom] = useState(false);
-  const zones = useMemo(() => timeZoneOptions(), []);
-  // The date and time the calendar shows, as wall-clock parts in the element's time zone.
-  const [picked, setPicked] = useState<DateParts>(() => dateParts(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.timezone));
-  // The current date and time plus the offset, in the element's format and time zone.
-  const stamp = () => {
-    const p = dateParts(new Date(Date.now() + (data.offsetDays ?? 0) * 86400000), data.timezone);
-    setPicked(p);
-    return formatParts(p, data.format || 'DD/MM/YYYY');
-  };
   return (
     <>
       {data.kind === 'datetime' ? (
         <>
-          <Field label={t('props.title.dateTime')}>
-            <DateTimePicker
-              value={picked}
-              showTime={hasTimeTokens(data.format || 'DD/MM/YYYY')}
-              onChange={(p) => {
-                setPicked(p);
-                // A picked date is absolute, so the day offset no longer applies.
-                data.offsetDays = 0;
-                set({ text: formatParts(p, data.format || 'DD/MM/YYYY') });
-              }}
-            />
-          </Field>
-          <Field label={t('props.dateFormat')}>
-            <select
-              value={DATE_FORMATS.includes(data.format || 'DD/MM/YYYY') ? data.format || 'DD/MM/YYYY' : CUSTOM_FORMAT}
-              onChange={(e) => {
-                const v = e.target.value;
-                setCustom(v === CUSTOM_FORMAT);
-                if (v !== CUSTOM_FORMAT) {
-                  data.format = v;
-                  set({ text: stamp() });
-                }
-              }}
-            >
-              {DATE_FORMATS.map((f) => (
-                <option key={f} value={f}>
-                  {formatDate(new Date(), f)} ({f})
-                </option>
-              ))}
-              {data.format && !DATE_FORMATS.includes(data.format) && (
-                <option value={data.format}>
-                  {formatDate(new Date(), data.format)} ({data.format})
-                </option>
-              )}
-              <option value={CUSTOM_FORMAT}>{t('props.customFormat')}</option>
-            </select>
-          </Field>
-          {(custom || (!!data.format && !DATE_FORMATS.includes(data.format))) && (
-            <Field label={t('props.customFormatLabel')} hint={data.format ? stamp() : t('props.customFormatHint')}>
-              <TextInput
-                value={data.format ?? ''}
-                placeholder="DD/MM/YYYY HH:mm"
-                onChange={(v) => {
-                  data.format = v.slice(0, 40);
-                  set({ text: stamp() });
-                }}
-              />
-            </Field>
-          )}
-          <Field label={t('props.addDays')} hint={t('props.addDaysHint')}>
-            <NumberInput
-              value={data.offsetDays ?? 0}
-              step={1}
-              decimals={0}
-              onChange={(v) => {
-                data.offsetDays = Math.round(v);
-                set({ text: stamp() });
-              }}
-            />
-          </Field>
-          <div className="field">
-            <Check
-              checked={data.updateOnPrint !== false}
-              onChange={(v) => {
-                data.updateOnPrint = v;
-                set(v ? { text: stamp() } : {});
-              }}
-            >
-              {t('props.updateOnPrint')}
-            </Check>
-            <small className="muted">{t('props.updateOnPrintHint')}</small>
-          </div>
-          {data.updateOnPrint !== false && (
-            <Field label={t('props.timezone')}>
-              <select
-                value={data.timezone ?? systemTimeZone()}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  data.timezone = v === systemTimeZone() ? undefined : v;
-                  set({ text: stamp() });
-                }}
-              >
-                {zones.map((o) => (
-                  <option key={o.zone} value={o.zone}>
-                    {o.offset} {o.zone}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
+          <DateFields obj={obj} />
           {data.updateOnPrint === false && (
             <Field label={t('props.text')}>
               <TextInput multiline value={obj.text ?? ''} onChange={(v) => set({ text: v })} />
@@ -819,7 +879,7 @@ export function PropertiesPanel() {
   if (obj instanceof Textbox) {
     const kind = oyn(obj).kind;
     title = kind === 'datetime' ? 'props.title.dateTime' : kind === 'serial' ? 'props.title.serial' : 'props.title.text';
-    body = <TextProps obj={obj} />;
+    body = <TextProps key={objectKey(obj)} obj={obj} />;
   } else if (obj instanceof LabelBarcode) {
     title = barcodeFormat(obj.format).twoD ? 'props.title.code2d' : 'props.title.barcode';
     body = <BarcodeProps obj={obj} />;

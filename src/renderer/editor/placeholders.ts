@@ -13,6 +13,7 @@ const DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 
 export const DATE_FORMATS = [
   'DD/MM/YYYY',
+  'DD/MM/YY',
   'MM/DD/YYYY',
   'YYYY-MM-DD',
   'DD-MM-YYYY',
@@ -23,6 +24,7 @@ export const DATE_FORMATS = [
   'MMMM D, YYYY',
   'ddd, D MMM YYYY',
   'dddd, D MMMM YYYY',
+  'ddd D MMM',
   'HH:mm',
   'HH:mm:ss',
   'DD/MM/YYYY HH:mm',
@@ -80,9 +82,17 @@ export function dateParts(date: Date, timeZone?: string): DateParts {
   };
 }
 
+/**
+ * The format tokens. Text in square brackets prints as written, so that words
+ * with token letters stay whole: "[Packed] DD/MM" prints "Packed 15/03".
+ */
+const TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g;
+const TIME_TOKENS = new Set(['HH', 'H', 'hh', 'h', 'mm', 'ss', 'A']);
+
 /** Formats date parts with tokens such as DD, MMMM, YYYY, HH, mm, ss, dddd and A. Other letters stay as written. */
 export function formatParts(p: DateParts, format: string): string {
-  return format.replace(/YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g, (token) => {
+  return format.replace(TOKENS, (token, literal: string | undefined) => {
+    if (literal !== undefined) return literal;
     switch (token) {
       case 'YYYY': return String(p.year);
       case 'YY': return pad(p.year % 100);
@@ -106,16 +116,57 @@ export function formatParts(p: DateParts, format: string): string {
   });
 }
 
+/** The settings of a date element, as a label stores them. */
+export interface DateSettings {
+  format?: string;
+  offsetDays?: number;
+  updateOnPrint?: boolean;
+  timezone?: string;
+}
+
+/**
+ * The text of a date element at `now`: the date plus the added days, in its
+ * format and time zone. Undefined for an element that does not update on
+ * print, which keeps its text.
+ */
+export function dateElementText(d: DateSettings, now: Date): string | undefined {
+  if (d.updateOnPrint === false) return undefined;
+  return formatDate(new Date(now.getTime() + (d.offsetDays ?? 0) * 86_400_000), d.format || 'DD/MM/YYYY', d.timezone);
+}
+
 /** Formats `date` in `timeZone`, or in the local zone when no zone is given. */
 export function formatDate(date: Date, format: string, timeZone?: string): string {
   return formatParts(dateParts(date, timeZone), format);
 }
 
-const TOKENS = /YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|H|hh|h|mm|ss|A/g;
-
-/** True when the format has a time token (hours, minutes or seconds), so a time picker makes sense. */
+/** True when the format has a time token (hours, minutes, seconds or AM/PM), so a time picker makes sense. */
 export function hasTimeTokens(format: string): boolean {
-  return (format.match(TOKENS) ?? []).some((tk) => tk === 'HH' || tk === 'H' || tk === 'hh' || tk === 'h' || tk === 'mm' || tk === 'ss');
+  for (const m of format.matchAll(TOKENS)) if (m[1] === undefined && TIME_TOKENS.has(m[0])) return true;
+  return false;
+}
+
+/** Date parts as stored in a label for a date that does not update on print: YYYY-MM-DDTHH:mm:ss, wall-clock time. */
+export function partsToStamp(p: DateParts): string {
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hours)}:${pad(p.minutes)}:${pad(p.seconds)}`;
+}
+
+/** Reads a stored date (see partsToStamp). Undefined when the text is not a real date. */
+export function stampToParts(stamp: unknown): DateParts | undefined {
+  if (typeof stamp !== 'string') return undefined;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(stamp);
+  if (!m) return undefined;
+  const [year, month, day, hours, minutes, seconds] = m.slice(1).map(Number);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return undefined;
+  if (hours > 23 || minutes > 59 || seconds > 59) return undefined;
+  return { year, month, day, weekday: d.getUTCDay(), hours, minutes, seconds };
+}
+
+/** The date parts of a day, with the weekday filled in and the day kept inside the month. */
+export function withDay(p: DateParts, year: number, month: number, day: number): DateParts {
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const d = Math.min(Math.max(1, day), last);
+  return { ...p, year, month, day: d, weekday: new Date(Date.UTC(year, month - 1, d)).getUTCDay() };
 }
 
 /** Cells of a month grid that starts on Monday: day numbers with null padding to whole weeks. */
@@ -149,8 +200,19 @@ export interface TimeZoneOption {
   offset: string;
 }
 
-/** Every IANA time zone with its current GMT offset, sorted by offset and name. UTC comes first. */
+let zoneCache: { hour: number; options: TimeZoneOption[] } | undefined;
+
+/**
+ * Every IANA time zone with its current GMT offset, sorted by offset and name.
+ * UTC comes first. The list is kept for an hour, because it takes a moment to make.
+ */
 export function timeZoneOptions(now: Date = new Date()): TimeZoneOption[] {
+  const hour = Math.floor(now.getTime() / 3_600_000);
+  if (zoneCache?.hour !== hour) zoneCache = { hour, options: makeTimeZoneOptions(now) };
+  return zoneCache.options;
+}
+
+function makeTimeZoneOptions(now: Date): TimeZoneOption[] {
   const zones = Intl.supportedValuesOf('timeZone');
   // Some systems do not list UTC itself, only Etc/UTC and friends.
   if (!zones.includes('UTC')) zones.unshift('UTC');
