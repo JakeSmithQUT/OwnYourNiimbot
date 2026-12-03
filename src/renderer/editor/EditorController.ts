@@ -196,6 +196,8 @@ export type AlignOp = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom
 const HISTORY_LIMIT = 100;
 /** Largest picture of one PDF element on screen, in pixels. Prints are drawn apart from it. */
 const PDF_SCREEN_PIXELS = 8_000_000;
+/** The smallest zoom. A 500 mm long label still fits a small window. */
+const MIN_ZOOM = 0.1;
 /**
  * Room around the label on the canvas, in screen pixels, so that the handles
  * of an element at the edge (the rotate handle is 40 px out) stay visible and
@@ -377,7 +379,7 @@ export class EditorController {
   }
 
   setZoom(zoom: number): void {
-    this.zoom = Math.max(0.5, Math.min(40, zoom));
+    this.zoom = Math.max(MIN_ZOOM, Math.min(40, zoom));
     this.applySize();
     this.emit();
     if (this.pdfViewTimer) clearTimeout(this.pdfViewTimer);
@@ -387,7 +389,7 @@ export class EditorController {
   fitZoom(viewWidth: number, viewHeight: number): void {
     const room = 2 * CANVAS_MARGIN;
     const z = Math.min((viewWidth - room) / mmToUnits(this.widthMm), (viewHeight - room) / mmToUnits(this.heightMm));
-    this.setZoom(Math.max(0.5, Math.min(20, z)));
+    this.setZoom(Math.max(MIN_ZOOM, Math.min(20, z)));
   }
 
   private applySize(): void {
@@ -488,7 +490,7 @@ export class EditorController {
     if (state && state.history.length && state.index >= 0 && state.index < state.history.length) {
       this.history = [...state.history];
       this.historyIndex = state.index;
-      this.zoom = Math.max(0.5, Math.min(40, state.zoom));
+      this.zoom = Math.max(MIN_ZOOM, Math.min(40, state.zoom));
     } else {
       this.history = [JSON.stringify(this.toJSON())];
       this.historyIndex = 0;
