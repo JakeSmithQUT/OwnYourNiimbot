@@ -3,6 +3,7 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.14.2.timeZones': 'The time zone list of a date element shows the main time zones by city, not every time zone in the world.',
   'changelog.1.14.1.dateFormats': 'Date elements have more date formats, with month and weekday names, and you can type your own format.',
   'changelog.1.14.1.updateOnPrint': 'A date element can get the date and time when the label prints, in your time zone or a different one, or show a date that you choose in a calendar.',
   'changelog.1.14.1.fitLarge': 'Labels of 100 × 150 mm and longer fit in the window.',

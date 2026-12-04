@@ -775,6 +775,7 @@
   "state.dataName": "Podaci",
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
+  "changelog.1.14.2.timeZones": "Popis vremenskih zona elementa datuma prikazuje glavne vremenske zone po gradovima, a ne svaku vremensku zonu na svijetu.",
   "changelog.1.14.1.dateFormats": "Elementi datuma imaju više oblika datuma, s nazivima mjeseci i dana u tjednu, a možete upisati i vlastiti oblik.",
   "changelog.1.14.1.updateOnPrint": "Element datuma može dobiti datum i vrijeme pri ispisu naljepnice, u vašoj ili drugoj vremenskoj zoni, ili prikazati datum koji odaberete u kalendaru.",
   "changelog.1.14.1.fitLarge": "Naljepnice od 100 × 150 mm i dulje stanu u prozor.",

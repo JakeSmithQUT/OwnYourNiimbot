@@ -754,6 +754,7 @@
   "state.dataName": "Daten",
   "state.roll.unknownSize": "Unbekannte Größe",
   "state.roll.sizeSet": "Etikettengröße anhand der eingelegten Rolle auf {width} × {height} mm festgelegt",
+  "changelog.1.14.2.timeZones": "Die Zeitzonenliste eines Datumselements zeigt die wichtigsten Zeitzonen nach Städten, nicht jede Zeitzone der Welt.",
   "changelog.1.14.1.dateFormats": "Datumselemente bieten mehr Datumsformate mit Monats- und Wochentagsnamen, und Sie können ein eigenes Format eingeben.",
   "changelog.1.14.1.updateOnPrint": "Ein Datumselement kann beim Drucken des Etiketts das Datum und die Uhrzeit erhalten, in Ihrer oder einer anderen Zeitzone, oder ein Datum zeigen, das Sie in einem Kalender auswählen.",
   "changelog.1.14.1.fitLarge": "Etiketten ab 100 × 150 mm passen in das Fenster.",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarCells, DATE_FORMATS, dateElementText, formatDate, hasTimeTokens, isValidTimeZone, partsToStamp, stampToParts, substitute, systemTimeZone, timeZoneOptions, withDay } from '../src/renderer/editor/placeholders';
+import { calendarCells, DATE_FORMATS, dateElementText, formatDate, hasTimeTokens, isValidTimeZone, MAIN_TIME_ZONES, partsToStamp, stampToParts, substitute, systemTimeZone, timeZoneOptions, withDay } from '../src/renderer/editor/placeholders';
 import { validateTemplate } from '../src/renderer/editor/validate';
 
 const label = (objects: unknown[]) => ({ name: 'Test', widthMm: 50, heightMm: 30, labelType: 1, canvas: { version: '7', objects } });
@@ -85,11 +85,28 @@ describe('date formats in other time zones', () => {
     expect(systemTimeZone()).toBeTruthy();
 
     const zones = timeZoneOptions(new Date(Date.UTC(2026, 2, 15, 12, 0)));
-    expect(zones.length).toBeGreaterThan(100);
-    expect(zones[0].zone).toBe('UTC');
-    expect(zones.find((z) => z.zone === 'Australia/Sydney')?.offset).toBe('GMT+11:00');
-    expect(zones.find((z) => z.zone === 'Asia/Calcutta')?.offset).toBe('GMT+05:30');
-    expect(zones.find((z) => z.zone === 'America/New_York')?.offset).toBe('GMT-04:00');
+    expect(zones[0]).toMatchObject({ zone: 'UTC', name: 'UTC', offset: 'GMT+00:00' });
+    expect(zones.find((z) => z.zone === 'Australia/Sydney')).toMatchObject({ name: 'Sydney', offset: 'GMT+11:00' });
+    expect(zones.find((z) => z.zone === 'Asia/Kolkata')).toMatchObject({ name: 'Kolkata', offset: 'GMT+05:30' });
+    expect(zones.find((z) => z.zone === 'America/New_York')).toMatchObject({ name: 'New York', offset: 'GMT-04:00' });
+    expect(zones.find((z) => z.zone === 'Europe/London')?.offset).toBe('GMT+00:00');
+    expect(zones.find((z) => z.zone === 'America/Argentina/Buenos_Aires')?.name).toBe('Buenos Aires');
+    // Sorted by offset after UTC.
+    const rest = zones.slice(1).map((z) => z.minutes);
+    expect(rest).toEqual([...rest].sort((a, b) => a - b));
+  });
+
+  it('lists only the main time zones, every one known to the system', () => {
+    const zones = timeZoneOptions();
+    expect(zones.length).toBe(MAIN_TIME_ZONES.length);
+    expect(zones.length).toBeLessThan(70);
+    for (const z of MAIN_TIME_ZONES) expect(isValidTimeZone(z), z).toBe(true);
+  });
+
+  it('adds the zone of a label that is not in the main list, once', () => {
+    expect(timeZoneOptions(new Date(), 'Antarctica/Troll').some((z) => z.zone === 'Antarctica/Troll')).toBe(true);
+    expect(timeZoneOptions(new Date(), 'Australia/Adelaide').length).toBe(MAIN_TIME_ZONES.length);
+    expect(timeZoneOptions(new Date(), 'Not/AZone').length).toBe(MAIN_TIME_ZONES.length);
   });
 });
 

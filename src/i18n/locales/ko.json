@@ -733,6 +733,7 @@
   "state.dataName": "데이터",
   "state.roll.unknownSize": "알 수 없는 크기",
   "state.roll.sizeSet": "장착된 라벨 롤에 맞춰 라벨 크기를 {width} × {height} mm로 설정했습니다",
+  "changelog.1.14.2.timeZones": "날짜 요소의 시간대 목록에 전 세계의 모든 시간대 대신 주요 시간대가 도시별로 표시됩니다.",
   "changelog.1.14.1.dateFormats": "날짜 요소에 월 이름과 요일 이름이 있는 날짜 형식이 더 많아졌고, 직접 형식을 입력할 수도 있습니다.",
   "changelog.1.14.1.updateOnPrint": "날짜 요소에 라벨을 인쇄할 때의 날짜와 시간을 사용자 시간대나 다른 시간대로 표시하거나, 달력에서 선택한 날짜를 표시할 수 있습니다.",
   "changelog.1.14.1.fitLarge": "100 × 150 mm 이상인 긴 라벨도 창에 맞게 표시됩니다.",

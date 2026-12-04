@@ -184,7 +184,7 @@ function DateFields({ obj }: { obj: Textbox }) {
   const updateOnPrint = data.updateOnPrint !== false;
   const timeInFormat = hasTimeTokens(format);
   const [custom, setCustom] = useState(() => !DATE_FORMATS.includes(format));
-  const zones = useMemo(() => timeZoneOptions(), []);
+  const zones = useMemo(() => timeZoneOptions(new Date(), data.timezone), [data.timezone]);
   const set = (props: Record<string, unknown>) => editor.update(obj, props);
   // The current time plus the added days, in the time zone of the element.
   const nowParts = () => dateParts(new Date(Date.now() + (data.offsetDays ?? 0) * DAY_MS), data.timezone);
@@ -269,7 +269,7 @@ function DateFields({ obj }: { obj: Textbox }) {
               <option value="">{t('props.timezoneLocal', { zone: systemTimeZone().replace(/_/g, ' ') })}</option>
               {zones.map((o) => (
                 <option key={o.zone} value={o.zone}>
-                  {o.offset} {o.zone.replace(/_/g, ' ')}
+                  {o.offset} {o.name}
                 </option>
               ))}
             </select>

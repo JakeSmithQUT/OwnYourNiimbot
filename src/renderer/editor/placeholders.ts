@@ -199,47 +199,120 @@ export function isValidTimeZone(zone: string): boolean {
   }
 }
 
+/**
+ * The time zones in the time zone list: UTC and one city for each main zone,
+ * with the capitals and large cities of the app's languages. A label file or
+ * an AI assistant can still use any other IANA zone.
+ */
+export const MAIN_TIME_ZONES = [
+  'UTC',
+  'Pacific/Honolulu',
+  'America/Anchorage',
+  'America/Los_Angeles',
+  'America/Denver',
+  'America/Phoenix',
+  'America/Chicago',
+  'America/Mexico_City',
+  'America/New_York',
+  'America/Toronto',
+  'America/Bogota',
+  'America/Halifax',
+  'America/Santiago',
+  'America/Sao_Paulo',
+  'America/Argentina/Buenos_Aires',
+  'Atlantic/Reykjavik',
+  'Europe/London',
+  'Europe/Dublin',
+  'Europe/Lisbon',
+  'Africa/Lagos',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Europe/Madrid',
+  'Europe/Rome',
+  'Europe/Amsterdam',
+  'Europe/Stockholm',
+  'Europe/Warsaw',
+  'Europe/Prague',
+  'Europe/Budapest',
+  'Europe/Zagreb',
+  'Africa/Johannesburg',
+  'Africa/Cairo',
+  'Europe/Athens',
+  'Europe/Sofia',
+  'Europe/Kyiv',
+  'Europe/Istanbul',
+  'Europe/Moscow',
+  'Asia/Riyadh',
+  'Africa/Nairobi',
+  'Asia/Dubai',
+  'Asia/Karachi',
+  'Asia/Kolkata',
+  'Asia/Dhaka',
+  'Asia/Bangkok',
+  'Asia/Ho_Chi_Minh',
+  'Asia/Jakarta',
+  'Asia/Singapore',
+  'Asia/Shanghai',
+  'Asia/Hong_Kong',
+  'Asia/Taipei',
+  'Asia/Manila',
+  'Australia/Perth',
+  'Asia/Seoul',
+  'Asia/Tokyo',
+  'Australia/Darwin',
+  'Australia/Adelaide',
+  'Australia/Brisbane',
+  'Australia/Sydney',
+  'Australia/Melbourne',
+  'Australia/Hobart',
+  'Pacific/Auckland',
+];
+
 export interface TimeZoneOption {
   zone: string;
-  /** The current GMT offset of the zone, for example GMT+10:00. */
+  /** The place, for example "New York", or "UTC". */
+  name: string;
+  /** The GMT offset of the zone at the time of the list, for example GMT+10:00. */
   offset: string;
+  /** The offset in minutes, for sorting. */
+  minutes: number;
 }
-
-let zoneCache: { hour: number; options: TimeZoneOption[] } | undefined;
 
 /**
- * Every IANA time zone with its current GMT offset, sorted by offset and name.
- * UTC comes first. The list is kept for an hour, because it takes a moment to make.
+ * The main time zones with their GMT offsets now, sorted by offset and place.
+ * UTC comes first. `keep` adds a zone that is not in the list, for example
+ * the zone of a label from another computer, so that the list can show it.
  */
-export function timeZoneOptions(now: Date = new Date()): TimeZoneOption[] {
-  const hour = Math.floor(now.getTime() / 3_600_000);
-  if (zoneCache?.hour !== hour) zoneCache = { hour, options: makeTimeZoneOptions(now) };
-  return zoneCache.options;
+export function timeZoneOptions(now: Date = new Date(), keep?: string): TimeZoneOption[] {
+  const zones = [...MAIN_TIME_ZONES];
+  if (keep && !zones.includes(keep)) zones.push(keep);
+  const options = zones.filter(isValidTimeZone).map((zone) => {
+    const minutes = offsetMinutes(zone, now);
+    return { zone, name: zone === 'UTC' ? 'UTC' : placeName(zone), offset: formatOffset(minutes), minutes };
+  });
+  return options.sort((a, b) => Number(b.zone === 'UTC') - Number(a.zone === 'UTC') || a.minutes - b.minutes || a.name.localeCompare(b.name));
 }
 
-function makeTimeZoneOptions(now: Date): TimeZoneOption[] {
-  const zones = Intl.supportedValuesOf('timeZone');
-  // Some systems do not list UTC itself, only Etc/UTC and friends.
-  if (!zones.includes('UTC')) zones.unshift('UTC');
-  const options = zones.map((zone) => ({ zone, offset: gmtOffset(zone, now) }));
-  const rank = (o: TimeZoneOption) => {
-    if (o.zone === 'UTC') return Number.MIN_SAFE_INTEGER;
-    const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(o.offset);
-    if (!m) return Number.MAX_SAFE_INTEGER;
-    const minutes = Number(m[2]) * 60 + Number(m[3] ?? 0);
-    return m[1] === '-' ? -minutes : minutes;
-  };
-  return options.sort((a, b) => rank(a) - rank(b) || a.zone.localeCompare(b.zone));
+/** The place of an IANA zone: its last part, with spaces. America/Argentina/Buenos_Aires gives Buenos Aires. */
+function placeName(zone: string): string {
+  return (zone.split('/').pop() ?? zone).replace(/_/g, ' ');
 }
 
-/** The GMT offset of a zone at `now`, as Intl writes it, for example GMT+05:30. */
-function gmtOffset(zone: string, now: Date): string {
-  try {
-    const name = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value;
-    return name && name.startsWith('GMT') ? name : 'GMT';
-  } catch {
-    return 'GMT';
-  }
+/** The offset of a zone from UTC at `now`, in minutes. */
+function offsetMinutes(zone: string, now: Date): number {
+  const name = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? '';
+  // Intl writes GMT+05:30, GMT-04:00, or only GMT for an offset of zero.
+  const m = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(name);
+  if (!m) return 0;
+  const minutes = Number(m[2]) * 60 + Number(m[3] ?? 0);
+  return m[1] === '-' ? -minutes : minutes;
+}
+
+/** An offset in minutes as GMT+10:30 or GMT-04:00. */
+function formatOffset(minutes: number): string {
+  const sign = minutes < 0 ? '-' : '+';
+  const abs = Math.abs(minutes);
+  return `GMT${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
 export interface SerialSettings {

@@ -775,6 +775,7 @@
   "state.dataName": "Datos",
   "state.roll.unknownSize": "Tamaño desconocido",
   "state.roll.sizeSet": "Tamaño de etiqueta establecido en {width} × {height} mm según el rollo cargado",
+  "changelog.1.14.2.timeZones": "La lista de zonas horarias de un elemento de fecha muestra las principales zonas horarias por ciudad, no todas las zonas horarias del mundo.",
   "changelog.1.14.1.dateFormats": "Los elementos de fecha tienen más formatos de fecha, con nombres de meses y de días de la semana, y puedes escribir tu propio formato.",
   "changelog.1.14.1.updateOnPrint": "Un elemento de fecha puede recibir la fecha y la hora al imprimir la etiqueta, en tu zona horaria o en otra, o mostrar una fecha que elijas en un calendario.",
   "changelog.1.14.1.fitLarge": "Las etiquetas de 100 × 150 mm y más largas caben en la ventana.",

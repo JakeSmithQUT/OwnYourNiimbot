@@ -733,6 +733,7 @@
   "state.dataName": "数据",
   "state.roll.unknownSize": "尺寸未知",
   "state.roll.sizeSet": "已根据装入的标签卷将标签尺寸设为 {width} × {height} mm",
+  "changelog.1.14.2.timeZones": "日期元素的时区列表按城市显示主要时区，而不是世界上的所有时区。",
   "changelog.1.14.1.dateFormats": "日期元素提供更多格式，包括月份和星期名称，也可以自定义格式。",
   "changelog.1.14.1.updateOnPrint": "日期元素可以在标签打印时获取日期和时间，使用你的时区或其他时区，也可以显示你在日历中选择的日期。",
   "changelog.1.14.1.fitLarge": "100 × 150 mm 及更长的标签可以完整显示在窗口中。",

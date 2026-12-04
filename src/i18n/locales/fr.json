@@ -775,6 +775,7 @@
   "state.dataName": "Données",
   "state.roll.unknownSize": "Taille inconnue",
   "state.roll.sizeSet": "Taille de l’étiquette définie sur {width} × {height} mm d’après le rouleau chargé",
+  "changelog.1.14.2.timeZones": "La liste des fuseaux horaires d’un élément de date affiche les principaux fuseaux horaires par ville, et non tous les fuseaux horaires du monde.",
   "changelog.1.14.1.dateFormats": "Les éléments de date ont plus de formats de date, avec les noms des mois et des jours de la semaine, et vous pouvez saisir votre propre format.",
   "changelog.1.14.1.updateOnPrint": "Un élément de date peut recevoir la date et l’heure au moment de l’impression de l’étiquette, dans votre fuseau horaire ou dans un autre, ou afficher une date que vous choisissez dans un calendrier.",
   "changelog.1.14.1.fitLarge": "Les étiquettes de 100 × 150 mm et plus longues tiennent dans la fenêtre.",

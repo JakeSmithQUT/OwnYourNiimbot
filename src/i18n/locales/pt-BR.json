@@ -775,6 +775,7 @@
   "state.dataName": "Dados",
   "state.roll.unknownSize": "Tamanho desconhecido",
   "state.roll.sizeSet": "Tamanho da etiqueta definido como {width} × {height} mm com base no rolo carregado",
+  "changelog.1.14.2.timeZones": "A lista de fusos horários de um elemento de data mostra os principais fusos horários por cidade, e não todos os fusos horários do mundo.",
   "changelog.1.14.1.dateFormats": "Os elementos de data têm mais formatos de data, com nomes de meses e de dias da semana, e você pode digitar seu próprio formato.",
   "changelog.1.14.1.updateOnPrint": "Um elemento de data pode receber a data e a hora quando a etiqueta é impressa, no seu fuso horário ou em outro, ou mostrar uma data que você escolher em um calendário.",
   "changelog.1.14.1.fitLarge": "Etiquetas de 100 × 150 mm e mais longas cabem na janela.",
