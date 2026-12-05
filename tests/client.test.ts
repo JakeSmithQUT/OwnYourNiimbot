@@ -197,6 +197,21 @@ describe('print job against a simulated printer', () => {
     await client.disconnect();
   }, 10000);
 
+  it('stops waiting for Page end when the job is cancelled', async () => {
+    const fake = new FakePrinter(4096);
+    fake.pageEndDelayMs = 60000;
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    const controller = new AbortController();
+    const started = Date.now();
+    const job = client.print({ pages: [{ image: testImage(), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 }, undefined, controller.signal);
+    setTimeout(() => controller.abort(), 200);
+    await expect(job).rejects.toMatchObject({ name: 'AbortError' });
+    expect(Date.now() - started).toBeLessThan(3000);
+    expect(fake.commands.slice(-2)).toEqual([Req.CancelPrint, Req.PrintEnd]);
+    await client.disconnect();
+  }, 10000);
+
   it('renders pages only when the printer needs them', async () => {
     const fake = new FakePrinter(4096);
     const client = new NiimbotClient();

@@ -70,6 +70,9 @@ export interface PrintPage {
 /** Most labels in one print job. The modern command set sends the total as a 16-bit value. */
 export const MAX_LABELS_PER_JOB = 10000;
 
+/** Longest wait for Page end. A 500 mm label at 300 dpi takes about a minute to send over Bluetooth. */
+const MAX_PAGE_END_MS = 90000;
+
 /** Largest roll size that the app accepts from the printer. The same limits apply to label files. */
 const MAX_ROLL_MM = { width: 300, length: 500 };
 
@@ -259,20 +262,45 @@ export class NiimbotClient {
     }
   }
 
-  /** Sends one packet and waits for one of the expected response commands. */
-  request(command: number, data: number[], expect: number[], timeoutMs = 2000, prefix = false): Promise<Packet> {
+  /**
+   * Sends one packet and waits for one of the expected response commands.
+   * The signal stops the wait, so that the next request in the queue can go.
+   */
+  request(command: number, data: number[], expect: number[], timeoutMs = 2000, prefix = false, signal?: AbortSignal): Promise<Packet> {
     const run = async () => {
       if (!this.transport) throw new Error(t('errors.printer.notConnected'));
+      if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
       const bytes = encodePacket(command, data, prefix);
       let waiter: Waiter | undefined;
       const response = new Promise<Packet>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          const i = this.waiters.findIndex((w) => w.timer === timer);
+        const remove = () => {
+          signal?.removeEventListener('abort', onAbort);
+          const i = waiter ? this.waiters.indexOf(waiter) : -1;
           if (i >= 0) this.waiters.splice(i, 1);
+        };
+        const onAbort = () => {
+          clearTimeout(timer);
+          remove();
+          reject(new DOMException('Print cancelled', 'AbortError'));
+        };
+        const timer = setTimeout(() => {
+          remove();
           reject(new Error(t('errors.printer.noResponse', { command: `0x${command.toString(16)}` })));
         }, timeoutMs);
-        waiter = { expect, resolve, reject, timer };
+        waiter = {
+          expect,
+          resolve: (p) => {
+            signal?.removeEventListener('abort', onAbort);
+            resolve(p);
+          },
+          reject: (e) => {
+            signal?.removeEventListener('abort', onAbort);
+            reject(e);
+          },
+          timer,
+        };
         this.waiters.push(waiter);
+        signal?.addEventListener('abort', onAbort, { once: true });
       });
       this.addLog('tx', `${command.toString(16).padStart(2, '0')} [${toHex(data)}]`);
       try {
@@ -463,11 +491,14 @@ export class NiimbotClient {
 
         // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
         // answers Page end only when it has all the rows. That can take seconds, so allow time for each row.
-        const pageEndTimeoutMs = 5000 + rows.length * 20;
+        // The time is for all the attempts together, and Cancel stops the wait.
+        const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 20, MAX_PAGE_END_MS);
         let pageEnded = false;
         for (let attempt = 0; attempt < 60 && !pageEnded; attempt++) {
           checkAbort();
-          const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], pageEndTimeoutMs);
+          const remaining = pageEndDeadline - Date.now();
+          if (remaining <= 0) break;
+          const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], remaining, false, signal);
           pageEnded = r.data[0] === 1;
           if (!pageEnded) await sleep(50);
         }
