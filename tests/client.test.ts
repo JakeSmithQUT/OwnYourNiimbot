@@ -28,12 +28,14 @@ class FakePrinter implements Transport {
    * a feed progress of 0.
    */
   repeatsUntilEnd = false;
+  /** Delay before the Page end answer, like a Bluetooth link that still sends queued rows. */
+  pageEndDelayMs = 1;
   private running = false;
 
   constructor(private modelId = 4096) {}
 
-  private reply(cmd: number, data: number[]) {
-    setTimeout(() => this.onData?.(encodePacket(cmd, data)), 1);
+  private reply(cmd: number, data: number[], delayMs = 1) {
+    setTimeout(() => this.onData?.(encodePacket(cmd, data)), delayMs);
   }
 
   async write(bytes: Uint8Array): Promise<void> {
@@ -84,7 +86,7 @@ class FakePrinter implements Transport {
             else this.printed += this.current.copies;
           }
           this.current = undefined;
-          this.reply(0xe4, [1]);
+          this.reply(0xe4, [1], this.pageEndDelayMs);
           break;
         case Req.PrintStatus:
           if (this.running) this.printed++;
@@ -183,6 +185,17 @@ describe('print job against a simulated printer', () => {
     expect(fake.commands[fake.commands.length - 1]).toBe(Req.PrintEnd);
     await client.disconnect();
   });
+
+  it('waits for a slow Page end answer over Bluetooth', async () => {
+    const fake = new FakePrinter(4096);
+    fake.pageEndDelayMs = 3900;
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image: testImage(), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
+    expect(fake.printed).toBe(1);
+    expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
+    await client.disconnect();
+  }, 10000);
 
   it('renders pages only when the printer needs them', async () => {
     const fake = new FakePrinter(4096);

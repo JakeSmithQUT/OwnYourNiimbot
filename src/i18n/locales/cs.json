@@ -796,6 +796,7 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Neznámá velikost",
   "state.roll.sizeSet": "Velikost štítku byla podle vložené role nastavena na {width} × {height} mm",
+  "changelog.1.14.3.bluetoothPageEnd": "Tisk přes Bluetooth se už nezastaví s chybou „Žádná odpověď“, když tiskárna potřebuje několik sekund na přijetí štítku, například na M2_H.",
   "changelog.1.14.2.timeZones": "Seznam časových pásem prvku data zobrazuje hlavní časová pásma podle měst, ne všechna časová pásma světa.",
   "changelog.1.14.1.dateFormats": "Prvky data mají více formátů data, s názvy měsíců a dnů v týdnu, a můžete zadat vlastní formát.",
   "changelog.1.14.1.updateOnPrint": "Prvek data může při tisku štítku získat datum a čas, ve vašem nebo jiném časovém pásmu, nebo zobrazit datum, které vyberete v kalendáři.",

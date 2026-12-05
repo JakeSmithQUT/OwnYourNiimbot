@@ -754,6 +754,7 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Okänd storlek",
   "state.roll.sizeSet": "Etikettstorleken har ställts in på {width} × {height} mm från den isatta rullen",
+  "changelog.1.14.3.bluetoothPageEnd": "Utskrift via Bluetooth avbryts inte längre med felet ”Inget svar” när skrivaren behöver några sekunder för att ta emot en etikett, till exempel på M2_H.",
   "changelog.1.14.2.timeZones": "Tidszonslistan för ett datumelement visar de viktigaste tidszonerna efter stad, inte alla tidszoner i världen.",
   "changelog.1.14.1.dateFormats": "Datumelement har fler datumformat, med namn på månader och veckodagar, och du kan skriva ett eget format.",
   "changelog.1.14.1.updateOnPrint": "Ett datumelement kan få datum och tid när etiketten skrivs ut, i din tidszon eller en annan, eller visa ett datum som du väljer i en kalender.",

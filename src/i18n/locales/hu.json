@@ -754,6 +754,7 @@
   "state.dataName": "Adatok",
   "state.roll.unknownSize": "Ismeretlen méret",
   "state.roll.sizeSet": "Címkeméret beállítva a behelyezett tekercs alapján: {width} × {height} mm",
+  "changelog.1.14.3.bluetoothPageEnd": "A Bluetooth-on keresztüli nyomtatás már nem áll le „Nincs válasz” hibával, ha a nyomtatónak néhány másodpercre van szüksége a címke fogadásához, például az M2_H esetén.",
   "changelog.1.14.2.timeZones": "A dátumelem időzónalistája a fő időzónákat városonként mutatja, nem a világ összes időzónáját.",
   "changelog.1.14.1.dateFormats": "A dátumelemeknek több dátumformátumuk van a hónapok és a hét napjainak nevével, és saját formátumot is beírhat.",
   "changelog.1.14.1.updateOnPrint": "Egy dátumelem megkaphatja a dátumot és az időt a címke nyomtatásakor, a saját vagy egy másik időzónában, vagy megjelenítheti a naptárban kiválasztott dátumot.",

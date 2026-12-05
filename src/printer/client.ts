@@ -461,10 +461,13 @@ export class NiimbotClient {
         const rows = imageToRowPackets(image, job.headDots);
         await this.sendRaw(rows, signal);
 
+        // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
+        // answers Page end only when it has all the rows. That can take seconds, so allow time for each row.
+        const pageEndTimeoutMs = 5000 + rows.length * 20;
         let pageEnded = false;
         for (let attempt = 0; attempt < 60 && !pageEnded; attempt++) {
           checkAbort();
-          const r = await this.request(Req.PageEnd, [1], [Res.PageEnd]);
+          const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], pageEndTimeoutMs);
           pageEnded = r.data[0] === 1;
           if (!pageEnded) await sleep(50);
         }

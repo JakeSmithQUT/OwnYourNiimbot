@@ -754,6 +754,7 @@
   "state.dataName": "Veriler",
   "state.roll.unknownSize": "Bilinmeyen boyut",
   "state.roll.sizeSet": "Etiket boyutu, takılı ruloya göre {width} × {height} mm olarak ayarlandı",
+  "changelog.1.14.3.bluetoothPageEnd": "Yazıcının bir etiketi alması birkaç saniye sürdüğünde, örneğin M2_H'de, Bluetooth ile yazdırma artık \"yanıt yok\" hatasıyla durmuyor.",
   "changelog.1.14.2.timeZones": "Tarih öğesinin saat dilimi listesi, dünyadaki tüm saat dilimleri yerine ana saat dilimlerini şehirlere göre gösterir.",
   "changelog.1.14.1.dateFormats": "Tarih öğelerinde ay ve haftanın gün adlarını içeren daha fazla tarih biçimi var ve kendi biçiminizi de yazabilirsiniz.",
   "changelog.1.14.1.updateOnPrint": "Bir tarih öğesi, etiket yazdırıldığı andaki tarihi ve saati saat diliminizde veya farklı bir saat diliminde alabilir ya da takvimde seçtiğiniz bir tarihi gösterebilir.",

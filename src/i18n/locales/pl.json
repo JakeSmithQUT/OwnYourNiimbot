@@ -796,6 +796,7 @@
   "state.dataName": "Dane",
   "state.roll.unknownSize": "Nieznany rozmiar",
   "state.roll.sizeSet": "Ustawiono rozmiar etykiety {width} × {height} mm na podstawie włożonej rolki",
+  "changelog.1.14.3.bluetoothPageEnd": "Drukowanie przez Bluetooth nie zatrzymuje się już z błędem „Brak odpowiedzi”, gdy drukarka potrzebuje kilku sekund na odebranie etykiety, na przykład na M2_H.",
   "changelog.1.14.2.timeZones": "Lista stref czasowych elementu daty pokazuje główne strefy czasowe według miast, a nie wszystkie na świecie.",
   "changelog.1.14.1.dateFormats": "Elementy daty mają więcej formatów daty, z nazwami miesięcy i dni tygodnia, a ponadto możesz wpisać własny format.",
   "changelog.1.14.1.updateOnPrint": "Element daty może otrzymać datę i godzinę w chwili drukowania etykiety, w twojej lub innej strefie czasowej, albo pokazać datę wybraną w kalendarzu.",

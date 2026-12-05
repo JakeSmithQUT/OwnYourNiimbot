@@ -733,6 +733,7 @@
   "state.dataName": "資料",
   "state.roll.unknownSize": "尺寸不明",
   "state.roll.sizeSet": "已依據裝入的標籤捲將標籤尺寸設為 {width} × {height} mm",
+  "changelog.1.14.3.bluetoothPageEnd": "當印表機需要幾秒鐘才能接收標籤時（例如 M2_H），透過藍牙列印不再因「沒有回應」錯誤而停止。",
   "changelog.1.14.2.timeZones": "日期物件的時區清單會依城市顯示主要時區，而不是世界上的所有時區。",
   "changelog.1.14.1.dateFormats": "日期物件有更多日期格式，包括月份和星期名稱，也可以輸入自己的格式。",
   "changelog.1.14.1.updateOnPrint": "日期物件可以在標籤列印時取得日期和時間，使用您的時區或其他時區，也可以顯示您在日曆中選擇的日期。",
