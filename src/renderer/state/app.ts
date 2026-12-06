@@ -1,6 +1,7 @@
 import { api, newId } from '../api';
 import { createStore } from './store';
 import { savesAsNewLabel } from './saveRules';
+import { cleanSettings } from './dataTransfer';
 import { clampLabelSize } from './newLabel';
 import { emptyTemplate, type Dataset, type LabelTemplate } from '../editor/template';
 import { editor } from '../editor/EditorController';
@@ -108,7 +109,10 @@ export function toast(text: string, kind: 'info' | 'error' | 'success' = 'info')
 
 export async function loadSettings(): Promise<void> {
   const saved = await api.store.get<Partial<Settings>>('settings', 'app');
-  const settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+  // The file can hold values that an older version wrote, so it is checked with the same
+  // rules as an import: a value that this version does not know falls back to the default,
+  // instead of changing what the print job sends to the printer.
+  const settings = { ...DEFAULT_SETTINGS, ...cleanSettings(saved) };
   appStore.set({ settings });
   editor.snapToGrid = settings.snap;
   editor.gridMm = settings.gridMm;

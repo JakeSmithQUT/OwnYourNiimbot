@@ -3,7 +3,7 @@ import { MAX_LABELS_PER_JOB, NiimbotClient, parsePaperInfo } from '../src/printe
 import { rgbaToMono, getPixel, type MonoImage } from '../src/printer/encoder';
 import { encodePacket, PacketParser, readU16, Req } from '../src/printer/protocol';
 import type { Transport } from '../src/printer/transports';
-import { defaultVariant, findModelByName, type PrintVariant } from '../src/printer/models';
+import { defaultVariant, findModelByName, guessModelFromDeviceName, type PrintVariant } from '../src/printer/models';
 
 /** Simulated printer that answers requests the way the hardware does and rebuilds the printed image. */
 class FakePrinter implements Transport {
@@ -30,6 +30,12 @@ class FakePrinter implements Transport {
   repeatsUntilEnd = false;
   /** Delay before the Page end answer, like a Bluetooth link that still sends queued rows. */
   pageEndDelayMs = 1;
+  /**
+   * Answers the first Page end only when another packet arrives after it, like a
+   * printer whose answer waits for the next write on the link.
+   */
+  pageEndNeedsNudge = false;
+  private pageEndCount = 0;
   private running = false;
 
   constructor(private modelId = 4096) {}
@@ -80,12 +86,17 @@ class FakePrinter implements Transport {
         }
         case Req.PrintEmptyRow: break;
         case Req.PageEnd:
+          this.pageEndCount++;
           if (this.current) {
             this.pages.push(this.current);
             if (this.repeatsUntilEnd) this.running = true;
             else this.printed += this.current.copies;
           }
           this.current = undefined;
+          // With pageEndNeedsNudge the first Page end gets its answer only after the next packet.
+          if (this.pageEndNeedsNudge && this.pageEndCount === 1) break;
+          // The late answer to the first Page end comes too, before the answer to this one.
+          if (this.pageEndNeedsNudge && this.pageEndCount === 2) this.reply(0xe4, [1], this.pageEndDelayMs);
           this.reply(0xe4, [1], this.pageEndDelayMs);
           break;
         case Req.PrintStatus:
@@ -124,6 +135,17 @@ function testImage(): MonoImage {
     }
   }
   return rgbaToMono(rgba, w, h);
+}
+
+/** An image whose rows all differ, so that every row is its own packet. */
+function busyImage(rows: number): MonoImage {
+  const w = 64;
+  const rgba = new Uint8ClampedArray(w * rows * 4).fill(255);
+  for (let y = 0; y < rows; y++) {
+    const i = (y * w + (y % w)) * 4;
+    rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
+  }
+  return rgbaToMono(rgba, w, rows);
 }
 
 async function runJob(variant: PrintVariant, modelId: number) {
@@ -174,6 +196,14 @@ describe('print job against a simulated printer', () => {
     expect(defaultVariant(findModelByName('D110'))).toBe('d110');
   });
 
+  it('guesses the model from Bluetooth device names', () => {
+    expect(guessModelFromDeviceName('M2_H-I810050354')?.name).toBe('M2 H');
+    expect(guessModelFromDeviceName('EP2M_H-42')?.name).toBe('EP2M H');
+    expect(guessModelFromDeviceName('D110-H123456789')?.name).toBe('D110');
+    expect(guessModelFromDeviceName('B1-G1234')?.name).toBe('B1');
+    expect(guessModelFromDeviceName('B21S-C2B-9')?.name).toBe('B21S');
+  });
+
   it('ends the job at the label count on a printer that repeats the page', async () => {
     const fake = new FakePrinter(4352);
     fake.repeatsUntilEnd = true;
@@ -196,6 +226,44 @@ describe('print job against a simulated printer', () => {
     expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
     await client.disconnect();
   }, 10000);
+
+  it('sends Page end again while the link still delivers the queued rows', async () => {
+    const fake = new FakePrinter(4096);
+    fake.pageEndNeedsNudge = true;
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image: testImage(), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
+    expect(fake.printed).toBe(1);
+    expect(fake.commands.filter((c) => c === Req.PageEnd).length).toBeGreaterThan(1);
+    expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
+    await client.disconnect();
+  }, 10000);
+
+  it('prints the next page correctly after a late Page end answer', async () => {
+    const fake = new FakePrinter(4096);
+    fake.pageEndNeedsNudge = true;
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    const image = testImage();
+    await client.print({ pages: [{ image, copies: 1 }, { image, copies: 2 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
+    expect(fake.pages).toHaveLength(2);
+    expect(fake.pages[1].copies).toBe(2);
+    expect(fake.printed).toBe(3);
+    expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
+    await client.disconnect();
+  }, 10000);
+
+  it('waits past the per-row time of a slow Bluetooth link for the Page end answer', async () => {
+    // 100 row packets: the old deadline allowed 5000 + 100 * 20 = 7 s, the link needs 8.5 s.
+    const fake = new FakePrinter(4096);
+    fake.pageEndDelayMs = 8500;
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image: busyImage(100), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
+    expect(fake.printed).toBe(1);
+    expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
+    await client.disconnect();
+  }, 20000);
 
   it('stops waiting for Page end when the job is cancelled', async () => {
     const fake = new FakePrinter(4096);

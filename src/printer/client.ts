@@ -490,19 +490,29 @@ export class NiimbotClient {
         await this.sendRaw(rows, signal);
 
         // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
-        // answers Page end only when it has all the rows. That can take seconds, so allow time for each row.
-        // The time is for all the attempts together, and Cancel stops the wait.
-        const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 20, MAX_PAGE_END_MS);
+        // answers Page end only when it has all the rows. A link sends about one packet per connection
+        // event, which can be 30 ms or more, so allow time for each row. The deadline is for all the
+        // attempts together, and Cancel stops the wait.
+        const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, MAX_PAGE_END_MS);
         let pageEnded = false;
-        for (let attempt = 0; attempt < 60 && !pageEnded; attempt++) {
+        let lastError: Error | undefined;
+        while (!pageEnded) {
           checkAbort();
           const remaining = pageEndDeadline - Date.now();
           if (remaining <= 0) break;
-          const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], remaining, false, signal);
-          pageEnded = r.data[0] === 1;
+          try {
+            // A short timeout per attempt: the rows can still be on the link, and every Page end that is
+            // sent again also moves the queue on, so the printer answers as soon as it has all the rows.
+            const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], Math.min(remaining, 1000), false, signal);
+            pageEnded = r.data[0] === 1;
+          } catch (err) {
+            // A printer error or a cancelled job stops the wait at once; a missing answer does not.
+            if (err instanceof PrintError || (err as Error).name === 'AbortError' || !this.transport) throw err;
+            lastError = err as Error;
+          }
           if (!pageEnded) await sleep(50);
         }
-        if (!pageEnded) throw new Error(t('errors.printer.pageNotAccepted'));
+        if (!pageEnded) throw lastError ?? new Error(t('errors.printer.pageNotAccepted'));
 
         done += copies;
         await this.waitForPrinted(done, copies, (printed) => report(i + 1, printed, t('device.progress.printing', { page: i + 1, total: job.pages.length })), signal);

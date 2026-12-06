@@ -12,6 +12,7 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { version: '1.14.4', date: '2026-12-06', notes: ['changelog.1.14.4.bluetoothRetry'] },
   { version: '1.14.3', date: '2026-12-05', notes: ['changelog.1.14.3.bluetoothPageEnd'] },
   { version: '1.14.2', date: '2026-12-04', notes: ['changelog.1.14.2.timeZones'] },
   { version: '1.14.1', date: '2026-12-03', notes: ['changelog.1.14.1.dateFormats', 'changelog.1.14.1.updateOnPrint', 'changelog.1.14.1.fitLarge'] },

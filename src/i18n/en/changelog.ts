@@ -3,6 +3,7 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.14.4.bluetoothRetry': 'Printing over Bluetooth asks the printer again when it is slow to accept a label, and waits longer on slow Bluetooth links. The M2_H and similar printers no longer stop with a "No response" error.',
   'changelog.1.14.3.bluetoothPageEnd': 'Printing over Bluetooth no longer stops with a "No response" error when the printer needs a few seconds to receive a label, for example on the M2_H.',
   'changelog.1.14.2.timeZones': 'The time zone list of a date element shows the main time zones by city, not every time zone in the world.',
   'changelog.1.14.1.dateFormats': 'Date elements have more date formats, with month and weekday names, and you can type your own format.',
