@@ -7,7 +7,7 @@ import { defaultVariant, findModelByName, guessModelFromDeviceName, type PrintVa
 
 /** Simulated printer that answers requests the way the hardware does and rebuilds the printed image. */
 class FakePrinter implements Transport {
-  readonly kind = 'serial' as const;
+  kind: 'serial' | 'bluetooth' = 'serial';
   readonly name = 'Fake printer';
   readonly packetIntervalMs = 0;
   onData?: (data: Uint8Array) => void;
@@ -202,6 +202,8 @@ describe('print job against a simulated printer', () => {
     expect(guessModelFromDeviceName('D110-H123456789')?.name).toBe('D110');
     expect(guessModelFromDeviceName('B1-G1234')?.name).toBe('B1');
     expect(guessModelFromDeviceName('B21S-C2B-9')?.name).toBe('B21S');
+    expect(guessModelFromDeviceName('M-1234')).toBeUndefined();
+    expect(guessModelFromDeviceName('M2-1234')).toBeUndefined();
   });
 
   it('ends the job at the label count on a printer that repeats the page', async () => {
@@ -230,6 +232,7 @@ describe('print job against a simulated printer', () => {
   it('sends Page end again while the link still delivers the queued rows', async () => {
     const fake = new FakePrinter(4096);
     fake.pageEndNeedsNudge = true;
+    fake.kind = 'bluetooth';
     const client = new NiimbotClient();
     await client.connect(fake);
     await client.print({ pages: [{ image: testImage(), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
@@ -242,6 +245,7 @@ describe('print job against a simulated printer', () => {
   it('prints the next page correctly after a late Page end answer', async () => {
     const fake = new FakePrinter(4096);
     fake.pageEndNeedsNudge = true;
+    fake.kind = 'bluetooth';
     const client = new NiimbotClient();
     await client.connect(fake);
     const image = testImage();

@@ -106,8 +106,17 @@ export function guessModelFromDeviceName(deviceName: string): PrinterModel | und
     MODELS.find((m) => m.name.toUpperCase() === prefix) ??
     MODELS.find((m) => m.name.replace(/\s/g, '').toUpperCase() === prefix) ??
     // Names such as "M2_H-…" keep the space of the model name "M2 H" as an underscore.
-    MODELS.find((m) => m.name.replace(/\s/g, '').toUpperCase().startsWith(prefix))
+    nameWithSuffix(deviceName)
   );
+}
+
+/** The first two parts of the device name together must be the name of exactly one model. */
+function nameWithSuffix(deviceName: string): PrinterModel | undefined {
+  const [first, second] = deviceName.split(/[-_\s]/);
+  if (!first || !second || first.length < 2) return undefined;
+  const joined = (first + second).toUpperCase();
+  const matches = MODELS.filter((m) => m.name.replace(/\s/g, '').toUpperCase() === joined);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export function defaultVariant(model: PrinterModel | undefined): PrintVariant {

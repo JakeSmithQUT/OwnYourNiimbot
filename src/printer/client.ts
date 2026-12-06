@@ -495,12 +495,19 @@ export class NiimbotClient {
         // attempts together, and Cancel stops the wait.
         const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, MAX_PAGE_END_MS);
         // One wait covers the whole deadline, so that a late answer always finds it. Page end is also
-        // sent again every second outside the queue: the printer can answer only after a further packet.
-        const nudge = setInterval(() => {
-          if (!this.transport) return;
-          this.addLog('tx', `${Req.PageEnd.toString(16)} [01]`);
-          void this.write(encodePacket(Req.PageEnd, [1])).catch(() => undefined);
-        }, 1000);
+        // sent again every second over Bluetooth: the printer can answer only after a further packet.
+        // The queue is held by the wait, so these packets go straight to the link, one at a time, and the
+        // last one finishes before the next request writes.
+        let nudging: Promise<void> = Promise.resolve();
+        const nudge = this.transport?.kind === 'bluetooth'
+          ? setInterval(() => {
+            if (!this.transport) return;
+            nudging = nudging.then(() => {
+              this.addLog('tx', `${Req.PageEnd.toString(16)} [01]`);
+              return this.write(encodePacket(Req.PageEnd, [1]));
+            }).catch(() => undefined);
+          }, 1000)
+          : undefined;
         let pageEnded = false;
         try {
           while (!pageEnded) {
@@ -513,6 +520,7 @@ export class NiimbotClient {
           }
         } finally {
           clearInterval(nudge);
+          await nudging;
         }
         if (!pageEnded) throw new Error(t('errors.printer.pageNotAccepted'));
 
