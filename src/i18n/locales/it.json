@@ -775,6 +775,7 @@
   "state.dataName": "Dati",
   "state.roll.unknownSize": "Dimensioni sconosciute",
   "state.roll.sizeSet": "Dimensioni dell'etichetta impostate su {width} × {height} mm in base al rotolo caricato",
+  "changelog.1.14.4.bluetoothRetry": "La stampa via Bluetooth chiede di nuovo alla stampante quando è lenta ad accettare un'etichetta e attende più a lungo sulle connessioni Bluetooth lente. La M2_H e le stampanti simili non si interrompono più con l'errore «Nessuna risposta».",
   "changelog.1.14.3.bluetoothPageEnd": "La stampa via Bluetooth non si interrompe più con l'errore «Nessuna risposta» quando la stampante ha bisogno di qualche secondo per ricevere un'etichetta, ad esempio sulla M2_H.",
   "changelog.1.14.2.timeZones": "L'elenco dei fusi orari di un elemento data mostra i fusi orari principali per città, non tutti i fusi orari del mondo.",
   "changelog.1.14.1.dateFormats": "Gli elementi data hanno più formati di data, con i nomi dei mesi e dei giorni della settimana, e puoi inserire un formato personalizzato.",

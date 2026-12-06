@@ -775,6 +775,7 @@
   "state.dataName": "Podaci",
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
+  "changelog.1.14.4.bluetoothRetry": "Ispis putem Bluetootha ponovno upita pisač kada sporo prihvaća naljepnicu i dulje čeka na sporim Bluetooth vezama. M2_H i slični pisači više se ne prekidaju uz pogrešku „Nema odgovora“.",
   "changelog.1.14.3.bluetoothPageEnd": "Ispis putem Bluetootha više se ne zaustavlja s pogreškom „Nema odgovora“ kada pisaču treba nekoliko sekundi da primi naljepnicu, na primjer na modelu M2_H.",
   "changelog.1.14.2.timeZones": "Popis vremenskih zona elementa datuma prikazuje glavne vremenske zone po gradovima, a ne svaku vremensku zonu na svijetu.",
   "changelog.1.14.1.dateFormats": "Elementi datuma imaju više oblika datuma, s nazivima mjeseci i dana u tjednu, a možete upisati i vlastiti oblik.",

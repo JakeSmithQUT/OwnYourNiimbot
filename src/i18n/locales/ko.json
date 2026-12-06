@@ -733,6 +733,7 @@
   "state.dataName": "데이터",
   "state.roll.unknownSize": "알 수 없는 크기",
   "state.roll.sizeSet": "장착된 라벨 롤에 맞춰 라벨 크기를 {width} × {height} mm로 설정했습니다",
+  "changelog.1.14.4.bluetoothRetry": "Bluetooth로 인쇄할 때 프린터가 라벨을 받는 데 시간이 오래 걸리면 프린터에 다시 요청하고, 느린 Bluetooth 연결에서는 더 오래 기다립니다. M2_H 및 비슷한 프린터는 더 이상 \"응답이 없습니다\" 오류로 중단되지 않습니다.",
   "changelog.1.14.3.bluetoothPageEnd": "M2_H처럼 프린터가 라벨을 받는 데 몇 초가 걸리는 경우에도 Bluetooth 인쇄가 \"응답이 없습니다\" 오류로 중단되지 않습니다.",
   "changelog.1.14.2.timeZones": "날짜 요소의 시간대 목록에 전 세계의 모든 시간대 대신 주요 시간대가 도시별로 표시됩니다.",
   "changelog.1.14.1.dateFormats": "날짜 요소에 월 이름과 요일 이름이 있는 날짜 형식이 더 많아졌고, 직접 형식을 입력할 수도 있습니다.",

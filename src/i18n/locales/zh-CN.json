@@ -733,6 +733,7 @@
   "state.dataName": "数据",
   "state.roll.unknownSize": "尺寸未知",
   "state.roll.sizeSet": "已根据装入的标签卷将标签尺寸设为 {width} × {height} mm",
+  "changelog.1.14.4.bluetoothRetry": "当打印机接收标签较慢时，通过蓝牙打印会再次询问打印机，并在较慢的蓝牙连接上等待更长时间。M2_H 等打印机不再因“无响应”错误而停止。",
   "changelog.1.14.3.bluetoothPageEnd": "当打印机需要几秒钟才能接收标签时（例如 M2_H），通过蓝牙打印不再因“无响应”错误而停止。",
   "changelog.1.14.2.timeZones": "日期元素的时区列表按城市显示主要时区，而不是世界上的所有时区。",
   "changelog.1.14.1.dateFormats": "日期元素提供更多格式，包括月份和星期名称，也可以自定义格式。",

@@ -775,6 +775,7 @@
   "state.dataName": "Datos",
   "state.roll.unknownSize": "Tamaño desconocido",
   "state.roll.sizeSet": "Tamaño de etiqueta establecido en {width} × {height} mm según el rollo cargado",
+  "changelog.1.14.4.bluetoothRetry": "La impresión por Bluetooth vuelve a consultar a la impresora cuando tarda en aceptar una etiqueta, y espera más en conexiones Bluetooth lentas. La M2_H y otras impresoras similares ya no se detienen con el error «No hay respuesta».",
   "changelog.1.14.3.bluetoothPageEnd": "La impresión por Bluetooth ya no se detiene con el error «No hay respuesta» cuando la impresora necesita unos segundos para recibir una etiqueta, por ejemplo en la M2_H.",
   "changelog.1.14.2.timeZones": "La lista de zonas horarias de un elemento de fecha muestra las principales zonas horarias por ciudad, no todas las zonas horarias del mundo.",
   "changelog.1.14.1.dateFormats": "Los elementos de fecha tienen más formatos de fecha, con nombres de meses y de días de la semana, y puedes escribir tu propio formato.",
