@@ -147,6 +147,10 @@ const HOME: TemplateDesign[] = [
     card('GUTTERS', [['Cleaned', today], ['Next clean', inDays(182)]])),
   d('septic-pump-out', 'Septic tank pump-out', 'Home and kitchen', 'Date of the last pump-out, the next date (three years later) and the tank size.', CARD,
     card('SEPTIC TANK', [['Pumped out', today], ['Next due', inDays(1095)], ['Tank size', '3000 L']])),
+  d('chimney-sweep', 'Chimney or flue sweep', 'Home and kitchen', 'Date that the chimney or the flue of a wood heater was swept, the next date (one year later) and who swept it.', CARD,
+    card('FLUE SWEPT', [['Swept', today], ['Next sweep', inDays(365)], ['By', '']])),
+  d('aircon-service', 'Air conditioner service', 'Home and kitchen', 'Date of the last service, the next date (one year later) and the room of the unit.', CARD,
+    card('AIR CON', [['Serviced', today], ['Next due', inDays(365)], ['Unit', 'Lounge']])),
   d('opened-on', 'Opened on', 'Home and kitchen', 'Date that a jar or packet was opened and how long it keeps.', [...SMALL, ...NARROW_SHORT, [40, 30]], {
     base: { align: 'left', rows: [{ kv: ['Opened', today] }, { kv: ['Use within', '3 days'] }] },
     narrow: { rows: [{ cols: [{ t: 'Opened', bold: true }, { date: 'DD/MM/YY' }] }] },
@@ -330,6 +334,8 @@ const WORKSHOP: TemplateDesign[] = [
   d('rcd-test', 'Safety switch test', 'Electrical and workshop', 'Date of the last push-button test and the next date, three months later.', CARD, card('SAFETY SWITCH', [['Tested', today], ['Test next', inDays(91)]])),
   d('ladder-check', 'Ladder inspection', 'Electrical and workshop', 'Date of the last inspection, the next date (six months later) and the load rating of the ladder.', CARD,
     card('LADDER CHECK', [['Inspected', today], ['Next check', inDays(182)], ['Rated load', '150 kg']])),
+  d('harness-check', 'Safety harness inspection', 'Electrical and workshop', 'Date of the last inspection of a fall arrest harness or lanyard, the next date (six months later) and the serial number. Obey the inspection rules for your region.', CARD,
+    card('HARNESS CHECK', [['Inspected', today], ['Next check', inDays(182)], ['Serial', 'HN-0417']])),
   d('solar-isolator', 'Solar isolator', 'Electrical and workshop', 'Marks the DC isolator of a solar system.', SIGN, sign('sun', 'SOLAR DC ISOLATOR', 'Turn off before work', 'info')),
   d('circuit-origin', 'Circuit origin', 'Electrical and workshop', 'Board, circuit number and breaker rating, for socket outlets and fixed equipment.', NARROW, lines('DB-2 · C14 · 20 A')),
   d('phase-markers', 'Phase markers', 'Electrical and workshop', 'L1, L2, L3 and N in black blocks, to cut apart.', [[40, 12], [50, 15], [75, 12], [50, 20], [40, 20]], {
