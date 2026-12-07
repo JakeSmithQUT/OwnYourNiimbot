@@ -754,6 +754,8 @@
   "state.dataName": "Veriler",
   "state.roll.unknownSize": "Bilinmeyen boyut",
   "state.roll.sizeSet": "Etiket boyutu, takılı ruloya göre {width} × {height} mm olarak ayarlandı",
+  "changelog.1.14.5.templates": "Üç yeni şablon: baca temizleme kaydı, klima bakım kaydı ve emniyet kemeri kontrol kaydı.",
+  "changelog.1.14.5.electron": "Uygulama, en son güvenlik düzeltmelerini içeren Electron 45.6.1 sürümünü kullanır.",
   "changelog.1.14.4.bluetoothRetry": "Yazıcı bir etiketi yavaş kabul ettiğinde Bluetooth ile yazdırma yazıcıya yeniden sorar ve yavaş Bluetooth bağlantılarında daha uzun bekler. M2_H ve benzer yazıcılar artık \"yanıt yok\" hatasıyla durmuyor.",
   "changelog.1.14.3.bluetoothPageEnd": "Yazıcının bir etiketi alması birkaç saniye sürdüğünde, örneğin M2_H'de, Bluetooth ile yazdırma artık \"yanıt yok\" hatasıyla durmuyor.",
   "changelog.1.14.2.timeZones": "Tarih öğesinin saat dilimi listesi, dünyadaki tüm saat dilimleri yerine ana saat dilimlerini şehirlere göre gösterir.",

@@ -733,6 +733,8 @@
   "state.dataName": "Dữ liệu",
   "state.roll.unknownSize": "Không rõ kích thước",
   "state.roll.sizeSet": "Đã đặt kích thước nhãn thành {width} × {height} mm theo cuộn nhãn đang lắp",
+  "changelog.1.14.5.templates": "Ba mẫu mới: phiếu vệ sinh ống khói, phiếu bảo dưỡng máy điều hòa và phiếu kiểm tra dây đai an toàn toàn thân.",
+  "changelog.1.14.5.electron": "Ứng dụng sử dụng Electron 45.6.1, phiên bản có các bản sửa lỗi bảo mật mới nhất.",
   "changelog.1.14.4.bluetoothRetry": "In qua Bluetooth hỏi lại máy in khi máy in nhận nhãn chậm, và chờ lâu hơn trên các kết nối Bluetooth chậm. M2_H và các máy in tương tự không còn dừng lại và báo lỗi \"Không có phản hồi\".",
   "changelog.1.14.3.bluetoothPageEnd": "In qua Bluetooth không còn dừng lại và báo lỗi \"Không có phản hồi\" khi máy in cần vài giây để nhận nhãn, ví dụ như trên M2_H.",
   "changelog.1.14.2.timeZones": "Danh sách múi giờ của phần tử ngày hiển thị các múi giờ chính theo thành phố, không phải mọi múi giờ trên thế giới.",

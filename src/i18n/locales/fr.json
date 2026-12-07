@@ -775,6 +775,8 @@
   "state.dataName": "Données",
   "state.roll.unknownSize": "Taille inconnue",
   "state.roll.sizeSet": "Taille de l’étiquette définie sur {width} × {height} mm d’après le rouleau chargé",
+  "changelog.1.14.5.templates": "Trois nouveaux modèles : une fiche de ramonage de la cheminée ou du conduit, une fiche d’entretien de la climatisation et une fiche d’inspection du harnais de sécurité.",
+  "changelog.1.14.5.electron": "L’application utilise Electron 45.6.1, qui intègre les derniers correctifs de sécurité.",
   "changelog.1.14.4.bluetoothRetry": "L’impression par Bluetooth interroge de nouveau l’imprimante quand elle tarde à accepter une étiquette, et attend plus longtemps sur les liaisons Bluetooth lentes. La M2_H et les imprimantes similaires ne s’arrêtent plus avec l’erreur « Aucune réponse ».",
   "changelog.1.14.3.bluetoothPageEnd": "L’impression par Bluetooth ne s’arrête plus avec l’erreur « Aucune réponse » quand l’imprimante a besoin de quelques secondes pour recevoir une étiquette, par exemple sur la M2_H.",
   "changelog.1.14.2.timeZones": "La liste des fuseaux horaires d’un élément de date affiche les principaux fuseaux horaires par ville, et non tous les fuseaux horaires du monde.",

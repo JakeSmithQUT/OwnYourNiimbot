@@ -733,6 +733,8 @@
   "state.dataName": "データ",
   "state.roll.unknownSize": "不明なサイズ",
   "state.roll.sizeSet": "セットされているロールに合わせて、ラベルサイズを {width} × {height} mm に設定しました",
+  "changelog.1.14.5.templates": "新しいテンプレートを 3 つ追加しました：煙突・煙道清掃の記録、エアコン整備の記録、安全帯点検の記録。",
+  "changelog.1.14.5.electron": "アプリは最新のセキュリティ修正を含む Electron 45.6.1 を使用します。",
   "changelog.1.14.4.bluetoothRetry": "プリンターがラベルをなかなか受け付けない場合、Bluetooth による印刷はプリンターに再度問い合わせ、遅い Bluetooth 接続ではより長く待つようになりました。M2_H などのプリンターが「応答がありません」というエラーで止まらなくなりました。",
   "changelog.1.14.3.bluetoothPageEnd": "プリンターがラベルを受信するのに数秒かかる場合（M2_H など）でも、Bluetooth による印刷が「応答がありません」というエラーで止まらなくなりました。",
   "changelog.1.14.2.timeZones": "日付要素のタイムゾーン一覧には、世界のすべてのタイムゾーンではなく、主要なタイムゾーンが都市名で表示されるようになりました。",

@@ -775,6 +775,8 @@
   "state.dataName": "Dados",
   "state.roll.unknownSize": "Tamanho desconhecido",
   "state.roll.sizeSet": "Tamanho da etiqueta definido como {width} × {height} mm com base no rolo carregado",
+  "changelog.1.14.5.templates": "Três novos modelos: um registro de limpeza da chaminé ou do duto, um registro de manutenção do ar-condicionado e um registro de inspeção do cinturão de segurança tipo paraquedista.",
+  "changelog.1.14.5.electron": "O aplicativo usa o Electron 45.6.1, com as correções de segurança mais recentes.",
   "changelog.1.14.4.bluetoothRetry": "A impressão por Bluetooth consulta a impressora novamente quando ela demora a aceitar uma etiqueta, e espera mais em conexões Bluetooth lentas. A M2_H e impressoras semelhantes não param mais com o erro \"Nenhuma resposta\".",
   "changelog.1.14.3.bluetoothPageEnd": "A impressão por Bluetooth não para mais com o erro \"Nenhuma resposta\" quando a impressora precisa de alguns segundos para receber uma etiqueta, por exemplo na M2_H.",
   "changelog.1.14.2.timeZones": "A lista de fusos horários de um elemento de data mostra os principais fusos horários por cidade, e não todos os fusos horários do mundo.",

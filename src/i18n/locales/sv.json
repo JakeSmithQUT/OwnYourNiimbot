@@ -754,6 +754,8 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Okänd storlek",
   "state.roll.sizeSet": "Etikettstorleken har ställts in på {width} × {height} mm från den isatta rullen",
+  "changelog.1.14.5.templates": "Tre nya mallar: ett sotningsprotokoll för skorsten eller rökkanal, ett serviceprotokoll för luftkonditionering och ett inspektionsprotokoll för fallskyddssele.",
+  "changelog.1.14.5.electron": "Appen använder Electron 45.6.1, som innehåller de senaste säkerhetskorrigeringarna.",
   "changelog.1.14.4.bluetoothRetry": "Utskrift via Bluetooth frågar skrivaren igen när den är långsam med att ta emot en etikett och väntar längre på långsamma Bluetooth-anslutningar. M2_H och liknande skrivare avbryts inte längre med felet ”Inget svar”.",
   "changelog.1.14.3.bluetoothPageEnd": "Utskrift via Bluetooth avbryts inte längre med felet ”Inget svar” när skrivaren behöver några sekunder för att ta emot en etikett, till exempel på M2_H.",
   "changelog.1.14.2.timeZones": "Tidszonslistan för ett datumelement visar de viktigaste tidszonerna efter stad, inte alla tidszoner i världen.",

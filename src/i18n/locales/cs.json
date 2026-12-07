@@ -796,6 +796,8 @@
   "state.dataName": "Data",
   "state.roll.unknownSize": "Neznámá velikost",
   "state.roll.sizeSet": "Velikost štítku byla podle vložené role nastavena na {width} × {height} mm",
+  "changelog.1.14.5.templates": "Tři nové šablony: záznam o vymetení komína nebo kouřovodu, záznam o servisu klimatizace a záznam o kontrole bezpečnostního postroje.",
+  "changelog.1.14.5.electron": "Aplikace používá Electron 45.6.1 s nejnovějšími bezpečnostními opravami.",
   "changelog.1.14.4.bluetoothRetry": "Tisk přes Bluetooth znovu požádá tiskárnu, když je při přijímání štítku pomalá, a na pomalých připojeních Bluetooth čeká déle. M2_H a podobné tiskárny už nekončí chybou „Žádná odpověď“.",
   "changelog.1.14.3.bluetoothPageEnd": "Tisk přes Bluetooth se už nezastaví s chybou „Žádná odpověď“, když tiskárna potřebuje několik sekund na přijetí štítku, například na M2_H.",
   "changelog.1.14.2.timeZones": "Seznam časových pásem prvku data zobrazuje hlavní časová pásma podle měst, ne všechna časová pásma světa.",

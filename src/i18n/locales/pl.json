@@ -796,6 +796,8 @@
   "state.dataName": "Dane",
   "state.roll.unknownSize": "Nieznany rozmiar",
   "state.roll.sizeSet": "Ustawiono rozmiar etykiety {width} × {height} mm na podstawie włożonej rolki",
+  "changelog.1.14.5.templates": "Trzy nowe szablony: karta czyszczenia komina lub przewodu dymowego, karta serwisu klimatyzatora i karta przeglądu szelek bezpieczeństwa.",
+  "changelog.1.14.5.electron": "Aplikacja używa Electron 45.6.1 z najnowszymi poprawkami zabezpieczeń.",
   "changelog.1.14.4.bluetoothRetry": "Drukowanie przez Bluetooth ponownie pyta drukarkę, gdy wolno przyjmuje etykietę, i dłużej czeka na wolnych połączeniach Bluetooth. M2_H i podobne drukarki nie zatrzymują się już z błędem „Brak odpowiedzi”.",
   "changelog.1.14.3.bluetoothPageEnd": "Drukowanie przez Bluetooth nie zatrzymuje się już z błędem „Brak odpowiedzi”, gdy drukarka potrzebuje kilku sekund na odebranie etykiety, na przykład na M2_H.",
   "changelog.1.14.2.timeZones": "Lista stref czasowych elementu daty pokazuje główne strefy czasowe według miast, a nie wszystkie na świecie.",

@@ -754,6 +754,8 @@
   "state.dataName": "Daten",
   "state.roll.unknownSize": "Unbekannte Größe",
   "state.roll.sizeSet": "Etikettengröße anhand der eingelegten Rolle auf {width} × {height} mm festgelegt",
+  "changelog.1.14.5.templates": "Drei neue Vorlagen: ein Reinigungsprotokoll für Kamin oder Rauchrohr, ein Wartungsprotokoll für die Klimaanlage und ein Prüfprotokoll für den Auffanggurt.",
+  "changelog.1.14.5.electron": "Die App verwendet Electron 45.6.1 mit den neuesten Sicherheitsupdates.",
   "changelog.1.14.4.bluetoothRetry": "Der Druck über Bluetooth fragt den Drucker erneut, wenn er ein Etikett nur langsam annimmt, und wartet bei langsamen Bluetooth-Verbindungen länger. Der M2_H und ähnliche Drucker brechen nicht mehr mit dem Fehler „Keine Antwort“ ab.",
   "changelog.1.14.3.bluetoothPageEnd": "Der Druck über Bluetooth bricht nicht mehr mit dem Fehler „Keine Antwort“ ab, wenn der Drucker einige Sekunden braucht, um ein Etikett zu empfangen, zum Beispiel beim M2_H.",
   "changelog.1.14.2.timeZones": "Die Zeitzonenliste eines Datumselements zeigt die wichtigsten Zeitzonen nach Städten, nicht jede Zeitzone der Welt.",

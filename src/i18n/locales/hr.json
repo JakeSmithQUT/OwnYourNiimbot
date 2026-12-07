@@ -775,6 +775,8 @@
   "state.dataName": "Podaci",
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
+  "changelog.1.14.5.templates": "Tri nova predloška: zapis o čišćenju dimnjaka ili dimovoda, zapis o servisu klima-uređaja i zapis o pregledu sigurnosnog pojasa.",
+  "changelog.1.14.5.electron": "Aplikacija koristi Electron 45.6.1 s najnovijim sigurnosnim ispravcima.",
   "changelog.1.14.4.bluetoothRetry": "Ispis putem Bluetootha ponovno upita pisač kada sporo prihvaća naljepnicu i dulje čeka na sporim Bluetooth vezama. M2_H i slični pisači više se ne prekidaju uz pogrešku „Nema odgovora“.",
   "changelog.1.14.3.bluetoothPageEnd": "Ispis putem Bluetootha više se ne zaustavlja s pogreškom „Nema odgovora“ kada pisaču treba nekoliko sekundi da primi naljepnicu, na primjer na modelu M2_H.",
   "changelog.1.14.2.timeZones": "Popis vremenskih zona elementa datuma prikazuje glavne vremenske zone po gradovima, a ne svaku vremensku zonu na svijetu.",

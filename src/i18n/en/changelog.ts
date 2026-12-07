@@ -3,6 +3,8 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.14.5.templates': 'Three new templates: a chimney or flue sweep record, an air conditioner service record and a safety harness inspection record.',
+  'changelog.1.14.5.electron': 'The app uses Electron 45.6.1, which has the latest security fixes.',
   'changelog.1.14.4.bluetoothRetry': 'Printing over Bluetooth asks the printer again when it is slow to accept a label, and waits longer on slow Bluetooth links. The M2_H and similar printers no longer stop with a "No response" error.',
   'changelog.1.14.3.bluetoothPageEnd': 'Printing over Bluetooth no longer stops with a "No response" error when the printer needs a few seconds to receive a label, for example on the M2_H.',
   'changelog.1.14.2.timeZones': 'The time zone list of a date element shows the main time zones by city, not every time zone in the world.',
