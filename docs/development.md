@@ -210,7 +210,7 @@ The roll list is in `src/printer/labels.json`. Each entry has these fields:
 | `series` | Printer series names from `models.json`, or model names |
 | `note` | Short text that shows in the list |
 | `clearMm` | Clear film of a self-laminating wrap label, included in the size. It does not print, and the editor shades it. |
-| `clearAcross` | `true` when the clear film is at one side of the width (across the print head), not at the end of the length |
+| `clearAcross` | `true` when the clear film is at one side of the width (across the print head), not at the end of the length. It is on the side of the first dot of the head: the left of the label on the M2 and M3. |
 | `barcodes` | EAN-13 codes that the RFID tag reports for the roll |
 
 The sizes come from the official NIIMBOT store and from retailer product pages. Add a barcode only if two sources agree, or if the barcode comes from an RFID read of the roll. The barcode field on the official store has copy errors.

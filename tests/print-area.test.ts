@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { outsideArea, printArea } from '../src/printer/printArea';
+import { clearEdges, editorSize, findWrapLabel } from '../src/printer/labels';
 import { fitToPrinthead, getPixel, rotateMono, type MonoImage } from '../src/printer/encoder';
 import { findModelByName, modelToRemember, pixelsPerMm, printheadDots, type PrinterModel } from '../src/printer/models';
 
@@ -98,6 +99,19 @@ describe('clear edges of a wrap label', () => {
     expect(a.x).toBeCloseTo(head.x);
     expect(a.x + a.width).toBeCloseTo(Math.min(head.x + head.width, 30));
     expect(a.clipped).toBe(true);
+  });
+
+  it('keeps the right 13 mm of the 34 × 25 mm wrap label on the M2 H', () => {
+    const roll = findWrapLabel(34, 25)!;
+    const { widthMm, heightMm } = editorSize(roll.widthMm, roll.lengthMm, m2);
+    const a = printArea(widthMm, heightMm, m2, false, clearEdges(roll, m2));
+    expect(a).toMatchObject({ x: 21, y: 0, width: 13, height: 25, clipped: true });
+  });
+
+  it('moves the clear film to the other side when the print is turned 180°', () => {
+    const a = printArea(34, 25, m2, true, { left: 21 });
+    expect(a).toMatchObject({ x: 0, y: 0, width: 13, height: 25 });
+    expect(printArea(25, 34, m2, true, { bottom: 21 })).toMatchObject({ y: 21, height: 13 });
   });
 
   it('ignores clear edges that leave nothing to print', () => {

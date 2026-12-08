@@ -91,17 +91,21 @@ export function hasConfirmedLabels(model: PrinterModel): boolean {
 }
 
 /**
- * The clear edge of a wrap label as it shows on screen. The width of a label
- * runs across the print head: on screen it is the width on most printers and
- * the height on printers that feed the label sideways. The clear part is shown
- * at the end of its side (right or bottom). If a roll has it at the other end,
- * "Turn the print 180°" puts the print on the white part.
+ * The clear edge of a wrap label as it shows on screen, before "Turn the print
+ * 180°" (printArea mirrors it for that option).
+ *
+ * A clear part across the width is on the side of the first dot of the print
+ * head. On the M2 H, the 34 × 25 mm wrap label takes the print on the right of
+ * the screen and the left 21 mm is clear film. Printers that feed the label
+ * sideways turn the image by their print direction, so that side is the bottom
+ * (90°) or the top (270°) of the screen. A clear part along the length is at the
+ * end of the label.
  */
 export function clearEdges(l: Pick<LabelProduct, 'clearMm' | 'clearAcross'>, model: PrinterModel): ClearEdges | undefined {
   if (!l.clearMm) return undefined;
-  // On screen, the clear part is along the width or the height of the label.
-  const alongScreenWidth = Boolean(l.clearAcross) !== isRotated(model);
-  return alongScreenWidth ? { right: l.clearMm } : { bottom: l.clearMm };
+  const direction = isRotated(model) ? model.printDirection : 0;
+  if (!l.clearAcross) return direction === 0 ? { bottom: l.clearMm } : { right: l.clearMm };
+  return direction === 90 ? { bottom: l.clearMm } : direction === 270 ? { top: l.clearMm } : { left: l.clearMm };
 }
 
 /**

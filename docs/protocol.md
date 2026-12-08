@@ -159,7 +159,7 @@ The response has 18 data bytes. All values are u16 except where the table shows 
 | 14 | Tail length (dots) |
 | 16 | Tail length (0.1 mm) |
 
-The width is across the print head. The total height is along the feed. On the B21 Pro (model ID 785), the total height includes the gap, so the app subtracts the gap.
+The width is across the print head. The total height is along the feed. On the B21 Pro (model ID 785) and the M2 H (model ID 4608), the total height includes the gap, so the app subtracts the gap.
 
 The RFID response (`1B`) does not contain the label size. The tag stores the size in an encrypted area that the printer uses for its own calibration.
 

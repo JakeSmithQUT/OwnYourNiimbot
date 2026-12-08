@@ -33,11 +33,16 @@ export interface ClearEdges {
 
 /**
  * The printable area of a label on a printer model. `flip180` is the "Turn the
- * print 180°" option. Clear edges do not print either.
+ * print 180°" option. Clear edges do not print either. They are given as the
+ * label shows without that option.
  */
-export function printArea(widthMm: number, heightMm: number, model: PrinterModel, flip180 = false, clear?: ClearEdges): PrintArea {
+export function printArea(widthMm: number, heightMm: number, model: PrinterModel, flip180 = false, clearEdges?: ClearEdges): PrintArea {
   const head = headArea(widthMm, heightMm, model, flip180);
-  if (!clear) return head;
+  if (!clearEdges) return head;
+  // The clear film is part of the roll. Turning the print by 180° moves it to the other side of the label on screen.
+  const clear = flip180
+    ? { left: clearEdges.right, right: clearEdges.left, top: clearEdges.bottom, bottom: clearEdges.top }
+    : clearEdges;
   const left = Math.max(head.x, clear.left ?? 0);
   const top = Math.max(head.y, clear.top ?? 0);
   const right = Math.min(head.x + head.width, widthMm - (clear.right ?? 0));

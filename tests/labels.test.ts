@@ -104,7 +104,9 @@ describe('self-laminating wrap labels', () => {
     const d110 = findModelByName('D110')!;
     expect(clearEdges({ clearMm: 21 }, m2)).toEqual({ bottom: 21 });
     expect(clearEdges({ clearMm: 21 }, d110)).toEqual({ right: 21 });
-    expect(clearEdges({ clearMm: 21, clearAcross: true }, m2)).toEqual({ right: 21 });
+    // On the M2 H the 34 × 25 mm wrap label prints on the right and the left 21 mm is clear (issue 2).
+    expect(clearEdges({ clearMm: 21, clearAcross: true }, m2)).toEqual({ left: 21 });
+    // The D110 turns the image by 90°, so the first dot of the head is at the bottom of the screen.
     expect(clearEdges({ clearMm: 21, clearAcross: true }, d110)).toEqual({ bottom: 21 });
     expect(clearEdges({}, m2)).toBeUndefined();
   });

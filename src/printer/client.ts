@@ -679,7 +679,9 @@ export function parseRfid(d: Uint8Array): RfidInfo {
 }
 
 /** Model IDs whose paper info includes the gap in the total height. */
-const HEIGHT_INCLUDES_GAP = new Set([785]);
+// 785 is the B21 Pro. 4608 is the M2 H: it reports a 50 × 30 mm roll with a
+// 3 mm gap as 50 × 33 mm and a 34 × 25 mm roll as 34 × 28 mm.
+const HEIGHT_INCLUDES_GAP = new Set([785, 4608]);
 
 /**
  * Parses the 0x69 paper info response. The 18-byte layout is: gap (dots),
