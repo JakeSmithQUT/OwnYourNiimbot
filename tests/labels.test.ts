@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { savesAsNewLabel } from '../src/renderer/state/saveRules';
-import { clearEdges, compatibleLabels, editorSize, findLabelByBarcode, findWrapLabel, hasConfirmedLabels, LABELS, physicalSize, rollSizeOk } from '../src/printer/labels';
+import { noPrintEdges, compatibleLabels, editorSize, findLabelByBarcode, findNoPrintLabel, hasConfirmedLabels, LABELS, physicalSize, reportedLength, rollSizeOk } from '../src/printer/labels';
 import { validateTemplate } from '../src/renderer/editor/validate';
 import { findModelByName, MODELS } from '../src/printer/models';
 
@@ -91,39 +91,58 @@ describe('saved roll sizes', () => {
   });
 });
 
-describe('self-laminating wrap labels', () => {
-  it('have a clear part shorter than the label', () => {
-    for (const l of LABELS.filter((x) => x.clearMm !== undefined)) {
-      expect(l.clearMm).toBeGreaterThan(0);
-      expect(l.clearMm!).toBeLessThan((l.clearAcross ? l.widthMm : l.lengthMm) - 3);
+describe('parts of a label that do not print', () => {
+  it('are inside the label in the roll list', () => {
+    for (const l of LABELS.filter((x) => x.noPrintMm)) {
+      const p = l.noPrintMm!;
+      expect((p.headStart ?? 0) + (p.headEnd ?? 0)).toBeLessThan(l.widthMm - 3);
+      expect((p.front ?? 0) + (p.back ?? 0)).toBeLessThan(l.lengthMm - 3);
+      for (const v of Object.values(p)) expect(v).toBeGreaterThan(0);
     }
   });
 
-  it('put the clear part along the length or across the width', () => {
-    const m2 = findModelByName('M2 H')!;
-    const d110 = findModelByName('D110')!;
-    expect(clearEdges({ clearMm: 21 }, m2)).toEqual({ bottom: 21 });
-    expect(clearEdges({ clearMm: 21 }, d110)).toEqual({ right: 21 });
-    // On the M2 H the 34 × 25 mm wrap label prints on the right and the left 21 mm is clear (issue 2).
-    expect(clearEdges({ clearMm: 21, clearAcross: true }, m2)).toEqual({ left: 21 });
-    // The D110 turns the image by 90°, so the first dot of the head is at the bottom of the screen.
-    expect(clearEdges({ clearMm: 21, clearAcross: true }, d110)).toEqual({ bottom: 21 });
-    expect(clearEdges({}, m2)).toBeUndefined();
+  it('turn to the screen by the print direction of the model', () => {
+    const roll = { noPrintMm: { headStart: 1, headEnd: 2, front: 3, back: 4 } };
+    // Printers that do not turn the image (direction 0).
+    expect(noPrintEdges(roll, findModelByName('M2 H')!)).toEqual({ left: 1, right: 2, top: 3, bottom: 4 });
+    expect(noPrintEdges(roll, findModelByName('B21')!)).toEqual({ left: 1, right: 2, top: 3, bottom: 4 });
+    // Printers that feed the label sideways.
+    expect(noPrintEdges(roll, { ...findModelByName('D110')!, printDirection: 90 })).toEqual({ bottom: 1, top: 2, left: 3, right: 4 });
+    expect(noPrintEdges(roll, { ...findModelByName('D110')!, printDirection: 270 })).toEqual({ top: 1, bottom: 2, right: 3, left: 4 });
+    expect(noPrintEdges({}, findModelByName('M2 H')!)).toBeUndefined();
+    expect(noPrintEdges({ noPrintMm: {} }, findModelByName('M2 H')!)).toBeUndefined();
+  });
+
+  it('put the clear film of the M2 wrap labels at the left of the label', () => {
+    expect(noPrintEdges(findNoPrintLabel(34, 25)!, findModelByName('M2 H')!)).toEqual({ left: 21 });
+    expect(noPrintEdges(findNoPrintLabel(42, 30)!, findModelByName('M3')!)).toEqual({ left: 27 });
   });
 
   it('are found for a roll that the printer reports', () => {
-    expect(findWrapLabel(34, 25)).toMatchObject({ clearMm: 21, clearAcross: true });
+    expect(findNoPrintLabel(34, 25)).toMatchObject({ noPrintMm: { headStart: 21 } });
     // The same wrap label in white and in yellow.
-    expect(findWrapLabel(42, 30)).toMatchObject({ clearMm: 27 });
-    expect(findWrapLabel(50, 30)).toBeUndefined();
-    expect(findWrapLabel(24, 20)).toBeUndefined();
+    expect(findNoPrintLabel(42, 30)).toMatchObject({ noPrintMm: { headStart: 27 } });
+    expect(findNoPrintLabel(50, 30)).toBeUndefined();
+    expect(findNoPrintLabel(24, 20)).toBeUndefined();
   });
 
-  it('keep valid clear edges in a label file and drop bad ones', () => {
+  it('take the gap off a reported length only when that gives a roll of the model', () => {
+    const b21 = findModelByName('B21')!;
+    const m2 = findModelByName('M2 H')!;
+    expect(reportedLength(50, 33, 3, b21)).toBe(30);
+    expect(reportedLength(34, 28, 3, m2)).toBe(25);
+    // A real roll size stays as it is.
+    expect(reportedLength(50, 30, 3, b21)).toBe(30);
+    // A size that is not a roll either way stays as it is.
+    expect(reportedLength(47, 61, 3, b21)).toBe(61);
+    expect(reportedLength(50, 33, 0, b21)).toBe(33);
+  });
+
+  it('keep valid edges in a label file and drop bad ones', () => {
     const base = { widthMm: 25, heightMm: 34, canvas: { objects: [] } };
-    expect(validateTemplate({ ...base, clearMm: { bottom: 21 } }).clearMm).toEqual({ bottom: 21 });
-    expect(validateTemplate({ ...base, clearMm: { bottom: 40, top: -1, left: 'x', right: 5 } }).clearMm).toEqual({ right: 5 });
-    expect(validateTemplate({ ...base, clearMm: [21] }).clearMm).toBeUndefined();
-    expect(validateTemplate(base).clearMm).toBeUndefined();
+    expect(validateTemplate({ ...base, noPrintMm: { bottom: 21 } }).noPrintMm).toEqual({ bottom: 21 });
+    expect(validateTemplate({ ...base, noPrintMm: { bottom: 40, top: -1, left: 'x', right: 5 } }).noPrintMm).toEqual({ right: 5 });
+    expect(validateTemplate({ ...base, noPrintMm: [21] }).noPrintMm).toBeUndefined();
+    expect(validateTemplate(base).noPrintMm).toBeUndefined();
   });
 });

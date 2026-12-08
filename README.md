@@ -17,7 +17,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 | Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
 | Serial numbers and dates | Numbers that count up on each label. Dates in 17 formats or your own, with the time and a time zone, that update when the label prints or show a date from the calendar. Best-before and expiry dates that the app calculates. |
 | Automatic label size | The app reads the roll in the printer and gives a new label the same size. |
-| Print area | The editor shades the parts of the label that the print head cannot reach, and can fit the design inside. |
+| Print area | The editor shades the parts of the label that do not print, such as parts the print head cannot reach or the clear film of a wrap label, and can fit the design inside. |
 | Exact preview | The print preview shows the dots that the printer receives. |
 | Photos and logos | Conversion to black and white with dithering, threshold, brightness and contrast. |
 | Saved labels and print history | Labels saved on your computer, label files to share, and a list of your prints to print again. |
@@ -131,6 +131,8 @@ The right panel changes the page, the scale and the black and white mode. **Auto
 ### Print area
 
 On some printers the print head is narrower than the roll. For example, the H1S prints 12 mm across a 15 mm roll. The editor shades the parts that do not print. If an element goes outside the print area, the right panel shows a warning: click **Fit into the print area** to move and shrink the design to fit.
+
+Some labels have a part that does not take print, such as the clear film of a self-laminating wrap label. Known rolls set it by themselves. For any other label, tick **Edges that do not print** in the Label panel and enter the size of each edge in mm.
 
 ## Batch printing from a spreadsheet
 

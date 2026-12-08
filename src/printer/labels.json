@@ -1091,8 +1091,9 @@
   "widthMm": 35.25,
   "lengthMm": 50,
   "type": 1,
-  "clearMm": 20.25,
-  "clearAcross": true,
+  "noPrintMm": {
+   "headStart": 20.25
+  },
   "series": [
    "M2",
    "M3"
@@ -1301,8 +1302,9 @@
   "widthMm": 34,
   "lengthMm": 25,
   "type": 1,
-  "clearMm": 21,
-  "clearAcross": true,
+  "noPrintMm": {
+   "headStart": 21
+  },
   "series": [
    "M2",
    "M3"
@@ -1313,8 +1315,9 @@
   "widthMm": 42,
   "lengthMm": 30,
   "type": 1,
-  "clearMm": 27,
-  "clearAcross": true,
+  "noPrintMm": {
+   "headStart": 27
+  },
   "series": [
    "M2",
    "M3"
@@ -1325,8 +1328,9 @@
   "widthMm": 42,
   "lengthMm": 30,
   "type": 1,
-  "clearMm": 27,
-  "clearAcross": true,
+  "noPrintMm": {
+   "headStart": 27
+  },
   "series": [
    "M2",
    "M3"

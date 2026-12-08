@@ -29,7 +29,7 @@ import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
 import { rememberRoll, rollStore } from '../state/roll';
 import { physicalSize } from '../../printer/labels';
-import { printArea, type ClearEdges } from '../../printer/printArea';
+import { cleanNoPrintEdges, printArea, shownNoPrintEdges, type NoPrintEdges } from '../../printer/printArea';
 import { LabelPicker } from './LabelPicker';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
 import { Check, Field, NumberInput, Segmented, TextInput } from './ui';
@@ -777,17 +777,70 @@ function TableProps({ obj }: { obj: LabelTable }) {
   );
 }
 
+/**
+ * Edges of the label that do not print, as the label shows on screen. With
+ * "Turn the print 180°" on, the edges show mirrored, as the print area does.
+ */
+function NoPrintEdgesField(props: {
+  edges: NoPrintEdges | undefined;
+  flip180: boolean;
+  widthMm: number;
+  heightMm: number;
+  onChange: (edges: NoPrintEdges | undefined) => void;
+}) {
+  const shown = shownNoPrintEdges(props.edges, props.flip180) ?? {};
+  const [ticked, setTicked] = useState(false);
+  const open = ticked || Boolean(props.edges);
+  const setSide = (side: keyof NoPrintEdges, mm: number) => {
+    const next = shownNoPrintEdges({ ...shown, [side]: mm }, props.flip180);
+    props.onChange(cleanNoPrintEdges(next, props.widthMm, props.heightMm));
+  };
+  const side = (key: keyof NoPrintEdges, label: MessageKey, max: number) => (
+    <Field label={t(label)}>
+      <NumberInput unit="mm" min={0} max={Math.max(0, Math.floor(max - 1))} decimals={2} value={shown[key] ?? 0} onChange={(v) => setSide(key, v)} />
+    </Field>
+  );
+  return (
+    <>
+      <div className="check-field">
+        <Check
+          checked={open}
+          onChange={(v) => {
+            setTicked(v);
+            if (!v) props.onChange(undefined);
+          }}
+        >
+          {t('props.label.noPrint')}
+        </Check>
+        <small className="muted">{t('props.label.noPrintHint')}</small>
+      </div>
+      {open && (
+        <>
+          <div className="field-row">
+            {side('top', 'props.label.noPrintTop', props.heightMm)}
+            {side('bottom', 'props.label.noPrintBottom', props.heightMm)}
+          </div>
+          <div className="field-row">
+            {side('left', 'props.label.noPrintLeft', props.widthMm)}
+            {side('right', 'props.label.noPrintRight', props.widthMm)}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 function LabelProps() {
   const { template, settings } = appStore.use();
   const model = activeModel();
   const { roll } = rollStore.use();
   usePrinter();
-  const setSize = (w: number, h: number, labelType?: number, clearMm?: ClearEdges) => applyLabelSize(w, h, labelType, true, clearMm);
+  const setSize = (w: number, h: number, labelType?: number, noPrintMm?: NoPrintEdges) => applyLabelSize(w, h, labelType, true, noPrintMm);
   const setTemplate = (patch: Partial<typeof template>) => {
     appStore.set({ template: { ...appStore.get().template, ...patch } });
     markDirty();
   };
-  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180, template.clearMm);
+  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180, template.noPrintMm);
   // The print head cuts off part of the label, as opposed to only the clear film of a wrap label.
   const headClipped = printArea(editor.widthMm, editor.heightMm, model, settings.flip180).clipped;
   const outside = editor.elementsOutside(area);
@@ -795,7 +848,7 @@ function LabelProps() {
     <>
       <div className="section-title">{t('props.label')}</div>
       <Field label={t('props.label.roll')}>
-        <LabelPicker model={model} widthMm={editor.widthMm} heightMm={editor.heightMm} labelType={template.labelType} onPick={(p) => setSize(p.widthMm, p.heightMm, p.labelType, p.clearMm)} />
+        <LabelPicker model={model} widthMm={editor.widthMm} heightMm={editor.heightMm} labelType={template.labelType} onPick={(p) => setSize(p.widthMm, p.heightMm, p.labelType, p.noPrintMm)} />
       </Field>
       {roll && roll.source === 'unknown' && roll.barcode && (
         <div className="notice">
@@ -819,12 +872,20 @@ function LabelProps() {
       )}
       <div className="field-row">
         <Field label={t('props.width')}>
-          <NumberInput unit="mm" min={5} max={300} value={editor.widthMm} onChange={(v) => setSize(v, editor.heightMm)} />
+          <NumberInput unit="mm" min={5} max={300} value={editor.widthMm} onChange={(v) => setSize(v, editor.heightMm, undefined, cleanNoPrintEdges(template.noPrintMm, v, editor.heightMm))} />
         </Field>
         <Field label={t('props.height')}>
-          <NumberInput unit="mm" min={5} max={500} value={editor.heightMm} onChange={(v) => setSize(editor.widthMm, v)} />
+          <NumberInput unit="mm" min={5} max={500} value={editor.heightMm} onChange={(v) => setSize(editor.widthMm, v, undefined, cleanNoPrintEdges(template.noPrintMm, editor.widthMm, v))} />
         </Field>
       </div>
+      <NoPrintEdgesField
+        key={template.id || 'new'}
+        edges={template.noPrintMm}
+        flip180={settings.flip180}
+        widthMm={editor.widthMm}
+        heightMm={editor.heightMm}
+        onChange={(noPrintMm) => setTemplate({ noPrintMm })}
+      />
       {area.clipped &&
         (outside.length ? (
           <div className="notice warn">
@@ -835,7 +896,7 @@ function LabelProps() {
                   head: Number(area.headMm.toFixed(1)),
                   size: Number((area.sideways ? editor.heightMm : editor.widthMm).toFixed(1)),
                 })
-                : t('props.label.clearPart')}{' '}
+                : t('props.label.noPrintPart')}{' '}
               {tn('props.label.outside', outside.length)}
               <div style={{ marginTop: 8 }}>
                 <button className="btn small" onClick={() => editor.fitToArea(area)}>
@@ -846,7 +907,7 @@ function LabelProps() {
           </div>
         ) : (
           <p className="muted print-area-hint">
-            {headClipped ? t('props.label.printAreaHint', { model: model.name, head: Number(area.headMm.toFixed(1)) }) : t('props.label.clearPart')}
+            {headClipped ? t('props.label.printAreaHint', { model: model.name, head: Number(area.headMm.toFixed(1)) }) : t('props.label.noPrintPart')}
           </p>
         ))}
       <Field label={t('props.label.type')}>

@@ -1,6 +1,6 @@
 import catalogue from './labels.json';
 import { isRotated, type PrinterModel } from './models';
-import type { ClearEdges } from './printArea';
+import type { NoPrintEdges } from './printArea';
 import { t } from '../renderer/i18n';
 
 /**
@@ -18,15 +18,30 @@ export interface LabelProduct {
   /** Printer series (as in models.json) that take this roll. */
   series: string[];
   note?: string;
-  /**
-   * Clear film of a self-laminating wrap label, included in the label size. It
-   * does not take the print: it wraps over the printed part. It is at the end
-   * of the length, or at one side of the width when `clearAcross` is set.
-   */
-  clearMm?: number;
-  clearAcross?: boolean;
+  /** Parts of the label that do not take print, such as the clear film of a self-laminating wrap label. */
+  noPrintMm?: RollNoPrint;
   /** Roll barcodes from the RFID tag, where known. */
   barcodes?: string[];
+}
+
+/**
+ * Parts of a roll's labels that do not take print, in millimetres from each
+ * edge of the label as the printer sees it. They are part of the label size.
+ *
+ * - `headStart`: from the edge at the first dot of the print head.
+ * - `headEnd`: from the edge at the last dot of the print head.
+ * - `front`: from the end of the label that comes out of the printer first.
+ * - `back`: from the other end.
+ *
+ * On a printer that does not turn the image (such as the M2 and B21), the
+ * first dot is at the left of the label in the editor and the front is at the
+ * top. noPrintEdges turns this to the label on screen for any printer.
+ */
+export interface RollNoPrint {
+  headStart?: number;
+  headEnd?: number;
+  front?: number;
+  back?: number;
 }
 
 export const LABELS: LabelProduct[] = catalogue as LabelProduct[];
@@ -91,36 +106,58 @@ export function hasConfirmedLabels(model: PrinterModel): boolean {
 }
 
 /**
- * The clear edge of a wrap label as it shows on screen, before "Turn the print
- * 180°" (printArea mirrors it for that option).
- *
- * A clear part across the width is on the side of the first dot of the print
- * head. On the M2 H, the 34 × 25 mm wrap label takes the print on the right of
- * the screen and the left 21 mm is clear film. Printers that feed the label
- * sideways turn the image by their print direction, so that side is the bottom
- * (90°) or the top (270°) of the screen. A clear part along the length is at the
- * end of the label.
+ * The parts of a roll's labels that do not print, as edges of the label on
+ * screen for a printer model, before "Turn the print 180°" (printArea mirrors
+ * them for that option). The print image is turned by the print direction of
+ * the model (see rotateMono in encoder.ts), so each edge of the printed label
+ * comes from one edge of the screen.
  */
-export function clearEdges(l: Pick<LabelProduct, 'clearMm' | 'clearAcross'>, model: PrinterModel): ClearEdges | undefined {
-  if (!l.clearMm) return undefined;
+export function noPrintEdges(l: Pick<LabelProduct, 'noPrintMm'>, model: PrinterModel): NoPrintEdges | undefined {
+  const p = l.noPrintMm;
+  if (!p || !(p.headStart || p.headEnd || p.front || p.back)) return undefined;
   const direction = isRotated(model) ? model.printDirection : 0;
-  if (!l.clearAcross) return direction === 0 ? { bottom: l.clearMm } : { right: l.clearMm };
-  return direction === 90 ? { bottom: l.clearMm } : direction === 270 ? { top: l.clearMm } : { left: l.clearMm };
+  // The screen edge that becomes each edge of the printed label.
+  const side: Record<keyof RollNoPrint, keyof NoPrintEdges> =
+    direction === 90
+      ? { headStart: 'bottom', headEnd: 'top', front: 'left', back: 'right' }
+      : direction === 270
+        ? { headStart: 'top', headEnd: 'bottom', front: 'right', back: 'left' }
+        : { headStart: 'left', headEnd: 'right', front: 'top', back: 'bottom' };
+  const edges: NoPrintEdges = {};
+  for (const k of ['headStart', 'headEnd', 'front', 'back'] as const) {
+    const mm = p[k];
+    if (mm && mm > 0) edges[side[k]] = mm;
+  }
+  return edges;
 }
 
 /**
- * The wrap label for a roll that the printer reports, found by its barcode,
- * else by its size when every roll of that size in the list is a wrap label
- * with the same clear part (for example the same label in two colours).
+ * The roll with parts that do not print, for a roll that the printer reports:
+ * found by its barcode, else by its size when every roll of that size in the
+ * list has the same parts (for example the same label in two colours).
  */
-export function findWrapLabel(widthMm: number, lengthMm: number, barcode?: string): LabelProduct | undefined {
+export function findNoPrintLabel(widthMm: number, lengthMm: number, barcode?: string): LabelProduct | undefined {
   const byCode = findLabelByBarcode(barcode);
-  if (byCode) return byCode.clearMm ? byCode : undefined;
+  if (byCode) return byCode.noPrintMm ? byCode : undefined;
   const near = (a: number, b: number) => Math.abs(a - b) < 0.3;
   const same = LABELS.filter((l) => near(l.widthMm, widthMm) && near(l.lengthMm, lengthMm));
   const first = same[0];
-  if (!first?.clearMm) return undefined;
-  return same.every((l) => l.clearMm === first.clearMm && Boolean(l.clearAcross) === Boolean(first.clearAcross)) ? first : undefined;
+  if (!first?.noPrintMm) return undefined;
+  const key = (l: LabelProduct) => JSON.stringify(l.noPrintMm ?? {});
+  return same.every((l) => key(l) === key(first)) ? first : undefined;
+}
+
+/**
+ * The label length of a roll that the printer reports. Some printers include
+ * the gap in the length. When the reported size is not a roll of the model but
+ * the size without the gap is, the length without the gap is the right one.
+ */
+export function reportedLength(widthMm: number, lengthMm: number, gapMm: number, model: PrinterModel): number {
+  if (!(gapMm > 0) || lengthMm - gapMm < 5) return lengthMm;
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.3;
+  const rolls = compatibleLabels(model);
+  const isRoll = (len: number) => rolls.some((l) => near(l.widthMm, widthMm) && near(l.lengthMm, len));
+  return !isRoll(lengthMm) && isRoll(lengthMm - gapMm) ? lengthMm - gapMm : lengthMm;
 }
 
 export function findLabelByBarcode(barcode: string | undefined): LabelProduct | undefined {

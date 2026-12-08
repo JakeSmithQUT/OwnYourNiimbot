@@ -2,8 +2,8 @@ import { api } from '../api';
 import { createStore } from './store';
 import { printer, activeModel } from './printer';
 import { appStore, applyLabelSize, isTemplateBlank, toast } from './app';
-import { clearEdges, editorSize, findLabelByBarcode, findWrapLabel, labelName, rollSizeOk } from '../../printer/labels';
-import type { ClearEdges } from '../../printer/printArea';
+import { noPrintEdges, editorSize, findLabelByBarcode, findNoPrintLabel, labelName, reportedLength, rollSizeOk } from '../../printer/labels';
+import type { NoPrintEdges } from '../../printer/printArea';
 import { t } from '../i18n';
 
 /** Where the size of the loaded roll comes from. */
@@ -90,7 +90,8 @@ function resolve(): LoadedRoll | undefined {
     source: 'unknown',
   };
   if (paper) {
-    return { ...base, widthMm: paper.widthMm, lengthMm: paper.lengthMm, gapMm: paper.gapMm, tailMm: paper.tailMm || undefined, source: 'printer' };
+    const lengthMm = reportedLength(paper.widthMm, paper.lengthMm, paper.gapMm, activeModel());
+    return { ...base, widthMm: paper.widthMm, lengthMm, gapMm: paper.gapMm, tailMm: paper.tailMm || undefined, source: 'printer' };
   }
   const saved = base.barcode ? rollStore.get().remembered[base.barcode] : undefined;
   if (saved) return { ...base, widthMm: saved.widthMm, lengthMm: saved.lengthMm, labelType: saved.labelType ?? base.labelType, source: 'remembered' };
@@ -123,18 +124,18 @@ export function rollLabel(r: LoadedRoll): string {
   return labelName({ widthMm: r.widthMm, lengthMm: r.lengthMm, tailMm: r.tailMm, shape: r.tailMm ? 'cable' : undefined });
 }
 
-/** The clear edges of the loaded roll on screen, if the roll list knows it as a self-laminating wrap label. */
-export function rollClearEdges(r: LoadedRoll | undefined): ClearEdges | undefined {
+/** The edges of the loaded roll that do not print, on screen, if the roll list knows them (such as the clear film of a wrap label). */
+export function rollNoPrintEdges(r: LoadedRoll | undefined): NoPrintEdges | undefined {
   if (!r?.widthMm || !r.lengthMm) return undefined;
-  const wrap = findWrapLabel(r.widthMm, r.lengthMm, r.barcode);
-  return wrap ? clearEdges(wrap, activeModel()) : undefined;
+  const known = findNoPrintLabel(r.widthMm, r.lengthMm, r.barcode);
+  return known ? noPrintEdges(known, activeModel()) : undefined;
 }
 
 /** `changed`: false when the app gives a new, empty label the roll size by itself, so that the label still counts as unchanged. */
 export function applyRollSize(r: LoadedRoll, changed = true): void {
   const size = rollEditorSize(r);
   if (!size) return;
-  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed, rollClearEdges(r));
+  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed, rollNoPrintEdges(r));
   rollStore.set({ suggestion: undefined });
 }
 

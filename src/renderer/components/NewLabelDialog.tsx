@@ -3,8 +3,8 @@ import { FilePlus2 } from 'lucide-react';
 import { appStore, newTemplate, nextUntitledName } from '../state/app';
 import { newLabelCornerRadius, newLabelDefaults } from '../state/newLabel';
 import { activeModel, usePrinter } from '../state/printer';
-import { rollClearEdges, rollEditorSize, rollStore } from '../state/roll';
-import type { ClearEdges } from '../../printer/printArea';
+import { rollNoPrintEdges, rollEditorSize, rollStore } from '../state/roll';
+import type { NoPrintEdges } from '../../printer/printArea';
 import { editor } from '../editor/EditorController';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
 import { LabelPicker } from './LabelPicker';
@@ -34,7 +34,7 @@ function SizeDialog() {
       heightMm: live ? editor.heightMm : template.heightMm,
       labelType: template.labelType,
       cornerRadiusMm: template.cornerRadiusMm,
-      clearMm: template.clearMm,
+      noPrintMm: template.noPrintMm,
     };
   });
   const [start] = useState(() => {
@@ -46,13 +46,13 @@ function SizeDialog() {
   const [h, setH] = useState(start.heightMm);
   const [labelType, setLabelType] = useState(start.labelType);
   // The clear edges of a wrap label belong to the size that they came with. A size that the user types has none.
-  const [picked, setPicked] = useState<{ w: number; h: number; clearMm?: ClearEdges }>(() => {
+  const [picked, setPicked] = useState<{ w: number; h: number; noPrintMm?: NoPrintEdges }>(() => {
     const r = rollStore.get().roll;
     const size = r ? rollEditorSize(r) : undefined;
-    if (size && near(size.widthMm, start.widthMm) && near(size.heightMm, start.heightMm)) return { w: size.widthMm, h: size.heightMm, clearMm: rollClearEdges(r) };
-    return { w: last.widthMm, h: last.heightMm, clearMm: last.clearMm };
+    if (size && near(size.widthMm, start.widthMm) && near(size.heightMm, start.heightMm)) return { w: size.widthMm, h: size.heightMm, noPrintMm: rollNoPrintEdges(r) };
+    return { w: last.widthMm, h: last.heightMm, noPrintMm: last.noPrintMm };
   });
-  const clearMm = near(picked.w, w) && near(picked.h, h) ? picked.clearMm : undefined;
+  const noPrintMm = near(picked.w, w) && near(picked.h, h) ? picked.noPrintMm : undefined;
   const [name, setName] = useState(() => t('labels.untitled'));
   const nameEdited = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -70,7 +70,7 @@ function SizeDialog() {
   const rollChosen = Boolean(rollSize && near(rollSize.widthMm, w) && near(rollSize.heightMm, h));
 
   const create = async () => {
-    await newTemplate(w, h, labelType, newLabelCornerRadius(last, w, h), name.trim() || (await nextUntitledName()), clearMm);
+    await newTemplate(w, h, labelType, newLabelCornerRadius(last, w, h), name.trim() || (await nextUntitledName()), noPrintMm);
     // The design view no longer needs to offer the roll size when the new label has it.
     const { suggestion } = rollStore.get();
     const offered = suggestion ? rollEditorSize(suggestion) : undefined;
@@ -124,7 +124,7 @@ function SizeDialog() {
           onPick={(p) => {
             setW(p.widthMm);
             setH(p.heightMm);
-            setPicked({ w: p.widthMm, h: p.heightMm, clearMm: p.clearMm });
+            setPicked({ w: p.widthMm, h: p.heightMm, noPrintMm: p.noPrintMm });
             if (p.labelType !== undefined) setLabelType(p.labelType);
           }}
         />

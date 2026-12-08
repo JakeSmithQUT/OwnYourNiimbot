@@ -22,7 +22,7 @@ import {
   type TabEditorState,
 } from './tabs';
 import type { PrintVariant } from '../../printer/models';
-import type { ClearEdges } from '../../printer/printArea';
+import type { NoPrintEdges } from '../../printer/printArea';
 import type { LanguageCode } from '../../i18n/languages';
 import { setLanguage, t, tn } from '../i18n';
 
@@ -382,10 +382,10 @@ export function isLabelOpen(id: string): boolean {
 }
 
 /** A new, empty label in a new tab, from the New label dialog. */
-export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string, clearMm?: ClearEdges): Promise<void> {
+export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string, noPrintMm?: NoPrintEdges): Promise<void> {
   const size = clampLabelSize(widthMm, heightMm);
   const label = emptyTemplate(size.widthMm, size.heightMm, labelType);
-  if (clearMm) label.clearMm = clearMm;
+  if (noPrintMm) label.noPrintMm = noPrintMm;
   if (cornerRadiusMm !== undefined) label.cornerRadiusMm = cornerRadiusMm;
   if (name?.trim()) label.name = name.trim().slice(0, 200);
   // A new label always gets its own tab, also next to the app's own blank tab.
@@ -667,12 +667,12 @@ export function isTemplateBlank(): boolean {
 }
 
 /** Changes the size (and optionally the label type) of the open label. `changed`: false when the app does it by itself. */
-/** `clearMm`: the clear edges of a wrap label. A size without them removes the clear edges of the label. */
-export function applyLabelSize(widthMm: number, heightMm: number, labelType?: number, changed = true, clearMm?: ClearEdges): void {
+/** `noPrintMm`: the edges that do not print at the new size. Without them the label has none. */
+export function applyLabelSize(widthMm: number, heightMm: number, labelType?: number, changed = true, noPrintMm?: NoPrintEdges): void {
   const { widthMm: w, heightMm: h } = clampLabelSize(widthMm, heightMm);
   if (editorIsLive()) editor.setLabelSize(w, h);
   const label = appStore.get().template;
-  appStore.set({ template: { ...label, widthMm: w, heightMm: h, labelType: labelType ?? label.labelType, clearMm } });
+  appStore.set({ template: { ...label, widthMm: w, heightMm: h, labelType: labelType ?? label.labelType, noPrintMm } });
   if (changed) markDirty();
   window.dispatchEvent(new Event('oyn-fit'));
 }

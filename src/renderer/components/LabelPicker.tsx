@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { clearEdges, compatibleLabels, editorSize, hasConfirmedLabels, labelName, physicalSize, type LabelProduct } from '../../printer/labels';
-import type { ClearEdges } from '../../printer/printArea';
+import { noPrintEdges, compatibleLabels, editorSize, hasConfirmedLabels, labelName, physicalSize, type LabelProduct } from '../../printer/labels';
+import type { NoPrintEdges } from '../../printer/printArea';
 import type { PrinterModel } from '../../printer/models';
-import { rollClearEdges, rollLabel, rollStore, type LoadedRoll } from '../state/roll';
+import { rollNoPrintEdges, rollLabel, rollStore, type LoadedRoll } from '../state/roll';
 import { t } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
 
@@ -44,7 +44,7 @@ export interface PickedLabel {
   heightMm: number;
   labelType?: number;
   /** Clear edges of a self-laminating wrap label. */
-  clearMm?: ClearEdges;
+  noPrintMm?: NoPrintEdges;
 }
 
 /**
@@ -77,10 +77,10 @@ export function LabelPicker(props: {
       value={value}
       onChange={(e) => {
         const v = e.target.value;
-        if (v === 'roll' && roll && rollSize) props.onPick({ ...rollSize, labelType: roll.labelType, clearMm: rollClearEdges(roll) });
+        if (v === 'roll' && roll && rollSize) props.onPick({ ...rollSize, labelType: roll.labelType, noPrintMm: rollNoPrintEdges(roll) });
         else if (v.startsWith('cat:')) {
           const l = labels[Number(v.slice(4))];
-          if (l) props.onPick({ ...editorSize(l.widthMm, l.lengthMm, props.model), labelType: l.type, clearMm: clearEdges(l, props.model) });
+          if (l) props.onPick({ ...editorSize(l.widthMm, l.lengthMm, props.model), labelType: l.type, noPrintMm: noPrintEdges(l, props.model) });
         }
       }}
     >

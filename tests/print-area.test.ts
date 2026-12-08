@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { outsideArea, printArea } from '../src/printer/printArea';
-import { clearEdges, editorSize, findWrapLabel } from '../src/printer/labels';
+import { cleanNoPrintEdges, outsideArea, printArea, shownNoPrintEdges } from '../src/printer/printArea';
+import { noPrintEdges, editorSize, findNoPrintLabel } from '../src/printer/labels';
 import { fitToPrinthead, getPixel, rotateMono, type MonoImage } from '../src/printer/encoder';
 import { findModelByName, modelToRemember, pixelsPerMm, printheadDots, type PrinterModel } from '../src/printer/models';
 
@@ -84,7 +84,7 @@ describe('the last connected printer', () => {
   });
 });
 
-describe('clear edges of a wrap label', () => {
+describe('edges of a label that do not print', () => {
   const m2 = findModelByName('M2 H')!;
 
   it('leaves out the clear film at the bottom of the label', () => {
@@ -102,9 +102,9 @@ describe('clear edges of a wrap label', () => {
   });
 
   it('keeps the right 13 mm of the 34 × 25 mm wrap label on the M2 H', () => {
-    const roll = findWrapLabel(34, 25)!;
+    const roll = findNoPrintLabel(34, 25)!;
     const { widthMm, heightMm } = editorSize(roll.widthMm, roll.lengthMm, m2);
-    const a = printArea(widthMm, heightMm, m2, false, clearEdges(roll, m2));
+    const a = printArea(widthMm, heightMm, m2, false, noPrintEdges(roll, m2));
     expect(a).toMatchObject({ x: 21, y: 0, width: 13, height: 25, clipped: true });
   });
 
@@ -114,7 +114,46 @@ describe('clear edges of a wrap label', () => {
     expect(printArea(25, 34, m2, true, { bottom: 21 })).toMatchObject({ y: 21, height: 13 });
   });
 
-  it('ignores clear edges that leave nothing to print', () => {
+  it('match the edges of the printed image for every print direction', () => {
+    // A dot on each screen edge that noPrintEdges gives must reach that edge of the image the printer gets.
+    const base = findModelByName('D110')!;
+    for (const direction of [0, 90, 270]) {
+      for (const flip of [false, true]) {
+        const model = { ...base, printDirection: direction };
+        const cols = 8;
+        const rows = 6;
+        const at = (edge: string) => (edge === 'left' ? [0, 3] : edge === 'right' ? [cols - 1, 3] : edge === 'top' ? [4, 0] : [4, rows - 1]);
+        const rotation = ((direction === 90 || direction === 270 ? direction : 0) + (flip ? 180 : 0)) % 360;
+        for (const [physical, edge] of [['headStart', 'left'], ['headEnd', 'right'], ['front', 'top'], ['back', 'bottom']] as const) {
+          const shown = shownNoPrintEdges(noPrintEdges({ noPrintMm: { [physical]: 1 } }, model), flip)!;
+          const screenEdge = Object.keys(shown)[0];
+          const img: MonoImage = { cols, rows, bytesPerRow: 1, data: new Uint8Array(rows) };
+          const [x, y] = at(screenEdge!);
+          img.data[y] |= 0x80 >> x;
+          const out = rotateMono(img, rotation);
+          let found: [number, number] | undefined;
+          for (let yy = 0; yy < out.rows; yy++) for (let xx = 0; xx < out.cols; xx++) if (getPixel(out, xx, yy)) found = [xx, yy];
+          const [px, py] = found!;
+          const onEdge = edge === 'left' ? px === 0 : edge === 'right' ? px === out.cols - 1 : edge === 'top' ? py === 0 : py === out.rows - 1;
+          expect(onEdge, `${physical} at direction ${direction}${flip ? ' turned 180°' : ''}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('show mirrored when the print is turned 180°', () => {
+    expect(shownNoPrintEdges({ left: 21, top: 2 }, true)).toEqual({ right: 21, bottom: 2 });
+    expect(shownNoPrintEdges(shownNoPrintEdges({ left: 21 }, true), true)).toEqual({ left: 21 });
+    expect(shownNoPrintEdges({ left: 21 }, false)).toEqual({ left: 21 });
+  });
+
+  it('drop edges that do not fit a new label size', () => {
+    expect(cleanNoPrintEdges({ left: 21, bottom: 5 }, 34, 25)).toEqual({ left: 21, bottom: 5 });
+    expect(cleanNoPrintEdges({ left: 21, bottom: 5 }, 20, 25)).toEqual({ bottom: 5 });
+    expect(cleanNoPrintEdges({ left: 0 }, 20, 25)).toBeUndefined();
+  });
+
+  it('ignores edges that leave nothing to print', () => {
     expect(printArea(25, 34, m2, false, { bottom: 34 })).toEqual(printArea(25, 34, m2));
     expect(printArea(25, 34, m2, false, { top: 20, bottom: 20 })).toEqual(printArea(25, 34, m2));
   });
