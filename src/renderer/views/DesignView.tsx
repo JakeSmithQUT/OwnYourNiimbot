@@ -263,7 +263,7 @@ function Stage() {
   usePrinter();
   useEditor();
   const model = activeModel();
-  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180);
+  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180, template.clearMm);
 
   // Fit label to window. A layout effect before the one that loads the label, so that the fit of a
   // tab that shows for the first time (at start too) never comes before this listener.

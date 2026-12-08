@@ -88,6 +88,7 @@ export const editor = {
   'props.label.outside_one': '{count} element goes outside the print area and will be cut off.',
   'props.label.outside_other': '{count} elements go outside the print area and will be cut off.',
   'props.label.fit': 'Fit into the print area',
+  'props.label.clearPart': 'The shaded part of this wrap label is clear film. It wraps over the print and does not take it.',
   'props.label.printAreaHint': 'The {model} prints {head} mm across this label. The shaded parts do not print.',
   'props.label.type': 'Label type',
   'props.label.typeNotListed': '{type} (not listed for this model)',

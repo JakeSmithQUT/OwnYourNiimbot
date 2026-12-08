@@ -1,5 +1,6 @@
 import catalogue from './labels.json';
 import { isRotated, type PrinterModel } from './models';
+import type { ClearEdges } from './printArea';
 import { t } from '../renderer/i18n';
 
 /**
@@ -17,6 +18,13 @@ export interface LabelProduct {
   /** Printer series (as in models.json) that take this roll. */
   series: string[];
   note?: string;
+  /**
+   * Clear film of a self-laminating wrap label, included in the label size. It
+   * does not take the print: it wraps over the printed part. It is at the end
+   * of the length, or at one side of the width when `clearAcross` is set.
+   */
+  clearMm?: number;
+  clearAcross?: boolean;
   /** Roll barcodes from the RFID tag, where known. */
   barcodes?: string[];
 }
@@ -80,6 +88,35 @@ export function compatibleLabels(model: PrinterModel): LabelProduct[] {
 /** True when the catalogue lists rolls for the model's series. False means the list is only rolls that fit the head. */
 export function hasConfirmedLabels(model: PrinterModel): boolean {
   return LABELS.some((l) => l.series.includes(model.series) || l.series.includes(model.name));
+}
+
+/**
+ * The clear edge of a wrap label as it shows on screen. The width of a label
+ * runs across the print head: on screen it is the width on most printers and
+ * the height on printers that feed the label sideways. The clear part is shown
+ * at the end of its side (right or bottom). If a roll has it at the other end,
+ * "Turn the print 180°" puts the print on the white part.
+ */
+export function clearEdges(l: Pick<LabelProduct, 'clearMm' | 'clearAcross'>, model: PrinterModel): ClearEdges | undefined {
+  if (!l.clearMm) return undefined;
+  // On screen, the clear part is along the width or the height of the label.
+  const alongScreenWidth = Boolean(l.clearAcross) !== isRotated(model);
+  return alongScreenWidth ? { right: l.clearMm } : { bottom: l.clearMm };
+}
+
+/**
+ * The wrap label for a roll that the printer reports, found by its barcode,
+ * else by its size when every roll of that size in the list is a wrap label
+ * with the same clear part (for example the same label in two colours).
+ */
+export function findWrapLabel(widthMm: number, lengthMm: number, barcode?: string): LabelProduct | undefined {
+  const byCode = findLabelByBarcode(barcode);
+  if (byCode) return byCode.clearMm ? byCode : undefined;
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.3;
+  const same = LABELS.filter((l) => near(l.widthMm, widthMm) && near(l.lengthMm, lengthMm));
+  const first = same[0];
+  if (!first?.clearMm) return undefined;
+  return same.every((l) => l.clearMm === first.clearMm && Boolean(l.clearAcross) === Boolean(first.clearAcross)) ? first : undefined;
 }
 
 export function findLabelByBarcode(barcode: string | undefined): LabelProduct | undefined {

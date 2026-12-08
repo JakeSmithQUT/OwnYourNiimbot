@@ -19,8 +19,36 @@ export interface PrintArea {
   sideways: boolean;
 }
 
-/** The printable area of a label on a printer model. `flip180` is the "Turn the print 180°" option. */
-export function printArea(widthMm: number, heightMm: number, model: PrinterModel, flip180 = false): PrintArea {
+/**
+ * Edges of a label that are clear film, in millimetres from each side of the
+ * label as it shows on screen. A self-laminating wrap label has a white part
+ * that takes the print and a clear part that wraps over it.
+ */
+export interface ClearEdges {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
+/**
+ * The printable area of a label on a printer model. `flip180` is the "Turn the
+ * print 180°" option. Clear edges do not print either.
+ */
+export function printArea(widthMm: number, heightMm: number, model: PrinterModel, flip180 = false, clear?: ClearEdges): PrintArea {
+  const head = headArea(widthMm, heightMm, model, flip180);
+  if (!clear) return head;
+  const left = Math.max(head.x, clear.left ?? 0);
+  const top = Math.max(head.y, clear.top ?? 0);
+  const right = Math.min(head.x + head.width, widthMm - (clear.right ?? 0));
+  const bottom = Math.min(head.y + head.height, heightMm - (clear.bottom ?? 0));
+  // Clear edges that leave nothing to print are ignored, so that a bad value cannot hide the whole label.
+  if (right - left < 1 || bottom - top < 1) return head;
+  const clipped = head.clipped || left > 0 || top > 0 || right < widthMm || bottom < heightMm;
+  return { ...head, x: left, y: top, width: right - left, height: bottom - top, clipped };
+}
+
+function headArea(widthMm: number, heightMm: number, model: PrinterModel, flip180: boolean): PrintArea {
   const dpm = pixelsPerMm(model.dpi);
   const head = printheadDots(model);
   const headMm = head / dpm;

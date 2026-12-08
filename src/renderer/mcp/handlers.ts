@@ -14,14 +14,14 @@ import { BARCODE_FORMATS } from '../editor/objects';
 import { ICONS } from '../editor/icons';
 import { DESIGNS } from '../templates/catalogue';
 import { buildTemplate, fitFor } from '../templates/materialise';
-import { compatibleLabels, editorSize, labelName } from '../../printer/labels';
+import { clearEdges, compatibleLabels, editorSize, labelName } from '../../printer/labels';
 import { pixelsPerMm, printheadDots } from '../../printer/models';
 import { batteryPercent, type PrintPage } from '../../printer/client';
 import { LABEL_TYPE_NAMES } from '../../printer/protocol';
 import type { HistoryEntry } from '../components/PrintDialog';
 import { buildFromSpec, replaceText, type LabelSpec } from './spec';
 import { util, type FabricObject } from 'fabric';
-import { outsideArea, printArea, type PrintArea } from '../../printer/printArea';
+import { outsideArea, printArea, type ClearEdges, type PrintArea } from '../../printer/printArea';
 import { UNITS_PER_MM } from '../editor/units';
 
 interface Result {
@@ -66,8 +66,8 @@ function hasSerial(t: LabelTemplate): boolean {
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** The printable area of a label size on the active printer, with the "Turn the print 180°" setting. */
-function areaFor(widthMm: number, heightMm: number): PrintArea {
-  return printArea(widthMm, heightMm, activeModel(), appStore.get().settings.flip180);
+function areaFor(widthMm: number, heightMm: number, clearMm?: ClearEdges): PrintArea {
+  return printArea(widthMm, heightMm, activeModel(), appStore.get().settings.flip180, clearMm);
 }
 
 function areaData(a: PrintArea) {
@@ -95,7 +95,7 @@ async function outsideElements(t: LabelTemplate, a: PrintArea): Promise<{ index:
 
 /** The print area of a label and the elements that go outside it, for the tool results. */
 async function areaReport(t: LabelTemplate) {
-  const a = areaFor(t.widthMm, t.heightMm);
+  const a = areaFor(t.widthMm, t.heightMm, t.clearMm);
   const outside = await outsideElements(t, a);
   return {
     ...areaData(a),
@@ -129,7 +129,7 @@ async function preview(t: LabelTemplate, record?: Record<string, string>): Promi
   const { preview: mono } = await buildPrintImage(t, model, { index: 0, row: record, now: new Date() }, { threshold: appStore.get().settings.threshold });
   const canvas = monoToCanvas(mono);
   // Grey out the parts that the print head cannot reach, so that the assistant can see them.
-  const a = areaFor(t.widthMm, t.heightMm);
+  const a = areaFor(t.widthMm, t.heightMm, t.clearMm);
   if (a.clipped) {
     const ctx = canvas.getContext('2d')!;
     const sx = canvas.width / t.widthMm;
@@ -207,7 +207,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
           width_mm: template.widthMm,
           height_mm: template.heightMm,
           unsaved_changes: dirty,
-          ...areaData(areaFor(template.widthMm, template.heightMm)),
+          ...areaData(areaFor(template.widthMm, template.heightMm, template.clearMm)),
         },
         print_head_mm: r1(printheadDots(model) / pixelsPerMm(model.dpi)),
         prints_sideways: model.printDirection === 90 || model.printDirection === 270,
@@ -228,7 +228,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
         loaded_roll: roll ? rollEditorSize(roll) : null,
         rolls: compatibleLabels(model).map((l) => {
           const s = editorSize(l.widthMm, l.lengthMm, model);
-          return { name: labelName(l), width_mm: s.widthMm, height_mm: s.heightMm, label_type: LABEL_TYPE_NAMES[l.type] ?? l.type, ...areaData(areaFor(s.widthMm, s.heightMm)) };
+          return { name: labelName(l), width_mm: s.widthMm, height_mm: s.heightMm, label_type: LABEL_TYPE_NAMES[l.type] ?? l.type, ...areaData(areaFor(s.widthMm, s.heightMm, clearEdges(l, activeModel()))) };
         }),
       },
     };

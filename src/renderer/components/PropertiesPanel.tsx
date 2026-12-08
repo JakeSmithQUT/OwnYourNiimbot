@@ -29,7 +29,7 @@ import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
 import { rememberRoll, rollStore } from '../state/roll';
 import { physicalSize } from '../../printer/labels';
-import { printArea } from '../../printer/printArea';
+import { printArea, type ClearEdges } from '../../printer/printArea';
 import { LabelPicker } from './LabelPicker';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
 import { Check, Field, NumberInput, Segmented, TextInput } from './ui';
@@ -782,18 +782,20 @@ function LabelProps() {
   const model = activeModel();
   const { roll } = rollStore.use();
   usePrinter();
-  const setSize = (w: number, h: number, labelType?: number) => applyLabelSize(w, h, labelType);
+  const setSize = (w: number, h: number, labelType?: number, clearMm?: ClearEdges) => applyLabelSize(w, h, labelType, true, clearMm);
   const setTemplate = (patch: Partial<typeof template>) => {
     appStore.set({ template: { ...appStore.get().template, ...patch } });
     markDirty();
   };
-  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180);
+  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180, template.clearMm);
+  // The print head cuts off part of the label, as opposed to only the clear film of a wrap label.
+  const headClipped = printArea(editor.widthMm, editor.heightMm, model, settings.flip180).clipped;
   const outside = editor.elementsOutside(area);
   return (
     <>
       <div className="section-title">{t('props.label')}</div>
       <Field label={t('props.label.roll')}>
-        <LabelPicker model={model} widthMm={editor.widthMm} heightMm={editor.heightMm} labelType={template.labelType} onPick={(p) => setSize(p.widthMm, p.heightMm, p.labelType)} />
+        <LabelPicker model={model} widthMm={editor.widthMm} heightMm={editor.heightMm} labelType={template.labelType} onPick={(p) => setSize(p.widthMm, p.heightMm, p.labelType, p.clearMm)} />
       </Field>
       {roll && roll.source === 'unknown' && roll.barcode && (
         <div className="notice">
@@ -827,11 +829,13 @@ function LabelProps() {
         (outside.length ? (
           <div className="notice warn">
             <div>
-              {t('props.label.clipped', {
-                model: model.name,
-                head: Number(area.headMm.toFixed(1)),
-                size: Number((area.sideways ? editor.heightMm : editor.widthMm).toFixed(1)),
-              })}{' '}
+              {headClipped
+                ? t('props.label.clipped', {
+                  model: model.name,
+                  head: Number(area.headMm.toFixed(1)),
+                  size: Number((area.sideways ? editor.heightMm : editor.widthMm).toFixed(1)),
+                })
+                : t('props.label.clearPart')}{' '}
               {tn('props.label.outside', outside.length)}
               <div style={{ marginTop: 8 }}>
                 <button className="btn small" onClick={() => editor.fitToArea(area)}>
@@ -841,7 +845,9 @@ function LabelProps() {
             </div>
           </div>
         ) : (
-          <p className="muted print-area-hint">{t('props.label.printAreaHint', { model: model.name, head: Number(area.headMm.toFixed(1)) })}</p>
+          <p className="muted print-area-hint">
+            {headClipped ? t('props.label.printAreaHint', { model: model.name, head: Number(area.headMm.toFixed(1)) }) : t('props.label.clearPart')}
+          </p>
         ))}
       <Field label={t('props.label.type')}>
         <select value={template.labelType} onChange={(e) => setTemplate({ labelType: Number(e.target.value) })}>

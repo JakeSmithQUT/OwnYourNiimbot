@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { savesAsNewLabel } from '../src/renderer/state/saveRules';
-import { compatibleLabels, editorSize, findLabelByBarcode, hasConfirmedLabels, LABELS, physicalSize, rollSizeOk } from '../src/printer/labels';
+import { clearEdges, compatibleLabels, editorSize, findLabelByBarcode, findWrapLabel, hasConfirmedLabels, LABELS, physicalSize, rollSizeOk } from '../src/printer/labels';
+import { validateTemplate } from '../src/renderer/editor/validate';
 import { findModelByName, MODELS } from '../src/printer/models';
 
 const model = (name: string) => {
@@ -87,5 +88,40 @@ describe('saved roll sizes', () => {
     expect(rollSizeOk(0, 30)).toBe(false);
     expect(rollSizeOk(Number.NaN, 30)).toBe(false);
     expect(rollSizeOk('50', 30)).toBe(false);
+  });
+});
+
+describe('self-laminating wrap labels', () => {
+  it('have a clear part shorter than the label', () => {
+    for (const l of LABELS.filter((x) => x.clearMm !== undefined)) {
+      expect(l.clearMm).toBeGreaterThan(0);
+      expect(l.clearMm!).toBeLessThan((l.clearAcross ? l.widthMm : l.lengthMm) - 3);
+    }
+  });
+
+  it('put the clear part along the length or across the width', () => {
+    const m2 = findModelByName('M2 H')!;
+    const d110 = findModelByName('D110')!;
+    expect(clearEdges({ clearMm: 21 }, m2)).toEqual({ bottom: 21 });
+    expect(clearEdges({ clearMm: 21 }, d110)).toEqual({ right: 21 });
+    expect(clearEdges({ clearMm: 21, clearAcross: true }, m2)).toEqual({ right: 21 });
+    expect(clearEdges({ clearMm: 21, clearAcross: true }, d110)).toEqual({ bottom: 21 });
+    expect(clearEdges({}, m2)).toBeUndefined();
+  });
+
+  it('are found for a roll that the printer reports', () => {
+    expect(findWrapLabel(34, 25)).toMatchObject({ clearMm: 21, clearAcross: true });
+    // The same wrap label in white and in yellow.
+    expect(findWrapLabel(42, 30)).toMatchObject({ clearMm: 27 });
+    expect(findWrapLabel(50, 30)).toBeUndefined();
+    expect(findWrapLabel(24, 20)).toBeUndefined();
+  });
+
+  it('keep valid clear edges in a label file and drop bad ones', () => {
+    const base = { widthMm: 25, heightMm: 34, canvas: { objects: [] } };
+    expect(validateTemplate({ ...base, clearMm: { bottom: 21 } }).clearMm).toEqual({ bottom: 21 });
+    expect(validateTemplate({ ...base, clearMm: { bottom: 40, top: -1, left: 'x', right: 5 } }).clearMm).toEqual({ right: 5 });
+    expect(validateTemplate({ ...base, clearMm: [21] }).clearMm).toBeUndefined();
+    expect(validateTemplate(base).clearMm).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import { LabelType } from '../../printer/protocol';
+import type { ClearEdges } from '../../printer/printArea';
 import { t } from '../i18n';
 
 export interface Dataset {
@@ -15,6 +16,8 @@ export interface LabelTemplate {
   cornerRadiusMm: number;
   labelType: number;
   modelName?: string;
+  /** Edges of a self-laminating wrap label that are clear film and do not print. */
+  clearMm?: ClearEdges;
   /** Fabric.js canvas JSON. */
   canvas: { objects?: unknown[]; [key: string]: unknown };
   dataset?: Dataset;

@@ -274,6 +274,7 @@ export function validateTemplate(input: unknown): LabelTemplate {
     cornerRadiusMm: radius,
     labelType,
     modelName: typeof raw.modelName === 'string' ? raw.modelName.slice(0, 50) : undefined,
+    clearMm: validClearEdges(raw.clearMm, widthMm, heightMm),
     // Only the object list is kept. Canvas-level images and overlays are dropped.
     canvas: { version: typeof canvas.version === 'string' ? canvas.version.slice(0, 20) : '6', objects: canvas.objects },
     dataset: validDataset(raw.dataset),
@@ -281,6 +282,22 @@ export function validateTemplate(input: unknown): LabelTemplate {
     updatedAt: time(raw.updatedAt),
     thumbnail,
   };
+}
+
+/** Clear edges of a wrap label. Each edge is a number of millimetres inside the label; others are dropped. */
+function validClearEdges(v: unknown, widthMm: number, heightMm: number): LabelTemplate['clearMm'] {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const raw = v as Record<string, unknown>;
+  const out: NonNullable<LabelTemplate['clearMm']> = {};
+  const side = (key: 'top' | 'right' | 'bottom' | 'left', max: number) => {
+    const n = raw[key];
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0 && n < max) out[key] = n;
+  };
+  side('top', heightMm);
+  side('bottom', heightMm);
+  side('left', widthMm);
+  side('right', widthMm);
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** True for a preview image that the app made itself (a PNG data URL). */

@@ -2,7 +2,8 @@ import { api } from '../api';
 import { createStore } from './store';
 import { printer, activeModel } from './printer';
 import { appStore, applyLabelSize, isTemplateBlank, toast } from './app';
-import { editorSize, findLabelByBarcode, labelName, rollSizeOk } from '../../printer/labels';
+import { clearEdges, editorSize, findLabelByBarcode, findWrapLabel, labelName, rollSizeOk } from '../../printer/labels';
+import type { ClearEdges } from '../../printer/printArea';
 import { t } from '../i18n';
 
 /** Where the size of the loaded roll comes from. */
@@ -122,11 +123,18 @@ export function rollLabel(r: LoadedRoll): string {
   return labelName({ widthMm: r.widthMm, lengthMm: r.lengthMm, tailMm: r.tailMm, shape: r.tailMm ? 'cable' : undefined });
 }
 
+/** The clear edges of the loaded roll on screen, if the roll list knows it as a self-laminating wrap label. */
+export function rollClearEdges(r: LoadedRoll | undefined): ClearEdges | undefined {
+  if (!r?.widthMm || !r.lengthMm) return undefined;
+  const wrap = findWrapLabel(r.widthMm, r.lengthMm, r.barcode);
+  return wrap ? clearEdges(wrap, activeModel()) : undefined;
+}
+
 /** `changed`: false when the app gives a new, empty label the roll size by itself, so that the label still counts as unchanged. */
 export function applyRollSize(r: LoadedRoll, changed = true): void {
   const size = rollEditorSize(r);
   if (!size) return;
-  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed);
+  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed, rollClearEdges(r));
   rollStore.set({ suggestion: undefined });
 }
 

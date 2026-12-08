@@ -82,3 +82,32 @@ describe('the last connected printer', () => {
     expect(modelToRemember({ name: 'Other', protocol: 'zicox' }, 'H1S')).toBeUndefined();
   });
 });
+
+describe('clear edges of a wrap label', () => {
+  const m2 = findModelByName('M2 H')!;
+
+  it('leaves out the clear film at the bottom of the label', () => {
+    const a = printArea(25, 34, m2, false, { bottom: 21 });
+    expect(a).toMatchObject({ x: 0, y: 0, width: 25, height: 13, clipped: true });
+  });
+
+  it('keeps the print head limit and the clear edge together', () => {
+    const d110 = findModelByName('D110')!;
+    const head = printArea(40, 15, d110);
+    const a = printArea(40, 15, d110, false, { right: 10 });
+    expect(a.x).toBeCloseTo(head.x);
+    expect(a.x + a.width).toBeCloseTo(Math.min(head.x + head.width, 30));
+    expect(a.clipped).toBe(true);
+  });
+
+  it('ignores clear edges that leave nothing to print', () => {
+    expect(printArea(25, 34, m2, false, { bottom: 34 })).toEqual(printArea(25, 34, m2));
+    expect(printArea(25, 34, m2, false, { top: 20, bottom: 20 })).toEqual(printArea(25, 34, m2));
+  });
+
+  it('finds elements on the clear film', () => {
+    const a = printArea(25, 34, m2, false, { bottom: 21 });
+    expect(outsideArea({ x: 2, y: 2, width: 20, height: 9 }, a)).toBe(false);
+    expect(outsideArea({ x: 2, y: 10, width: 20, height: 9 }, a)).toBe(true);
+  });
+});
