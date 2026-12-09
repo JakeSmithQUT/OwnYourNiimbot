@@ -8,7 +8,7 @@ import { defaultVariant, MODELS, PRINT_VARIANTS } from '../../printer/models';
 import { forgetRoll, rollLabel, rollStore } from '../state/roll';
 import { SOURCE_TEXT } from '../components/LabelPicker';
 import { t, tn } from '../i18n';
-import { redactedLog, saveSupportBundle } from '../state/support';
+import { clearSupportLog, redactedLog, saveSupportBundle } from '../state/support';
 
 function yesNo(v: boolean | undefined, yes: string, no: string) {
   if (v === undefined) return <span className="muted">{t('printer.unknown')}</span>;
@@ -37,15 +37,28 @@ function SupportCard() {
       setBusy(false);
     }
   };
+  const clearLog = async () => {
+    try {
+      await clearSupportLog();
+      toast(t('printer.support.cleared'), 'success');
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    }
+  };
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3>
         <LifeBuoy size={16} /> {t('printer.support.title')}
       </h3>
       <p className="muted">{t('printer.support.lead')}</p>
-      <button className="btn" disabled={busy} onClick={() => void save()}>
-        {busy ? t('printer.support.saving') : t('printer.support.save')}
-      </button>
+      <div className="btn-row">
+        <button className="btn" disabled={busy} onClick={() => void save()}>
+          {busy ? t('printer.support.saving') : t('printer.support.save')}
+        </button>
+        <button className="btn ghost" disabled={busy} onClick={() => void clearLog()}>
+          {t('printer.support.clear')}
+        </button>
+      </div>
     </div>
   );
 }

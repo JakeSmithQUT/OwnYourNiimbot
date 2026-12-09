@@ -15,7 +15,7 @@ import { api } from '../api';
 import { appStore, captureTemplate } from './app';
 import { activeModel, activeVariant, printer } from './printer';
 import { rollStore } from './roll';
-import { recentEvents } from './diagnostics';
+import { flushLog } from './diagnostics';
 import { redactDeviceName, redactLogText, redactValues } from '../../printer/redact';
 import { summarizeLabel } from '../editor/supportSummary';
 import { listFonts } from '../editor/fonts';
@@ -87,7 +87,7 @@ export async function buildSupportBundle(): Promise<Record<string, unknown>> {
     format: SUPPORT_FORMAT,
     version: SUPPORT_VERSION,
     created: new Date().toISOString(),
-    leftOut: 'Label content, label names, print history, serial numbers, Bluetooth addresses and the assistant token are not in this file.',
+    leftOut: 'Label content, label names, file paths, web addresses, the user and computer names, print history, serial numbers, Bluetooth addresses and the assistant token are not in this file.',
     app: {
       ...appInfo,
       language: currentLanguage(),
@@ -114,8 +114,6 @@ export async function buildSupportBundle(): Promise<Record<string, unknown>> {
       open: open ? summarizeLabel(open) : undefined,
       saved: (saved ?? []).map((t) => summarizeLabel(t)),
     },
-    errors: recentEvents().map((e) => ({ time: new Date(e.time).toISOString(), kind: e.kind, text: e.text })),
-    printerLog: redactedLog(),
   };
   return redactValues(bundle, secrets);
 }
@@ -123,5 +121,13 @@ export async function buildSupportBundle(): Promise<Record<string, unknown>> {
 /** Builds the bundle and asks the main process to save it. False when the user cancels. */
 export async function saveSupportBundle(): Promise<boolean> {
   const bundle = await buildSupportBundle();
+  // The main process adds the troubleshooting log, which has the printer log and the errors. Send what waits first.
+  flushLog();
   return api.support.save(JSON.stringify(bundle));
+}
+
+/** Deletes the troubleshooting log files. The printer log on the page stays. */
+export async function clearSupportLog(): Promise<void> {
+  flushLog();
+  await api.log.clear();
 }

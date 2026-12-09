@@ -11,7 +11,8 @@ import { mcpStatus, startMcp, stopMcp } from './mcp/server';
 import type { ToolBridge, WindowResult } from './mcp/tools';
 import { isAllowedExternal } from './links';
 import { systemDetails, systemNames } from './support';
-import { redactSystemNames } from './supportRedact';
+import { clearLog, log, logNow, readLog, startLog, writeLog, type LogLine } from './logFile';
+import { scrubValue } from '../common/privacy';
 import { releaseUrl } from './updateRules';
 import { channel } from './channel';
 import { appUserModelId, mcpServerName } from './channelRules';
@@ -64,6 +65,33 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('enable-experimen
 // A second copy of the app gives the start to the first copy and closes. See 'second-instance'.
 const isFirstInstance = app.requestSingleInstanceLock();
 if (!isFirstInstance) app.quit();
+
+if (isFirstInstance) startTroubleshootingLog();
+
+/**
+ * Starts the troubleshooting log (see logFile.ts) and records crashes and
+ * errors of every process. Errors that main code writes to the console go to
+ * the log too.
+ */
+function startTroubleshootingLog(): void {
+  startLog(join(app.getPath('userData'), 'logs'), systemNames());
+  log('info', `Start: version ${app.getVersion()} (${channel()}), ${process.platform} ${process.arch}, Electron ${process.versions.electron}, ${app.isPackaged ? 'installed' : 'development'}`);
+  for (const level of ['error', 'warn'] as const) {
+    const original = console[level].bind(console);
+    console[level] = (...args: unknown[]) => {
+      original(...args);
+      log(level, args.map((a) => (a instanceof Error ? `${a.message} ${a.stack ?? ''}` : String(a))).join(' '));
+    };
+  }
+  // The monitor does not change what Node does with the error. It only sees it first.
+  process.on('uncaughtExceptionMonitor', (err, origin) => logNow('error', `Main process crash (${origin}): ${err?.message} ${err?.stack ?? ''}`));
+  process.on('unhandledRejection', (reason) => log('error', `Main process promise failed: ${reason instanceof Error ? `${reason.message} ${reason.stack ?? ''}` : String(reason)}`));
+  app.on('render-process-gone', (_e, contents, details) => logNow('error', `Window process stopped: ${details.reason}, exit code ${details.exitCode} (${contents.getType()})`));
+  app.on('child-process-gone', (_e, details) =>
+    log(details.reason === 'clean-exit' ? 'info' : 'error', `${details.type} process stopped: ${details.reason}, exit code ${details.exitCode}${details.name ? ` (${details.name})` : ''}`),
+  );
+  app.on('before-quit', () => log('info', 'Quit'));
+}
 
 /** True until the main window exists, so that closing the update window does not quit the app. */
 let startingUp = true;
@@ -146,9 +174,14 @@ function isAppContents(wc: Electron.WebContents | null | undefined): boolean {
 
 /** Registers an IPC call that only the app window can make. */
 function handle<A extends unknown[]>(channel: string, fn: (event: Electron.IpcMainInvokeEvent, ...args: A) => unknown): void {
-  ipcMain.handle(channel, (event, ...args) => {
+  ipcMain.handle(channel, async (event, ...args) => {
     if (!isAppContents(event.sender)) throw new Error('This call is not allowed.');
-    return fn(event, ...(args as A));
+    try {
+      return await fn(event, ...(args as A));
+    } catch (err) {
+      log('warn', `${channel} failed: ${(err as Error)?.message ?? String(err)}`);
+      throw err;
+    }
   });
 }
 
@@ -205,6 +238,17 @@ function createWindow(): void {
   });
   win.on('closed', () => {
     mainWindow = null;
+  });
+  // Problems of the window for the troubleshooting log. The window logs its own events over log:write.
+  win.webContents.on('unresponsive', () => log('warn', 'The window stopped responding'));
+  win.webContents.on('responsive', () => log('info', 'The window responds again'));
+  win.webContents.on('did-fail-load', (_e, code, description, _url, isMainFrame) => {
+    if (isMainFrame) log('error', `The window did not load: ${description} (${code})`);
+  });
+  win.webContents.on('preload-error', (_e, _path, err) => log('error', `The preload script failed: ${err.message}`));
+  win.webContents.on('console-message', (event) => {
+    const e = event as unknown as { level?: string | number; message?: string };
+    if (e.level === 'error' || e.level === 3) log('error', `Window console: ${String(e.message)}`, 'window');
   });
   // Before the window closes, the page writes the open tabs, so that they come back at the next start.
   let flushed = false;
@@ -354,6 +398,29 @@ function configureSession(): void {
 }
 
 function registerIpc(): void {
+  // Lines from the window for the troubleshooting log. They are scrubbed in writeLog.
+  on('log:write', (_event, lines: unknown) => {
+    if (!Array.isArray(lines)) return;
+    const clean: LogLine[] = [];
+    for (const l of lines.slice(0, 500)) {
+      if (!l || typeof l !== 'object') continue;
+      const { time, source, level, text } = l as Record<string, unknown>;
+      if (typeof text !== 'string') continue;
+      clean.push({
+        time: typeof time === 'number' && Number.isFinite(time) ? time : Date.now(),
+        source: source === 'printer' ? 'printer' : 'window',
+        level: level === 'error' || level === 'warn' ? level : 'info',
+        text: text.slice(0, 4000),
+      });
+    }
+    writeLog(clean);
+  });
+
+  handle('log:clear', async () => {
+    await clearLog();
+    log('info', 'The log was cleared');
+  });
+
   on('bluetooth:select', (_event, deviceId: unknown) => {
     const cb = bluetoothCallback;
     bluetoothCallback = null;
@@ -494,7 +561,9 @@ function registerIpc(): void {
     } catch (err) {
       system = { error: (err as Error).message };
     }
-    const text = JSON.stringify(redactSystemNames({ ...(bundle as Record<string, unknown>), system }, systemNames()), null, 2);
+    // The log lines are scrubbed when they are written. The rest is scrubbed here.
+    const logLines = await readLog();
+    const text = JSON.stringify({ ...scrubValue({ ...(bundle as Record<string, unknown>), system }, systemNames()), log: logLines }, null, 2);
     const now = new Date();
     const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -611,9 +680,11 @@ async function applyMcpConfig(): Promise<void> {
   const config = mcpConfig;
   if (!config?.enabled) {
     await stopMcp();
+    log('info', 'Assistant access is off');
     return;
   }
   const port = await startMcp(config, toolBridge, app.getVersion());
+  log('info', `Assistant access is on, port ${port}, ask before print ${config.confirmPrint ? 'on' : 'off'}`);
   if (port !== config.port) {
     // Keep the port that is in use, so that the stdio bridge finds the server.
     config.port = port;
@@ -686,7 +757,15 @@ function registerMcpIpc(): void {
 let updaterWindow: BrowserWindow | null = null;
 let skipUpdate: (() => void) | null = null;
 
+let lastLoggedUpdate = '';
+
 function sendUpdateStatus(status: UpdateStatus): void {
+  // Each state once, without the download progress.
+  const summary = `Update: ${status.state}${status.version ? ` ${status.version}` : ''} (${status.mode})`;
+  if (summary !== lastLoggedUpdate) {
+    lastLoggedUpdate = summary;
+    log(status.state === 'error' ? 'warn' : 'info', summary);
+  }
   mainWindow?.webContents.send('updates:status', status);
   updaterWindow?.webContents.send('updater:status', status);
 }

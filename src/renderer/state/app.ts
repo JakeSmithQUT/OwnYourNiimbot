@@ -24,7 +24,7 @@ import {
 import type { PrintVariant } from '../../printer/models';
 import type { NoPrintEdges } from '../../printer/printArea';
 import type { RollNoPrint } from '../../printer/labels';
-import { recordEvent } from './diagnostics';
+import { logEvent, recordEvent } from './diagnostics';
 import type { LanguageCode } from '../../i18n/languages';
 import { setLanguage, t, tn } from '../i18n';
 
@@ -129,6 +129,7 @@ export async function loadSettings(): Promise<void> {
 }
 
 export function updateSettings(patch: Partial<Settings>): void {
+  logEvent('info', `Settings: ${Object.entries(patch).map(([k, v]) => `${k}=${v !== null && typeof v === 'object' ? '(changed)' : String(v)}`).join(', ')}`);
   const settings = { ...appStore.get().settings, ...patch };
   appStore.set({ settings });
   editor.snapToGrid = settings.snap;

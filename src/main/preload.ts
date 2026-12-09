@@ -99,6 +99,11 @@ const api = {
   clipboard: {
     readText: (): Promise<string> => ipcRenderer.invoke('clipboard:readText'),
   },
+  log: {
+    /** Lines for the troubleshooting log. The main process scrubs them before it writes them. */
+    write: (lines: { time: number; source: 'window' | 'printer'; level: 'info' | 'warn' | 'error'; text: string }[]) => ipcRenderer.send('log:write', lines),
+    clear: (): Promise<void> => ipcRenderer.invoke('log:clear'),
+  },
   support: {
     /** Saves a support bundle (JSON text) after the main process adds the system details and takes out personal names. */
     save: (json: string): Promise<boolean> => ipcRenderer.invoke('support:save', json),

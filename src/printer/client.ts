@@ -126,6 +126,8 @@ export class NiimbotClient {
   paperInfoSupported?: boolean;
   printing = false;
   log: LogEntry[] = [];
+  /** Called for each new log line, for the troubleshooting log. */
+  onLog?: (entry: LogEntry) => void;
   /** Time for the connection to accept one packet. A printer that stops reading data must not block the app. */
   writeTimeoutMs = 10000;
 
@@ -147,7 +149,13 @@ export class NiimbotClient {
   }
 
   private addLog(dir: LogEntry['dir'], text: string): void {
-    this.log.push({ time: Date.now(), dir, text });
+    const entry = { time: Date.now(), dir, text };
+    this.log.push(entry);
+    try {
+      this.onLog?.(entry);
+    } catch {
+      // The troubleshooting log must not stop the printer.
+    }
     // Long enough for a support bundle to hold a whole print with its connection.
     if (this.log.length > 3000) this.log.splice(0, this.log.length - 3000);
   }
@@ -451,6 +459,9 @@ export class NiimbotClient {
     }
     const report = (page: number, printed: number, message: string) =>
       onProgress?.({ page, pageCount: job.pages.length, printed, total, message });
+    const started = Date.now();
+    // The job settings only. The image is the content of the label.
+    this.addLog('info', `Print job: ${job.pages.length} pages, ${total} labels, density ${job.density}, label type ${job.labelType}, variant ${job.variant}, head ${job.headDots} dots`);
     const checkAbort = () => {
       if (this.lastPrintError) throw this.lastPrintError;
       if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
@@ -473,6 +484,7 @@ export class NiimbotClient {
         const copies = page.copies;
         // Render each page only when it is needed, so that a large job does not keep every image in memory.
         const image = typeof page.image === 'function' ? await page.image() : page.image;
+        this.addLog('info', `Page ${i + 1}: image ${image.cols} x ${image.rows} dots, ${page.copies} copies`);
         checkAbort();
         report(i + 1, done, t('device.progress.sending', { page: i + 1, total: job.pages.length }));
 
@@ -536,6 +548,7 @@ export class NiimbotClient {
         await sleep(100);
       }
       report(job.pages.length, total, t('device.progress.done'));
+      this.addLog('info', `Print job finished in ${Date.now() - started} ms`);
     } catch (err) {
       this.addLog('error', (err as Error).message);
       if (this.transport) {

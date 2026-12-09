@@ -5,7 +5,7 @@
 
 import { app, screen } from 'electron';
 import { arch, cpus, freemem, homedir, hostname, release, totalmem, type, userInfo, version } from 'node:os';
-import type { SystemNames } from './supportRedact';
+import type { PrivateNames as SystemNames } from '../common/privacy';
 
 /** The names to take out on this computer. */
 export function systemNames(): SystemNames {

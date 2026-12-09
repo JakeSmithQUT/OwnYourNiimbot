@@ -76,6 +76,10 @@ function browserApi(): DesktopApi {
     clipboard: {
       readText: () => navigator.clipboard.readText(),
     },
+    log: {
+      write: () => undefined,
+      clear: async () => undefined,
+    },
     support: {
       save: async (json) => {
         const a = document.createElement('a');

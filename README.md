@@ -200,7 +200,9 @@ The app has no account, no analytics and no cloud service. The update check is i
 
 To report a problem, open an issue on GitHub and add a support bundle. Go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it.
 
-The bundle is a JSON file that you can read before you send it. It holds the settings, the state of the app and the printer, the layout of your labels (sizes, positions, fonts and element types) and the communication log with the printer. It leaves out the content of labels (text, codes, images, PDF files and data), label names, the print history, the serial numbers of the printer and the roll, the Bluetooth address, the assistant token, and your user name, computer name and home folder.
+The bundle is a JSON file that you can read before you send it. It holds the settings, the state of the app and the printer, the layout of your labels (sizes, positions, fonts and element types) and the troubleshooting log. It leaves out the content of labels (text, codes, images, PDF files and data), label names, the print history, the serial numbers of the printer and the roll, the Bluetooth address, the assistant token, and your user name, computer name and home folder.
+
+The troubleshooting log keeps app events, errors, crashes and the communication with the printer, also over restarts. The app writes it to the `logs` folder in its data folder and keeps up to 4 MB. Each line is cleaned before it is written: file paths outside the app, web addresses, e-mail and network addresses, serial numbers, long numbers and IDs, and text in quotes are replaced. The log never holds the image data that is sent to the printer. To delete the log, click **Clear log** on the **Printer** page.
 
 ## Move to another computer
 

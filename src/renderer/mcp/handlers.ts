@@ -23,6 +23,7 @@ import { buildFromSpec, replaceText, type LabelSpec } from './spec';
 import { util, type FabricObject } from 'fabric';
 import { outsideArea, printArea, type NoPrintEdges, type PrintArea } from '../../printer/printArea';
 import { UNITS_PER_MM } from '../editor/units';
+import { logEvent } from '../state/diagnostics';
 
 interface Result {
   data?: unknown;
@@ -356,6 +357,7 @@ export function startMcpHandlers(): void {
   if (started) return;
   started = true;
   api.mcp.onCall(({ id, tool, args }) => {
+    logEvent('info', `Assistant call: ${/^[a-z_]{1,40}$/.test(tool) ? tool : 'unknown tool'}`);
     const fn = TOOLS[tool];
     if (!fn) {
       api.mcp.reply(id, { ok: false, error: `Unknown tool ${tool}` });
@@ -363,7 +365,10 @@ export function startMcpHandlers(): void {
     }
     fn((args ?? {}) as Record<string, unknown>)
       .then((result) => api.mcp.reply(id, { ok: true, result }))
-      .catch((err: unknown) => api.mcp.reply(id, { ok: false, error: (err as Error)?.message ?? String(err) }));
+      .catch((err: unknown) => {
+        logEvent('warn', `Assistant call ${tool} failed: ${(err as Error)?.message ?? String(err)}`);
+        api.mcp.reply(id, { ok: false, error: (err as Error)?.message ?? String(err) });
+      });
   });
   api.mcp.ready();
 }

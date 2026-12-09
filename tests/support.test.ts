@@ -3,7 +3,7 @@ import { redactDeviceName, redactLogText, redactValues } from '../src/printer/re
 import { rowSummary } from '../src/printer/client';
 import { imageToRowPackets } from '../src/printer/encoder';
 import { summarizeLabel } from '../src/renderer/editor/supportSummary';
-import { redactSystemNames } from '../src/main/supportRedact';
+import { scrubValue } from '../src/common/privacy';
 
 // Lines from a real M2 H log in an issue report. The serial number of this
 // printer is I810050354.
@@ -104,25 +104,28 @@ describe('private values in a support bundle', () => {
     expect(out).toEqual({ a: 'Error from [hidden]', b: ['[hidden]'], '[hidden]': 1, c: 5 });
   });
 
-  it('takes out the home folder, the user name and the computer name', () => {
+  it('takes out the home folder, the user name, the computer name and paths outside the app', () => {
     const names = { home: 'C:\\Users\\jsmith', user: 'jsmith', host: 'DESKTOP-ABC123' };
-    const out = redactSystemNames(
+    const out = scrubValue(
       {
-        bridge: 'C:\\Users\\jsmith\\AppData\\Local\\Programs\\app.exe',
-        url: 'file:///C:/Users/jsmith/AppData/x.js',
-        stack: 'at C:\\\\Users\\\\JSMITH\\\\app.js',
+        bridge: 'C:\\Users\\jsmith\\AppData\\Local\\Programs\\OwnYourNiimbot Dev\\resources\\mcp-bridge.js',
+        other: 'C:\\Users\\jsmith\\Documents\\Clients\\Acme payroll\\labels.csv',
+        stack: 'at C:\\\\Users\\\\JSMITH\\\\Secret\\\\app.js',
         host: 'Running on DESKTOP-ABC123',
         word: 'jsmithson stays, jsmith goes',
+        barcode: '6975746633710',
       },
       names,
     );
     expect(out).toEqual({
-      bridge: '<home>\\AppData\\Local\\Programs\\app.exe',
-      url: 'file:///<home>/AppData/x.js',
-      stack: 'at <home>\\\\app.js',
+      bridge: '<…>/OwnYourNiimbot Dev/resources/mcp-bridge.js',
+      other: '[path].csv',
+      stack: 'at [path].js',
       host: 'Running on <name>',
       word: 'jsmithson stays, <name> goes',
+      // A roll barcode in structured data is a product number, not private.
+      barcode: '6975746633710',
     });
-    expect(redactSystemNames({ a: 'x' }, { user: 'jo' })).toEqual({ a: 'x' });
+    expect(scrubValue({ a: 'x' }, { user: 'jo' })).toEqual({ a: 'x' });
   });
 });

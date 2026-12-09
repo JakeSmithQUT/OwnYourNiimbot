@@ -3,8 +3,10 @@ import { NiimbotClient } from '../../printer/client';
 import { BluetoothTransport, SerialTransport } from '../../printer/transports';
 import { defaultVariant, findModelByName, guessModelFromDeviceName, modelToRemember, type PrinterModel, type PrintVariant } from '../../printer/models';
 import { appStore, updateSettings } from './app';
+import { logEvent, logPrinterEntry } from './diagnostics';
 
 export const printer = new NiimbotClient();
+printer.onLog = logPrinterEntry;
 
 let version = 0;
 printer.subscribe(() => {
@@ -20,19 +22,38 @@ export function usePrinter(): NiimbotClient {
 }
 
 export async function connectBluetooth(): Promise<void> {
-  const transport = await BluetoothTransport.request();
-  await printer.connect(transport);
-  if (!printer.info.model) {
-    const guess = guessModelFromDeviceName(transport.name);
-    if (guess) printer.info.model = guess;
+  logEvent('info', 'Connect over Bluetooth');
+  try {
+    const transport = await BluetoothTransport.request();
+    await printer.connect(transport);
+    if (!printer.info.model) {
+      const guess = guessModelFromDeviceName(transport.name);
+      if (guess) printer.info.model = guess;
+    }
+    rememberConnectedModel();
+    logConnected();
+  } catch (err) {
+    logEvent('warn', `Bluetooth connection failed: ${(err as Error)?.name ?? ''} ${(err as Error)?.message ?? String(err)}`);
+    throw err;
   }
-  rememberConnectedModel();
 }
 
 export async function connectSerial(): Promise<void> {
-  const transport = await SerialTransport.request();
-  await printer.connect(transport);
-  rememberConnectedModel();
+  logEvent('info', 'Connect over USB or serial');
+  try {
+    const transport = await SerialTransport.request();
+    await printer.connect(transport);
+    rememberConnectedModel();
+    logConnected();
+  } catch (err) {
+    logEvent('warn', `USB or serial connection failed: ${(err as Error)?.name ?? ''} ${(err as Error)?.message ?? String(err)}`);
+    throw err;
+  }
+}
+
+function logConnected(): void {
+  const i = printer.info;
+  logEvent('info', `Printer: ${i.model?.name ?? 'unknown model'} (ID ${i.modelId ?? '?'}), firmware ${i.firmware ?? '?'}, hardware ${i.hardware ?? '?'}, battery ${i.batteryLevel ?? '?'}, density ${i.density ?? '?'}, label type ${i.labelType ?? '?'}`);
 }
 
 /**

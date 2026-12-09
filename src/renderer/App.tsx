@@ -9,6 +9,7 @@ import { isNewLabelKey } from './state/newLabel';
 import { tabShortcut } from './editor/shortcuts';
 import { usePrinter } from './state/printer';
 import { api } from './api';
+import { logEvent } from './state/diagnostics';
 import { NAV } from './nav';
 import { editor } from './editor/EditorController';
 import { batteryPercent } from '../printer/client';
@@ -52,6 +53,9 @@ export function App() {
   const p = usePrinter();
   // A new language mounts the content again, so that every text changes.
   const language = useLanguage();
+
+  // The page that shows, for the troubleshooting log.
+  useEffect(() => logEvent('info', `View: ${state.view}`), [state.view]);
 
   useEffect(() => {
     void loadSettings();
