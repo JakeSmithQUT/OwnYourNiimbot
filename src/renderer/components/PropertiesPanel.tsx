@@ -821,7 +821,7 @@ function NoPrintEdgesField(props: {
             {side('left', 'props.label.noPrintLeft', props.widthMm)}
             {side('right', 'props.label.noPrintRight', props.widthMm)}
           </div>
-          <div className="btn-row">
+          <div className="btn-row no-print-actions">
             <button className="btn small" disabled={isDefault} title={t('props.label.noPrintSaveHint', size)} onClick={props.onSave}>
               {t('props.label.noPrintSave', size)}
             </button>
