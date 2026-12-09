@@ -14,6 +14,8 @@ export const system = {
 
   // Export data and Import data in Settings
   'main.backup.fileType': 'OwnYourNiimbot data',
+  'main.support.fileType': 'OwnYourNiimbot support bundle',
+  'main.support.tooLarge': 'The support bundle could not be made.',
   'main.backup.tooLarge': 'The data is larger than {size} MB, the largest size of a data file.',
   'main.backup.notBackup': 'This file is not an OwnYourNiimbot data file.',
   'main.backup.newer': 'A newer version of OwnYourNiimbot made this file. Update the app, then try again.',

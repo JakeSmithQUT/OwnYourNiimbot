@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Battery, Bluetooth, Crosshair, Info, Power, RefreshCw, ScrollText, Tag, Unplug, Usb, Volume2 } from 'lucide-react';
+import { Battery, Bluetooth, Crosshair, Info, LifeBuoy, Power, RefreshCw, ScrollText, Tag, Unplug, Usb, Volume2 } from 'lucide-react';
 import { usePrinter, printer } from '../state/printer';
 import { appStore, toast } from '../state/app';
 import { batteryPercent } from '../../printer/client';
@@ -8,6 +8,7 @@ import { defaultVariant, MODELS, PRINT_VARIANTS } from '../../printer/models';
 import { forgetRoll, rollLabel, rollStore } from '../state/roll';
 import { SOURCE_TEXT } from '../components/LabelPicker';
 import { t, tn } from '../i18n';
+import { redactedLog, saveSupportBundle } from '../state/support';
 
 function yesNo(v: boolean | undefined, yes: string, no: string) {
   if (v === undefined) return <span className="muted">{t('printer.unknown')}</span>;
@@ -21,6 +22,32 @@ async function run(label: string, fn: () => Promise<unknown>) {
   } catch (err) {
     toast((err as Error).message, 'error');
   }
+}
+
+/** Saves a support bundle for an issue report. It shows on the page with and without a printer. */
+function SupportCard() {
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      if (await saveSupportBundle()) toast(t('printer.support.saved'), 'success');
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3>
+        <LifeBuoy size={16} /> {t('printer.support.title')}
+      </h3>
+      <p className="muted">{t('printer.support.lead')}</p>
+      <button className="btn" disabled={busy} onClick={() => void save()}>
+        {busy ? t('printer.support.saving') : t('printer.support.save')}
+      </button>
+    </div>
+  );
 }
 
 export function PrinterView() {
@@ -49,6 +76,7 @@ export function PrinterView() {
             {t('printer.connect')}
           </button>
         </div>
+        <SupportCard />
         <h2 style={{ marginTop: 28 }}>{t('printer.models.title')}</h2>
         <p className="lead">{tn('printer.models.lead', MODELS.filter((m) => m.protocol === 'niimbot').length)}</p>
         <div className="table-wrap" style={{ maxHeight: 420 }}>
@@ -294,7 +322,7 @@ export function PrinterView() {
             {showLog && (
               <button
                 className="btn small"
-                onClick={() => void navigator.clipboard.writeText(p.log.map((l) => `${new Date(l.time).toISOString()} ${l.dir} ${l.text}`).join('\n'))}
+                onClick={() => void navigator.clipboard.writeText(redactedLog().join('\n'))}
               >
                 {t('common.copy')}
               </button>
@@ -315,6 +343,7 @@ export function PrinterView() {
           </p>
         )}
       </div>
+      <SupportCard />
     </div>
   );
 }

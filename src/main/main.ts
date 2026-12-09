@@ -10,6 +10,8 @@ import { BACKUP_COLLECTIONS, BackupError, checkBackup, makeBackup, type Backup, 
 import { mcpStatus, startMcp, stopMcp } from './mcp/server';
 import type { ToolBridge, WindowResult } from './mcp/tools';
 import { isAllowedExternal } from './links';
+import { systemDetails, systemNames } from './support';
+import { redactSystemNames } from './supportRedact';
 import { releaseUrl } from './updateRules';
 import { channel } from './channel';
 import { appUserModelId, mcpServerName } from './channelRules';
@@ -475,6 +477,32 @@ function registerIpc(): void {
     // The file can hold the AI assistant token and personal data, so only the user can read it on macOS and Linux.
     await writeFile(result.filePath, json, { encoding: 'utf8', mode: 0o600 });
     if (process.platform !== 'win32') await chmod(result.filePath, 0o600).catch(() => undefined);
+    return true;
+  });
+
+  // Saves a support bundle that the window built. The system details are added
+  // here, and the home folder, the user name and the computer name are taken out
+  // of every value before the file is written.
+  handle('support:save', async (_event, json: unknown) => {
+    if (!mainWindow) return false;
+    if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_OPEN_BYTES) throw new Error(tm('main.support.tooLarge'));
+    const bundle = JSON.parse(json) as unknown;
+    if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) throw new Error(tm('main.support.tooLarge'));
+    let system: Record<string, unknown>;
+    try {
+      system = systemDetails();
+    } catch (err) {
+      system = { error: (err as Error).message };
+    }
+    const text = JSON.stringify(redactSystemNames({ ...(bundle as Record<string, unknown>), system }, systemNames()), null, 2);
+    const now = new Date();
+    const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: safeFileName(`OwnYourNiimbot support ${stamp}.json`, 'OwnYourNiimbot support.json'),
+      filters: [{ name: tm('main.support.fileType'), extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePath) return false;
+    await writeFile(result.filePath, text, 'utf8');
     return true;
   });
 

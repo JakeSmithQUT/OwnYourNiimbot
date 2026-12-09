@@ -76,6 +76,15 @@ function browserApi(): DesktopApi {
     clipboard: {
       readText: () => navigator.clipboard.readText(),
     },
+    support: {
+      save: async (json) => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(JSON.parse(json), null, 2)], { type: 'application/json' }));
+        a.download = 'OwnYourNiimbot support.json';
+        a.click();
+        return true;
+      },
+    },
     data: {
       export: async () => false,
       open: async () => null,

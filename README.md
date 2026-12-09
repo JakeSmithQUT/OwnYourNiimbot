@@ -196,6 +196,12 @@ The installed app checks the [Releases](https://github.com/JakeSmithQUT/OwnYourN
 
 The app has no account, no analytics and no cloud service. The update check is its only internet connection: it asks GitHub for the latest release, and GitHub gets the app version and your IP address. Labels, open tabs, history and settings stay in the app data folder (**Settings**, **Open data folder**).
 
+## Report a problem
+
+To report a problem, open an issue on GitHub and add a support bundle. Go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it.
+
+The bundle is a JSON file that you can read before you send it. It holds the settings, the state of the app and the printer, the layout of your labels (sizes, positions, fonts and element types) and the communication log with the printer. It leaves out the content of labels (text, codes, images, PDF files and data), label names, the print history, the serial numbers of the printer and the roll, the Bluetooth address, the assistant token, and your user name, computer name and home folder.
+
 ## Move to another computer
 
 1. Go to **Settings**, **Data**, and click **Export data…**. The app saves your saved labels, the print history, the settings and the remembered roll sizes in one file. The file includes the AI assistant token only if you select **Include the AI assistant token**.

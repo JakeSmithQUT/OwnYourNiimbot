@@ -180,5 +180,10 @@ export const views = {
 
   // Printer view, Communication log card
   'printer.log.title': 'Communication log',
-  'printer.log.hint': 'The log shows the packets sent to and from the printer. Attach it to a bug report if a model does not print correctly.',
+  'printer.log.hint': 'The log shows the packets sent to and from the printer. Copy leaves out serial numbers and the Bluetooth address.',
+  'printer.support.title': 'Troubleshooting',
+  'printer.support.lead': 'Save a support bundle to add to an issue report. It holds the settings, the state of the app and the printer, the layout of your labels and the printer log. It leaves out the content of labels, label names, the print history, serial numbers, the Bluetooth address and the assistant token.',
+  'printer.support.save': 'Save support bundle',
+  'printer.support.saving': 'Saving…',
+  'printer.support.saved': 'Saved the support bundle',
 } as const;

@@ -148,7 +148,8 @@ export class NiimbotClient {
 
   private addLog(dir: LogEntry['dir'], text: string): void {
     this.log.push({ time: Date.now(), dir, text });
-    if (this.log.length > 500) this.log.splice(0, this.log.length - 500);
+    // Long enough for a support bundle to hold a whole print with its connection.
+    if (this.log.length > 3000) this.log.splice(0, this.log.length - 3000);
   }
 
   get connected(): boolean {
@@ -548,15 +549,29 @@ export class NiimbotClient {
     }
   }
 
-  /** Sends packets that have no response, such as image rows. */
+  /**
+   * Sends packets that have no response, such as image rows. The log gets one
+   * line for the block with its timing, not the rows: they hold the content of
+   * the label.
+   */
   private async sendRaw(packets: Uint8Array[], signal?: AbortSignal): Promise<void> {
     const interval = this.transport?.packetIntervalMs ?? 0;
     const run = async () => {
-      for (const p of packets) {
-        if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
-        if (this.lastPrintError) throw this.lastPrintError;
-        await this.write(p);
-        if (interval) await sleep(interval);
+      const start = Date.now();
+      let sent = 0;
+      let slowest = 0;
+      try {
+        for (const p of packets) {
+          if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
+          if (this.lastPrintError) throw this.lastPrintError;
+          const before = Date.now();
+          await this.write(p);
+          slowest = Math.max(slowest, Date.now() - before);
+          sent++;
+          if (interval) await sleep(interval);
+        }
+      } finally {
+        this.addLog('tx', rowSummary(packets, sent, Date.now() - start, slowest, interval));
       }
     };
     const result = this.queue.then(run, run);
@@ -592,6 +607,33 @@ export class NiimbotClient {
     }
     this.addLog('info', 'The printer did not report the label count in time. Continuing.');
   }
+}
+
+/**
+ * A log line for a block of image rows: the row range and the packet counts by
+ * command, without the image data.
+ */
+export function rowSummary(packets: Uint8Array[], sent: number, ms: number, slowestMs: number, intervalMs: number): string {
+  const counts = new Map<number, number>();
+  let first: number | undefined;
+  let last: number | undefined;
+  let bytes = 0;
+  for (const p of packets) {
+    // Some connections put 0x03 before the 55 55 header.
+    const o = p[0] === 0x03 ? 1 : 0;
+    const command = p[o + 2];
+    counts.set(command, (counts.get(command) ?? 0) + 1);
+    bytes += p.length;
+    // Row packets start with the row number (u16) after the command and the length.
+    if (p.length >= o + 6) {
+      const row = (p[o + 4] << 8) | p[o + 5];
+      first = first === undefined ? row : Math.min(first, row);
+      last = last === undefined ? row : Math.max(last, row);
+    }
+  }
+  const kinds = [...counts].map(([c, n]) => `${c.toString(16).padStart(2, '0')} x${n}`).join(', ');
+  const rows = first !== undefined ? `rows ${first}-${last}, ` : '';
+  return `image ${rows}${sent}/${packets.length} packets (${kinds}), ${bytes} bytes, ${ms} ms, slowest write ${slowestMs} ms, interval ${intervalMs} ms, image data not logged`;
 }
 
 function formatVersion(data: Uint8Array): string {

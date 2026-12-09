@@ -24,6 +24,7 @@ import {
 import type { PrintVariant } from '../../printer/models';
 import type { NoPrintEdges } from '../../printer/printArea';
 import type { RollNoPrint } from '../../printer/labels';
+import { recordEvent } from './diagnostics';
 import type { LanguageCode } from '../../i18n/languages';
 import { setLanguage, t, tn } from '../i18n';
 
@@ -108,6 +109,7 @@ export const appStore = createStore<AppState>({
 });
 
 export function toast(text: string, kind: 'info' | 'error' | 'success' = 'info'): void {
+  if (kind === 'error') recordEvent('message', text);
   const id = Date.now();
   appStore.set({ toast: { text, kind, id } });
   setTimeout(() => {

@@ -99,6 +99,10 @@ const api = {
   clipboard: {
     readText: (): Promise<string> => ipcRenderer.invoke('clipboard:readText'),
   },
+  support: {
+    /** Saves a support bundle (JSON text) after the main process adds the system details and takes out personal names. */
+    save: (json: string): Promise<boolean> => ipcRenderer.invoke('support:save', json),
+  },
   data: {
     /** Saves all user data in one file. The AI assistant token only when `includeToken` is true. */
     export: (opts: { includeToken: boolean }): Promise<boolean> => ipcRenderer.invoke('data:export', opts),
