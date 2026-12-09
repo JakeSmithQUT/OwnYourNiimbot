@@ -5,7 +5,7 @@
 import { api, newId } from '../api';
 import { appStore, captureTemplate, openInTab } from '../state/app';
 import { activeModel, activeVariant, printer } from '../state/printer';
-import { rollEditorSize, rollLabel, rollStore } from '../state/roll';
+import { rollEditorSize, rollLabel, rollPrintArea, rollPrintRotation, rollStore } from '../state/roll';
 import { buildPrintImage, monoToCanvas } from '../editor/render';
 import { validateTemplate } from '../editor/validate';
 import type { LabelTemplate } from '../editor/template';
@@ -21,7 +21,7 @@ import { LABEL_TYPE_NAMES } from '../../printer/protocol';
 import type { HistoryEntry } from '../components/PrintDialog';
 import { buildFromSpec, replaceText, type LabelSpec } from './spec';
 import { util, type FabricObject } from 'fabric';
-import { outsideArea, printArea, type PrintArea } from '../../printer/printArea';
+import { outsideArea, type PrintArea } from '../../printer/printArea';
 import { UNITS_PER_MM } from '../editor/units';
 
 interface Result {
@@ -67,7 +67,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** The printable area of a label size on the active printer, with the "Turn the print 180°" setting. */
 function areaFor(widthMm: number, heightMm: number): PrintArea {
-  return printArea(widthMm, heightMm, activeModel(), appStore.get().settings.flip180);
+  return rollPrintArea(widthMm, heightMm, activeModel(), appStore.get().settings.flip180, undefined, appStore.get().template.rollProfileBarcode);
 }
 
 function areaData(a: PrintArea) {
@@ -126,7 +126,7 @@ function info(id: string, t: LabelTemplate) {
 
 async function preview(t: LabelTemplate, record?: Record<string, string>): Promise<string> {
   const model = activeModel();
-  const { preview: mono } = await buildPrintImage(t, model, { index: 0, row: record, now: new Date() }, { threshold: appStore.get().settings.threshold });
+  const { preview: mono } = await buildPrintImage(t, model, { index: 0, row: record, now: new Date() }, { threshold: appStore.get().settings.threshold, printRotation: rollPrintRotation(t.widthMm, t.heightMm, undefined, t.rollProfileBarcode) });
   const canvas = monoToCanvas(mono);
   // Grey out the parts that the print head cannot reach, so that the assistant can see them.
   const a = areaFor(t.widthMm, t.heightMm);
@@ -333,7 +333,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
     // Also checked in print_summary. Checked here too, so that the limit does not depend on the order of the calls.
     if (records.length * copies > MAX_PRINT) throw new Error(`One request can print up to ${MAX_PRINT} labels.`);
     const pages: PrintPage[] = records.map((rec) => ({
-      image: async () => (await buildPrintImage(t, model, rec, { threshold: settings.threshold, flip180: settings.flip180 })).mono,
+      image: async () => (await buildPrintImage(t, model, rec, { threshold: settings.threshold, flip180: settings.flip180, printRotation: rollPrintRotation(t.widthMm, t.heightMm, undefined, t.rollProfileBarcode) })).mono,
       copies,
     }));
     const density = Math.min(model.density.max, Math.max(model.density.min, Number(args.density ?? settings.densityByModel[model.name] ?? model.density.default)));

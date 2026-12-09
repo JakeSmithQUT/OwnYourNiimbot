@@ -273,6 +273,10 @@ export function validateTemplate(input: unknown): LabelTemplate {
     heightMm,
     cornerRadiusMm: radius,
     labelType,
+    // Keep an optional catalogue-profile key in saved/imported labels. Restrict it
+    // to the same simple characters and length used by real roll barcodes.
+    rollProfileBarcode:
+      typeof raw.rollProfileBarcode === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(raw.rollProfileBarcode) ? raw.rollProfileBarcode : undefined,
     modelName: typeof raw.modelName === 'string' ? raw.modelName.slice(0, 50) : undefined,
     // Only the object list is kept. Canvas-level images and overlays are dropped.
     canvas: { version: typeof canvas.version === 'string' ? canvas.version.slice(0, 20) : '6', objects: canvas.objects },

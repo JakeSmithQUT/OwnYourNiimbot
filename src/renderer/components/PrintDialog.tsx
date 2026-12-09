@@ -11,8 +11,7 @@ import { MODELS, PRINT_VARIANTS, printheadDots, type PrintVariant } from '../../
 import { MAX_LABELS_PER_JOB, type PrintPage, type PrintProgress } from '../../printer/client';
 import { api, newId } from '../api';
 import { PrintAreaOverlay } from './PrintAreaOverlay';
-import { printArea } from '../../printer/printArea';
-import { rollEditorSize, rollStore } from '../state/roll';
+import { rollEditorSize, rollPrintArea, rollPrintRotation, rotateAreaForPrint, rollStore } from '../state/roll';
 import { t, tn, tr } from '../i18n';
 
 const BUILT_INS = new Set(['date', 'time', 'datetime', 'index']);
@@ -77,6 +76,11 @@ export function PrintDialog(props: { onClose: () => void }) {
   const [labelType, setLabelType] = useState(defaultType);
   const [variant, setVariant] = useState<'auto' | PrintVariant>(settings.variant);
   const [flip, setFlip] = useState(settings.flip180);
+  const printRotation = rollPrintRotation(template.widthMm, template.heightMm, roll, template.rollProfileBarcode);
+  const editorArea = rollPrintArea(template.widthMm, template.heightMm, model, flip, roll, template.rollProfileBarcode);
+  const previewArea = rotateAreaForPrint(editorArea, template.widthMm, template.heightMm, printRotation);
+  const previewWidthMm = printRotation ? template.heightMm : template.widthMm;
+  const previewHeightMm = printRotation ? template.widthMm : template.heightMm;
   const [previewIndex, setPreviewIndex] = useState(0);
   const [progress, setProgress] = useState<PrintProgress | undefined>();
   const [busy, setBusy] = useState(false);
@@ -126,14 +130,14 @@ export function PrintDialog(props: { onClose: () => void }) {
   useEffect(() => {
     let cancelled = false;
     const idx = Math.min(previewIndex, records.length - 1);
-    void buildPrintImage(template, model, records[idx] ?? { index: 0 }, { threshold: settings.threshold }).then(({ preview }) => {
+    void buildPrintImage(template, model, records[idx] ?? { index: 0 }, { threshold: settings.threshold, printRotation }).then(({ printPreview }) => {
       if (cancelled || !previewRef.current) return;
-      previewRef.current.replaceChildren(monoToCanvas(preview));
+      previewRef.current.replaceChildren(monoToCanvas(printPreview));
     });
     return () => {
       cancelled = true;
     };
-  }, [template, model, records, previewIndex, settings.threshold]);
+  }, [template, model, records, previewIndex, settings.threshold, printRotation]);
 
   const doPrint = async () => {
     setError(undefined);
@@ -147,7 +151,7 @@ export function PrintDialog(props: { onClose: () => void }) {
     try {
       // Each page is rendered just before the printer needs it.
       const pages: PrintPage[] = records.map((rec) => ({
-        image: async () => (await buildPrintImage(template, model, rec, { threshold: settings.threshold, flip180: flip })).mono,
+        image: async () => (await buildPrintImage(template, model, rec, { threshold: settings.threshold, flip180: flip, printRotation })).mono,
         copies,
       }));
       updateSettings({ densityByModel: { ...settings.densityByModel, [model.name]: density }, flip180: flip });
@@ -180,8 +184,8 @@ export function PrintDialog(props: { onClose: () => void }) {
   };
 
   const savePng = async () => {
-    const { preview } = await buildPrintImage(template, model, records[Math.min(previewIndex, records.length - 1)] ?? { index: 0 }, { threshold: settings.threshold });
-    const data = monoToCanvas(preview).toDataURL('image/png').split(',')[1];
+    const { printPreview } = await buildPrintImage(template, model, records[Math.min(previewIndex, records.length - 1)] ?? { index: 0 }, { threshold: settings.threshold, printRotation });
+    const data = monoToCanvas(printPreview).toDataURL('image/png').split(',')[1];
     await api.files.save({ defaultName: `${template.name || 'label'}.png`, filters: [{ name: t('print.pngFile'), extensions: ['png'] }], data, encoding: 'base64' });
   };
 
@@ -230,9 +234,9 @@ export function PrintDialog(props: { onClose: () => void }) {
           <div className="preview-box">
             <div className="preview-frame">
               <div ref={previewRef} />
-              <PrintAreaOverlay widthMm={template.widthMm} heightMm={template.heightMm} area={printArea(template.widthMm, template.heightMm, model, flip)} />
+              <PrintAreaOverlay widthMm={previewWidthMm} heightMm={previewHeightMm} area={previewArea} />
             </div>
-            {printArea(template.widthMm, template.heightMm, model, flip).clipped && <p className="muted small-note">{t('print.shaded')}</p>}
+            {previewArea.clipped && <p className="muted small-note">{t('print.shaded')}</p>}
             {records.length > 1 && (
               <div className="btn-row">
                 <button className="btn small icon" disabled={previewIndex === 0} onClick={() => setPreviewIndex(previewIndex - 1)}>

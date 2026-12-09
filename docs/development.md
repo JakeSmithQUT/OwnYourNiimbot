@@ -207,11 +207,35 @@ The roll list is in `src/printer/labels.json`. Each entry has these fields:
 | `type` | Label type code (1 = gap, 3 = continuous, 5 = transparent) |
 | `shape` | `round` or `cable`, if the label is not a rectangle |
 | `tailMm` | Tail length of a cable label |
+| `printableArea` | Optional opaque/usable rectangle inside a mixed-material label, in physical roll coordinates (`xMm`, `yMm`, `widthMm`, `lengthMm`) |
+| `printRotation` | Optional automatic clockwise rotation (`90` or `270`) from editor orientation to physical print orientation |
 | `series` | Printer series names from `models.json`, or model names |
 | `note` | Short text that shows in the list |
 | `barcodes` | EAN-13 codes that the RFID tag reports for the roll |
 
 The sizes come from the official NIIMBOT store and from retailer product pages. Add a barcode only if two sources agree, or if the barcode comes from an RFID read of the roll. The barcode field on the official store has copy errors.
+
+
+### Special material profiles
+
+Ordinary roll entries keep the original size-only behaviour. A roll gets special
+editor or print behaviour only when its catalogue entry defines `printableArea`
+or `printRotation` and has a confirmed RFID barcode.
+
+When a user explicitly chooses such a roll in the roll picker, the label stores
+that barcode as `rollProfileBarcode`. This small reference, rather than a copy of
+the geometry, keeps saved labels current with the catalogue and lets the editor,
+print-area warning, print preview, PNG export, MCP preview and actual print use
+the same profile even when no printer is connected. Imported labels validate the
+reference as a short barcode-like identifier. Choosing a normal or custom roll
+clears the reference, so existing rolls and templates are unaffected.
+
+For the 25 x 34 mm M2/M3 self-laminating roll with RFID barcode `072026180`, the
+editor remains portrait with the 24 x 13 mm opaque area at the top. The final
+bitmap and the print dialog preview rotate clockwise by 90 degrees, which places
+the opaque area on the right of the physical 34 x 25 mm output. The material
+rectangle is intersected with the normal print-head area; it does not replace the
+existing print-head clipping logic.
 
 Run `npm test` after a change. The tests make sure that each series name exists and that no barcode links to two rolls.
 

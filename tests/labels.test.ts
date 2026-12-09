@@ -17,6 +17,16 @@ describe('label catalogue', () => {
     for (const l of LABELS) for (const s of l.series) expect(known, `${s} in ${l.widthMm}x${l.lengthMm}`).toContain(s);
   });
 
+  it('keeps the self-laminating material profile separate from ordinary rolls', () => {
+    const roll = findLabelByBarcode('072026180');
+    expect(roll).toMatchObject({
+      widthMm: 25,
+      lengthMm: 34,
+      printableArea: { xMm: 0.5, yMm: 0, widthMm: 24, lengthMm: 13 },
+      printRotation: 90,
+    });
+  });
+
   it('links each barcode to one roll only', () => {
     const seen = new Map<string, string>();
     for (const l of LABELS) {

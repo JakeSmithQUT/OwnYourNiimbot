@@ -1130,5 +1130,27 @@
   "series": [
    "B4"
   ]
- }
+ } ,
+{
+  "widthMm": 25,
+  "lengthMm": 34,
+  "type": 5,
+  "shape": "cable",
+  "tailMm": 21,
+  "printableArea": {
+    "xMm": 0.5,
+    "yMm": 0,
+    "widthMm": 24,
+    "lengthMm": 13
+  },
+  "printRotation": 90,
+  "series": [
+    "M2",
+    "M3"
+  ],
+  "note": "self-laminating",
+  "barcodes": [
+    "072026180"
+  ]
+}
 ]

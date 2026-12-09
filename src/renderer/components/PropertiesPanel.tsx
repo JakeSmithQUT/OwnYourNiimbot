@@ -27,9 +27,8 @@ import { DEFAULT_IMAGE_SETTINGS, type ImageMode, type ImageSettings } from '../e
 import { mmToUnits, ptToUnits, unitsToMm, unitsToPt } from '../editor/units';
 import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
-import { rememberRoll, rollStore } from '../state/roll';
+import { rememberRoll, rollPrintArea, rollStore } from '../state/roll';
 import { physicalSize } from '../../printer/labels';
-import { printArea } from '../../printer/printArea';
 import { LabelPicker } from './LabelPicker';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
 import { Check, Field, NumberInput, Segmented, TextInput } from './ui';
@@ -787,13 +786,24 @@ function LabelProps() {
     appStore.set({ template: { ...appStore.get().template, ...patch } });
     markDirty();
   };
-  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180);
+  const area = rollPrintArea(editor.widthMm, editor.heightMm, model, settings.flip180, undefined, template.rollProfileBarcode);
   const outside = editor.elementsOutside(area);
   return (
     <>
       <div className="section-title">{t('props.label')}</div>
       <Field label={t('props.label.roll')}>
-        <LabelPicker model={model} widthMm={editor.widthMm} heightMm={editor.heightMm} labelType={template.labelType} onPick={(p) => setSize(p.widthMm, p.heightMm, p.labelType)} />
+        <LabelPicker
+          model={model}
+          widthMm={editor.widthMm}
+          heightMm={editor.heightMm}
+          labelType={template.labelType}
+          onPick={(p) => {
+            setSize(p.widthMm, p.heightMm, p.labelType);
+            // Store only the selected special roll profile. This makes its
+            // material overlay and automatic print rotation available offline.
+            setTemplate({ rollProfileBarcode: p.rollProfileBarcode });
+          }}
+        />
       </Field>
       {roll && roll.source === 'unknown' && roll.barcode && (
         <div className="notice">

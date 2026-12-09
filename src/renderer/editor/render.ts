@@ -114,12 +114,16 @@ async function drawPdfs(objects: FabricObject[], dotsPerUnit: number): Promise<v
 export interface PrintImageOptions {
   threshold?: number;
   flip180?: boolean;
+  /** Extra clockwise rotation for a special roll whose editor is portrait. */
+  printRotation?: 0 | 90 | 270;
 }
 
 export interface PrintImage {
   mono: MonoImage;
-  /** 1-bit image in label orientation, for preview. */
+  /** 1-bit image in label orientation, for the editor and exports. */
   preview: MonoImage;
+  /** 1-bit image in physical print orientation, before print-head cropping. */
+  printPreview: MonoImage;
 }
 
 export async function buildPrintImage(
@@ -132,11 +136,14 @@ export async function buildPrintImage(
   const c2d = canvas.getContext('2d')!;
   const data = c2d.getImageData(0, 0, canvas.width, canvas.height);
   const preview = rgbaToMono(data.data, canvas.width, canvas.height, { threshold: opts.threshold ?? 127 });
-  let rotation = model.printDirection === 90 || model.printDirection === 270 ? model.printDirection : 0;
+  // Model rotation handles printers that feed sideways. A roll profile may add
+  // 90/270 degrees so the editor can stay convenient while the physical bitmap
+  // follows the real roll. The same rotated image is returned for print preview.
+  let rotation = (model.printDirection === 90 || model.printDirection === 270 ? model.printDirection : 0) + (opts.printRotation ?? 0);
   if (opts.flip180) rotation += 180;
   const rotated = rotateMono(preview, rotation);
   const mono = fitToPrinthead(rotated, printheadDots(model), model.align);
-  return { mono, preview };
+  return { mono, preview, printPreview: rotated };
 }
 
 export function monoToCanvas(img: MonoImage): HTMLCanvasElement {

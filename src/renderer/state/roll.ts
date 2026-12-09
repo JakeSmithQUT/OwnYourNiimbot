@@ -3,6 +3,8 @@ import { createStore } from './store';
 import { printer, activeModel } from './printer';
 import { appStore, applyLabelSize, isTemplateBlank, toast } from './app';
 import { editorSize, findLabelByBarcode, labelName, rollSizeOk } from '../../printer/labels';
+import { isRotated, type PrinterModel } from '../../printer/models';
+import { printArea, type PrintArea } from '../../printer/printArea';
 import { t } from '../i18n';
 
 /** Where the size of the loaded roll comes from. */
@@ -19,6 +21,8 @@ export interface LoadedRoll {
   lengthMm?: number;
   gapMm?: number;
   tailMm?: number;
+  printableArea?: { xMm: number; yMm: number; widthMm: number; lengthMm: number };
+  printRotation?: 90 | 270;
   labelType?: number;
   source: RollSource;
 }
@@ -88,13 +92,16 @@ function resolve(): LoadedRoll | undefined {
     labelType: paper?.labelType || rfid?.type,
     source: 'unknown',
   };
+  // A barcode-specific catalogue entry describes special label geometry that
+  // the printer's generic paper-size response cannot express (for example a
+  // self-laminating label's opaque printable patch and clear tail).
+  const known = findLabelByBarcode(base.barcode);
+  if (known) return { ...base, widthMm: known.widthMm, lengthMm: known.lengthMm, tailMm: known.tailMm, printableArea: known.printableArea, printRotation: known.printRotation, labelType: known.type, source: 'catalogue' };
   if (paper) {
     return { ...base, widthMm: paper.widthMm, lengthMm: paper.lengthMm, gapMm: paper.gapMm, tailMm: paper.tailMm || undefined, source: 'printer' };
   }
   const saved = base.barcode ? rollStore.get().remembered[base.barcode] : undefined;
   if (saved) return { ...base, widthMm: saved.widthMm, lengthMm: saved.lengthMm, labelType: saved.labelType ?? base.labelType, source: 'remembered' };
-  const known = findLabelByBarcode(base.barcode);
-  if (known) return { ...base, widthMm: known.widthMm, lengthMm: known.lengthMm, tailMm: known.tailMm, labelType: known.type, source: 'catalogue' };
   return base;
 }
 
@@ -115,6 +122,80 @@ function update(): void {
 export function rollEditorSize(r: LoadedRoll): { widthMm: number; heightMm: number } | undefined {
   if (!r.widthMm || !r.lengthMm) return undefined;
   return editorSize(r.widthMm, r.lengthMm, activeModel());
+}
+
+/**
+ * Resolves the material geometry for an open label. A profile stored on the
+ * label takes precedence over live RFID data: it represents an explicit
+ * catalogue choice and must keep working while the printer is disconnected.
+ */
+function rollForLabel(profileBarcode?: string, loaded = rollStore.get().roll): LoadedRoll | undefined {
+  const profile = findLabelByBarcode(profileBarcode);
+  if (!profile) return loaded;
+  return {
+    barcode: profileBarcode,
+    widthMm: profile.widthMm,
+    lengthMm: profile.lengthMm,
+    tailMm: profile.tailMm,
+    printableArea: profile.printableArea,
+    printRotation: profile.printRotation,
+    labelType: profile.type,
+    source: 'catalogue',
+  };
+}
+
+/** Automatic clockwise print rotation for a matching special roll. */
+export function rollPrintRotation(
+  widthMm: number,
+  heightMm: number,
+  r: LoadedRoll | undefined = rollStore.get().roll,
+  profileBarcode?: string,
+): 0 | 90 | 270 {
+  r = rollForLabel(profileBarcode, r);
+  if (!r?.printRotation || !r.widthMm || !r.lengthMm) return 0;
+  const size = editorSize(r.widthMm, r.lengthMm, activeModel());
+  return Math.abs(size.widthMm - widthMm) <= 0.2 && Math.abs(size.heightMm - heightMm) <= 0.2 ? r.printRotation : 0;
+}
+
+/** Turns an editor-coordinate rectangle clockwise with the print image. */
+export function rotateAreaForPrint(a: PrintArea, widthMm: number, heightMm: number, rotation: 0 | 90 | 270): PrintArea {
+  if (rotation === 90) return { ...a, x: heightMm - a.y - a.height, y: a.x, width: a.height, height: a.width, sideways: !a.sideways };
+  if (rotation === 270) return { ...a, x: a.y, y: widthMm - a.x - a.width, width: a.height, height: a.width, sideways: !a.sideways };
+  return a;
+}
+
+/** Printable design area, constrained by both the print head and an optional material zone on the loaded roll. */
+export function rollPrintArea(
+  widthMm: number,
+  heightMm: number,
+  model: PrinterModel,
+  flip180 = false,
+  r: LoadedRoll | undefined = rollStore.get().roll,
+  profileBarcode?: string,
+): PrintArea {
+  r = rollForLabel(profileBarcode, r);
+  const head = printArea(widthMm, heightMm, model, flip180);
+  const z = r?.printableArea;
+  if (!z || !r?.widthMm || !r.lengthMm) return head;
+  const size = editorSize(r.widthMm, r.lengthMm, model);
+  if (Math.abs(size.widthMm - widthMm) > 0.2 || Math.abs(size.heightMm - heightMm) > 0.2) return head;
+
+  const material = isRotated(model)
+    ? { x: z.yMm, y: z.xMm, width: z.lengthMm, height: z.widthMm }
+    : { x: z.xMm, y: z.yMm, width: z.widthMm, height: z.lengthMm };
+  const x = Math.max(head.x, material.x);
+  const y = Math.max(head.y, material.y);
+  const right = Math.min(head.x + head.width, material.x + material.width);
+  const bottom = Math.min(head.y + head.height, material.y + material.height);
+  return {
+    x,
+    y,
+    width: Math.max(0, right - x),
+    height: Math.max(0, bottom - y),
+    clipped: head.clipped || x > 0 || y > 0 || right < widthMm || bottom < heightMm,
+    headMm: head.headMm,
+    sideways: head.sideways,
+  };
 }
 
 export function rollLabel(r: LoadedRoll): string {

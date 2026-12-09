@@ -14,6 +14,10 @@ export interface LabelProduct {
   shape?: 'rect' | 'round' | 'cable';
   /** Tail length of cable labels, included in lengthMm. */
   tailMm?: number;
+  /** Opaque/usable design area in physical label coordinates: across the head (x/width) and along the feed (y/length). */
+  printableArea?: { xMm: number; yMm: number; widthMm: number; lengthMm: number };
+  /** Clockwise rotation between the portrait editor and the physical print image. */
+  printRotation?: 90 | 270;
   /** Printer series (as in models.json) that take this roll. */
   series: string[];
   note?: string;

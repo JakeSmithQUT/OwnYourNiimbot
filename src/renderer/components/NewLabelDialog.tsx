@@ -43,6 +43,8 @@ function SizeDialog() {
   const [w, setW] = useState(start.widthMm);
   const [h, setH] = useState(start.heightMm);
   const [labelType, setLabelType] = useState(start.labelType);
+  // Persisted only for a catalogue roll with special material geometry.
+  const [rollProfileBarcode, setRollProfileBarcode] = useState<string | undefined>();
   const [name, setName] = useState(() => t('labels.untitled'));
   const nameEdited = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -60,7 +62,7 @@ function SizeDialog() {
   const rollChosen = Boolean(rollSize && near(rollSize.widthMm, w) && near(rollSize.heightMm, h));
 
   const create = async () => {
-    await newTemplate(w, h, labelType, newLabelCornerRadius(last, w, h), name.trim() || (await nextUntitledName()));
+    await newTemplate(w, h, labelType, newLabelCornerRadius(last, w, h), name.trim() || (await nextUntitledName()), rollProfileBarcode);
     // The design view no longer needs to offer the roll size when the new label has it.
     const { suggestion } = rollStore.get();
     const offered = suggestion ? rollEditorSize(suggestion) : undefined;
@@ -115,6 +117,7 @@ function SizeDialog() {
             setW(p.widthMm);
             setH(p.heightMm);
             if (p.labelType !== undefined) setLabelType(p.labelType);
+            setRollProfileBarcode(p.rollProfileBarcode);
           }}
         />
       </Field>

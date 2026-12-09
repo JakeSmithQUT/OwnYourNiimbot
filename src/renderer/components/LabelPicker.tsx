@@ -42,6 +42,13 @@ export interface PickedLabel {
   widthMm: number;
   heightMm: number;
   labelType?: number;
+  /** Special catalogue profile to persist with the label; absent for ordinary rolls. */
+  rollProfileBarcode?: string;
+}
+
+/** Only rolls with extra material geometry need a persistent profile key. */
+function specialProfileBarcode(l: LabelProduct | undefined): string | undefined {
+  return l?.printableArea || l?.printRotation ? l.barcodes?.[0] : undefined;
 }
 
 /**
@@ -74,10 +81,22 @@ export function LabelPicker(props: {
       value={value}
       onChange={(e) => {
         const v = e.target.value;
-        if (v === 'roll' && roll && rollSize) props.onPick({ ...rollSize, labelType: roll.labelType });
+        if (v === 'roll' && roll && rollSize) {
+          const known = roll.barcode ? labels.find((l) => l.barcodes?.includes(roll.barcode!)) : undefined;
+          props.onPick({ ...rollSize, labelType: roll.labelType, rollProfileBarcode: specialProfileBarcode(known) });
+        }
         else if (v.startsWith('cat:')) {
           const l = labels[Number(v.slice(4))];
-          if (l) props.onPick({ ...editorSize(l.widthMm, l.lengthMm, props.model), labelType: l.type });
+          if (l)
+            props.onPick({
+              ...editorSize(l.widthMm, l.lengthMm, props.model),
+              labelType: l.type,
+              // The barcode points back to the full catalogue profile when the
+              // printer is offline; ordinary rolls deliberately leave it empty.
+              rollProfileBarcode: specialProfileBarcode(l),
+            });
+        } else if (v === 'custom') {
+          props.onPick({ widthMm: props.widthMm, heightMm: props.heightMm, labelType: props.labelType, rollProfileBarcode: undefined });
         }
       }}
     >

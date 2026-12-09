@@ -14,6 +14,12 @@ export interface LabelTemplate {
   heightMm: number;
   cornerRadiusMm: number;
   labelType: number;
+  /**
+   * Barcode of a catalogue roll whose material geometry belongs to this label.
+   * Most rolls omit this. It is stored only for profiles with special editor/print
+   * behaviour, so choosing an ordinary roll keeps the legacy size-only behaviour.
+   */
+  rollProfileBarcode?: string;
   modelName?: string;
   /** Fabric.js canvas JSON. */
   canvas: { objects?: unknown[]; [key: string]: unknown };

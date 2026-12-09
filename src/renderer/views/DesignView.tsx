@@ -47,12 +47,11 @@ import { insertPdf } from '../editor/pickPdf';
 import { PdfCropOverlay } from '../components/PdfCropOverlay';
 import { PdfPageDialog } from '../components/PdfPageDialog';
 import { pixelsPerMm } from '../../printer/models';
-import { rollEditorSize, rollStore, applyRollSize } from '../state/roll';
+import { rollEditorSize, rollPrintArea, rollStore, applyRollSize } from '../state/roll';
 import { SOURCE_TEXT } from '../components/LabelPicker';
 import { ElementMenu } from '../components/ElementMenu';
 import { TabStrip } from '../components/TabStrip';
 import { PrintAreaOverlay } from '../components/PrintAreaOverlay';
-import { printArea } from '../../printer/printArea';
 import { t, tn, tr } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
 import { api } from '../api';
@@ -263,7 +262,7 @@ function Stage() {
   usePrinter();
   useEditor();
   const model = activeModel();
-  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180);
+  const area = rollPrintArea(editor.widthMm, editor.heightMm, model, settings.flip180, undefined, template.rollProfileBarcode);
 
   // Fit label to window. A layout effect before the one that loads the label, so that the fit of a
   // tab that shows for the first time (at start too) never comes before this listener.

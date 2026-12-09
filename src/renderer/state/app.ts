@@ -381,10 +381,20 @@ export function isLabelOpen(id: string): boolean {
 }
 
 /** A new, empty label in a new tab, from the New label dialog. */
-export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string): Promise<void> {
+export async function newTemplate(
+  widthMm: number,
+  heightMm: number,
+  labelType?: number,
+  cornerRadiusMm?: number,
+  name?: string,
+  rollProfileBarcode?: string,
+): Promise<void> {
   const size = clampLabelSize(widthMm, heightMm);
   const label = emptyTemplate(size.widthMm, size.heightMm, labelType);
   if (cornerRadiusMm !== undefined) label.cornerRadiusMm = cornerRadiusMm;
+  // Persist special material geometry with the label. This lets the editor and
+  // print preview reproduce the roll without a connected printer.
+  label.rollProfileBarcode = rollProfileBarcode;
   if (name?.trim()) label.name = name.trim().slice(0, 200);
   // A new label always gets its own tab, also next to the app's own blank tab.
   addTab({ key: newId(), template: label, dirty: false, dataset: appStore.get().dataset }, { replace: false });
