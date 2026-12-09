@@ -114,21 +114,47 @@ export function hasConfirmedLabels(model: PrinterModel): boolean {
  */
 export function noPrintEdges(l: Pick<LabelProduct, 'noPrintMm'>, model: PrinterModel): NoPrintEdges | undefined {
   const p = l.noPrintMm;
-  if (!p || !(p.headStart || p.headEnd || p.front || p.back)) return undefined;
-  const direction = isRotated(model) ? model.printDirection : 0;
-  // The screen edge that becomes each edge of the printed label.
-  const side: Record<keyof RollNoPrint, keyof NoPrintEdges> =
-    direction === 90
-      ? { headStart: 'bottom', headEnd: 'top', front: 'left', back: 'right' }
-      : direction === 270
-        ? { headStart: 'top', headEnd: 'bottom', front: 'right', back: 'left' }
-        : { headStart: 'left', headEnd: 'right', front: 'top', back: 'bottom' };
+  if (!p) return undefined;
+  const side = screenSides(model);
   const edges: NoPrintEdges = {};
-  for (const k of ['headStart', 'headEnd', 'front', 'back'] as const) {
+  for (const k of ROLL_SIDES) {
     const mm = p[k];
     if (mm && mm > 0) edges[side[k]] = mm;
   }
-  return edges;
+  return Object.keys(edges).length ? edges : undefined;
+}
+
+/** The parts that do not print as the printer sees the label, from edges on screen (the reverse of noPrintEdges). */
+export function rollNoPrint(edges: NoPrintEdges | undefined, model: PrinterModel): RollNoPrint {
+  const side = screenSides(model);
+  const out: RollNoPrint = {};
+  for (const k of ROLL_SIDES) {
+    const mm = edges?.[side[k]];
+    if (mm && mm > 0) out[k] = mm;
+  }
+  return out;
+}
+
+const ROLL_SIDES = ['headStart', 'headEnd', 'front', 'back'] as const;
+
+/** The screen edge that becomes each edge of the printed label. */
+function screenSides(model: PrinterModel): Record<keyof RollNoPrint, keyof NoPrintEdges> {
+  const direction = isRotated(model) ? model.printDirection : 0;
+  if (direction === 90) return { headStart: 'bottom', headEnd: 'top', front: 'left', back: 'right' };
+  if (direction === 270) return { headStart: 'top', headEnd: 'bottom', front: 'right', back: 'left' };
+  return { headStart: 'left', headEnd: 'right', front: 'top', back: 'bottom' };
+}
+
+/** A RollNoPrint from a settings file: sides that are numbers from 0 to 500 mm. Others are dropped. */
+export function cleanRollNoPrint(v: unknown): RollNoPrint | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const raw = v as Record<string, unknown>;
+  const out: RollNoPrint = {};
+  for (const k of ROLL_SIDES) {
+    const n = raw[k];
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0 && n < MAX_ROLL_MM.length) out[k] = n;
+  }
+  return out;
 }
 
 /**

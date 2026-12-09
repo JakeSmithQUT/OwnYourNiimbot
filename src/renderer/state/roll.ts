@@ -1,8 +1,8 @@
 import { api } from '../api';
 import { createStore } from './store';
 import { printer, activeModel } from './printer';
-import { appStore, applyLabelSize, isTemplateBlank, toast } from './app';
-import { noPrintEdges, editorSize, findLabelByBarcode, findNoPrintLabel, labelName, reportedLength, rollSizeOk } from '../../printer/labels';
+import { appStore, applyLabelSize, isTemplateBlank, toast, updateSettings } from './app';
+import { noPrintEdges, editorSize, findLabelByBarcode, findNoPrintLabel, labelName, physicalSize, reportedLength, rollNoPrint, rollSizeOk, type RollNoPrint } from '../../printer/labels';
 import type { NoPrintEdges } from '../../printer/printArea';
 import { t } from '../i18n';
 
@@ -124,11 +124,60 @@ export function rollLabel(r: LoadedRoll): string {
   return labelName({ widthMm: r.widthMm, lengthMm: r.lengthMm, tailMm: r.tailMm, shape: r.tailMm ? 'cable' : undefined });
 }
 
-/** The edges of the loaded roll that do not print, on screen, if the roll list knows them (such as the clear film of a wrap label). */
+/** The edges of the loaded roll that do not print, on screen: saved by the user for its size, else from the roll list. */
 export function rollNoPrintEdges(r: LoadedRoll | undefined): NoPrintEdges | undefined {
   if (!r?.widthMm || !r.lengthMm) return undefined;
-  const known = findNoPrintLabel(r.widthMm, r.lengthMm, r.barcode);
-  return known ? noPrintEdges(known, activeModel()) : undefined;
+  return physicalNoPrintEdges(r.widthMm, r.lengthMm, r.barcode);
+}
+
+/** The key of a physical roll size in the saved parts that do not print. */
+function noPrintKey(widthMm: number, lengthMm: number): string {
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  return `${r2(widthMm)}x${r2(lengthMm)}`;
+}
+
+function physicalNoPrintEdges(widthMm: number, lengthMm: number, barcode?: string): NoPrintEdges | undefined {
+  const model = activeModel();
+  const saved = appStore.get().settings.noPrintBySize?.[noPrintKey(widthMm, lengthMm)];
+  if (saved) return noPrintEdges({ noPrintMm: saved }, model);
+  const known = findNoPrintLabel(widthMm, lengthMm, barcode);
+  return known ? noPrintEdges(known, model) : undefined;
+}
+
+/**
+ * The edges that do not print for a label of this size on screen, as a new
+ * label of that size gets them: saved by the user, else from the roll list.
+ */
+export function defaultNoPrintEdges(editorWidthMm: number, editorHeightMm: number): NoPrintEdges | undefined {
+  const p = physicalSize(editorWidthMm, editorHeightMm, activeModel());
+  const roll = rollStore.get().roll;
+  const isRoll = roll?.widthMm !== undefined && Math.abs(roll.widthMm - p.widthMm) < 0.3 && Math.abs((roll.lengthMm ?? 0) - p.lengthMm) < 0.3;
+  return physicalNoPrintEdges(p.widthMm, p.lengthMm, isRoll ? roll?.barcode : undefined);
+}
+
+/**
+ * Saves the edges as the default for labels of this size. Edges that are the
+ * same as the roll list gives remove the saved default.
+ */
+export function saveNoPrintForSize(editorWidthMm: number, editorHeightMm: number, edges: NoPrintEdges | undefined): void {
+  const model = activeModel();
+  const p = physicalSize(editorWidthMm, editorHeightMm, model);
+  const key = noPrintKey(p.widthMm, p.lengthMm);
+  const parts = rollNoPrint(edges, model);
+  const known = findNoPrintLabel(p.widthMm, p.lengthMm);
+  const saved = { ...appStore.get().settings.noPrintBySize };
+  if (sameParts(parts, known?.noPrintMm ?? {})) delete saved[key];
+  else saved[key] = parts;
+  updateSettings({ noPrintBySize: saved });
+}
+
+function sameParts(a: RollNoPrint, b: RollNoPrint): boolean {
+  return (['headStart', 'headEnd', 'front', 'back'] as const).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+}
+
+/** True when two sets of edges are the same. */
+export function sameNoPrintEdges(a: NoPrintEdges | undefined, b: NoPrintEdges | undefined): boolean {
+  return (['top', 'right', 'bottom', 'left'] as const).every((k) => (a?.[k] ?? 0) === (b?.[k] ?? 0));
 }
 
 /** `changed`: false when the app gives a new, empty label the roll size by itself, so that the label still counts as unchanged. */

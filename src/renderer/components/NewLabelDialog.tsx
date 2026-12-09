@@ -3,7 +3,7 @@ import { FilePlus2 } from 'lucide-react';
 import { appStore, newTemplate, nextUntitledName } from '../state/app';
 import { newLabelCornerRadius, newLabelDefaults } from '../state/newLabel';
 import { activeModel, usePrinter } from '../state/printer';
-import { rollNoPrintEdges, rollEditorSize, rollStore } from '../state/roll';
+import { defaultNoPrintEdges, rollNoPrintEdges, rollEditorSize, rollStore } from '../state/roll';
 import type { NoPrintEdges } from '../../printer/printArea';
 import { editor } from '../editor/EditorController';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
@@ -52,7 +52,7 @@ function SizeDialog() {
     if (size && near(size.widthMm, start.widthMm) && near(size.heightMm, start.heightMm)) return { w: size.widthMm, h: size.heightMm, noPrintMm: rollNoPrintEdges(r) };
     return { w: last.widthMm, h: last.heightMm, noPrintMm: last.noPrintMm };
   });
-  const noPrintMm = near(picked.w, w) && near(picked.h, h) ? picked.noPrintMm : undefined;
+  const noPrintMm = near(picked.w, w) && near(picked.h, h) ? picked.noPrintMm : defaultNoPrintEdges(w, h);
   const [name, setName] = useState(() => t('labels.untitled'));
   const nameEdited = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);

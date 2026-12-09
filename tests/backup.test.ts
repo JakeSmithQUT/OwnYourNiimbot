@@ -177,4 +177,11 @@ describe('imported settings', () => {
     expect(cleanSettings({ theme: 'pink', modelName: 'X9', variant: 'evil', threshold: '1', language: 'xx', flip180: 'yes' })).toEqual({});
     expect(cleanSettings('text')).toBeUndefined();
   });
+
+  it('keeps saved edges that do not print only for valid roll sizes and sides', () => {
+    const out = cleanSettings({
+      noPrintBySize: { '34x25': { headStart: 21, front: 'x', back: -2 }, '35.25x50': {}, 'nope': { headStart: 1 }, '1x1x1': { front: 1 }, '50x30': [3], __proto__: { headStart: 1 } },
+    });
+    expect(out).toEqual({ noPrintBySize: { '34x25': { headStart: 21 }, '35.25x50': {} } });
+  });
 });

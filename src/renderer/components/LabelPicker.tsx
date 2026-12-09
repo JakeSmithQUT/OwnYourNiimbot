@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { noPrintEdges, compatibleLabels, editorSize, hasConfirmedLabels, labelName, physicalSize, type LabelProduct } from '../../printer/labels';
+import { compatibleLabels, editorSize, hasConfirmedLabels, labelName, physicalSize, type LabelProduct } from '../../printer/labels';
 import type { NoPrintEdges } from '../../printer/printArea';
 import type { PrinterModel } from '../../printer/models';
-import { rollNoPrintEdges, rollLabel, rollStore, type LoadedRoll } from '../state/roll';
+import { defaultNoPrintEdges, rollNoPrintEdges, rollLabel, rollStore, type LoadedRoll } from '../state/roll';
 import { t } from '../i18n';
 import type { MessageKey } from '../../i18n/translate';
 
@@ -80,7 +80,10 @@ export function LabelPicker(props: {
         if (v === 'roll' && roll && rollSize) props.onPick({ ...rollSize, labelType: roll.labelType, noPrintMm: rollNoPrintEdges(roll) });
         else if (v.startsWith('cat:')) {
           const l = labels[Number(v.slice(4))];
-          if (l) props.onPick({ ...editorSize(l.widthMm, l.lengthMm, props.model), labelType: l.type, noPrintMm: noPrintEdges(l, props.model) });
+          if (l) {
+            const size = editorSize(l.widthMm, l.lengthMm, props.model);
+            props.onPick({ ...size, labelType: l.type, noPrintMm: defaultNoPrintEdges(size.widthMm, size.heightMm) });
+          }
         }
       }}
     >

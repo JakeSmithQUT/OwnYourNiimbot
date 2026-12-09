@@ -132,7 +132,7 @@ The right panel changes the page, the scale and the black and white mode. **Auto
 
 On some printers the print head is narrower than the roll. For example, the H1S prints 12 mm across a 15 mm roll. The editor shades the parts that do not print. If an element goes outside the print area, the right panel shows a warning: click **Fit into the print area** to move and shrink the design to fit.
 
-Some labels have a part that does not take print, such as the clear film of a self-laminating wrap label. Known rolls set it by themselves. For any other label, tick **Edges that do not print** in the Label panel and enter the size of each edge in mm.
+Some labels have a part that does not take print, such as the clear film of a self-laminating wrap label. Known rolls set it by themselves. For any other label, tick **Modify non-printable area** in the Label panel and enter the size of each edge in mm. **Save for** makes those edges the default for new labels of that size, and **Reset** goes back to the default.
 
 ## Batch printing from a spreadsheet
 

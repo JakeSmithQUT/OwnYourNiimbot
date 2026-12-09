@@ -23,6 +23,7 @@ import {
 } from './tabs';
 import type { PrintVariant } from '../../printer/models';
 import type { NoPrintEdges } from '../../printer/printArea';
+import type { RollNoPrint } from '../../printer/labels';
 import type { LanguageCode } from '../../i18n/languages';
 import { setLanguage, t, tn } from '../i18n';
 
@@ -46,6 +47,12 @@ export interface Settings {
    * the language of the system if it has it, else English.
    */
   language?: LanguageCode;
+  /**
+   * Parts that do not print, saved by the user for a roll size (labelKey of
+   * the physical size, without the type). They replace the parts from the roll
+   * list. An empty object means none.
+   */
+  noPrintBySize?: Record<string, RollNoPrint>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

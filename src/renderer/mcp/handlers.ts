@@ -5,7 +5,7 @@
 import { api, newId } from '../api';
 import { appStore, captureTemplate, openInTab } from '../state/app';
 import { activeModel, activeVariant, printer } from '../state/printer';
-import { rollEditorSize, rollLabel, rollNoPrintEdges, rollStore } from '../state/roll';
+import { defaultNoPrintEdges, rollEditorSize, rollLabel, rollNoPrintEdges, rollStore } from '../state/roll';
 import { buildPrintImage, monoToCanvas } from '../editor/render';
 import { validateTemplate } from '../editor/validate';
 import type { LabelTemplate } from '../editor/template';
@@ -14,7 +14,7 @@ import { BARCODE_FORMATS } from '../editor/objects';
 import { ICONS } from '../editor/icons';
 import { DESIGNS } from '../templates/catalogue';
 import { buildTemplate, fitFor } from '../templates/materialise';
-import { noPrintEdges, compatibleLabels, editorSize, labelName } from '../../printer/labels';
+import { compatibleLabels, editorSize, labelName } from '../../printer/labels';
 import { pixelsPerMm, printheadDots } from '../../printer/models';
 import { batteryPercent, type PrintPage } from '../../printer/client';
 import { LABEL_TYPE_NAMES } from '../../printer/protocol';
@@ -229,7 +229,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
         loaded_roll: roll ? rollEditorSize(roll) : null,
         rolls: compatibleLabels(model).map((l) => {
           const s = editorSize(l.widthMm, l.lengthMm, model);
-          return { name: labelName(l), width_mm: s.widthMm, height_mm: s.heightMm, label_type: LABEL_TYPE_NAMES[l.type] ?? l.type, ...areaData(areaFor(s.widthMm, s.heightMm, noPrintEdges(l, activeModel()))) };
+          return { name: labelName(l), width_mm: s.widthMm, height_mm: s.heightMm, label_type: LABEL_TYPE_NAMES[l.type] ?? l.type, ...areaData(areaFor(s.widthMm, s.heightMm, defaultNoPrintEdges(s.widthMm, s.heightMm))) };
         }),
       },
     };

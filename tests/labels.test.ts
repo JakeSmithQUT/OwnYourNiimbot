@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { savesAsNewLabel } from '../src/renderer/state/saveRules';
-import { noPrintEdges, compatibleLabels, editorSize, findLabelByBarcode, findNoPrintLabel, hasConfirmedLabels, LABELS, physicalSize, reportedLength, rollSizeOk } from '../src/printer/labels';
+import { noPrintEdges, compatibleLabels, editorSize, findLabelByBarcode, findNoPrintLabel, hasConfirmedLabels, LABELS, physicalSize, reportedLength, rollNoPrint, rollSizeOk } from '../src/printer/labels';
 import { validateTemplate } from '../src/renderer/editor/validate';
 import { findModelByName, MODELS } from '../src/printer/models';
 
@@ -111,6 +111,15 @@ describe('parts of a label that do not print', () => {
     expect(noPrintEdges(roll, { ...findModelByName('D110')!, printDirection: 270 })).toEqual({ top: 1, bottom: 2, right: 3, left: 4 });
     expect(noPrintEdges({}, findModelByName('M2 H')!)).toBeUndefined();
     expect(noPrintEdges({ noPrintMm: {} }, findModelByName('M2 H')!)).toBeUndefined();
+  });
+
+  it('turn back from the screen to the printer side for every print direction', () => {
+    const roll = { headStart: 1, headEnd: 2, front: 3, back: 4 };
+    for (const direction of [0, 90, 270]) {
+      const model = { ...findModelByName('D110')!, printDirection: direction };
+      expect(rollNoPrint(noPrintEdges({ noPrintMm: roll }, model), model)).toEqual(roll);
+    }
+    expect(rollNoPrint(undefined, findModelByName('M2 H')!)).toEqual({});
   });
 
   it('put the clear film of the M2 wrap labels at the left of the label', () => {

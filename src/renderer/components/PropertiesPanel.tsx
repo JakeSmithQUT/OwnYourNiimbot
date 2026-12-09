@@ -27,7 +27,7 @@ import { DEFAULT_IMAGE_SETTINGS, type ImageMode, type ImageSettings } from '../e
 import { mmToUnits, ptToUnits, unitsToMm, unitsToPt } from '../editor/units';
 import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
-import { rememberRoll, rollStore } from '../state/roll';
+import { defaultNoPrintEdges, rememberRoll, rollStore, sameNoPrintEdges, saveNoPrintForSize } from '../state/roll';
 import { physicalSize } from '../../printer/labels';
 import { cleanNoPrintEdges, printArea, shownNoPrintEdges, type NoPrintEdges } from '../../printer/printArea';
 import { LabelPicker } from './LabelPicker';
@@ -778,19 +778,22 @@ function TableProps({ obj }: { obj: LabelTable }) {
 }
 
 /**
- * Edges of the label that do not print, as the label shows on screen. With
- * "Turn the print 180°" on, the edges show mirrored, as the print area does.
+ * Changes the edges of the label that do not print, as the label shows on
+ * screen. With "Turn the print 180°" on, the edges show mirrored, as the print
+ * area does. The controls stay hidden until the user ticks the box.
  */
 function NoPrintEdgesField(props: {
   edges: NoPrintEdges | undefined;
+  defaults: NoPrintEdges | undefined;
   flip180: boolean;
   widthMm: number;
   heightMm: number;
   onChange: (edges: NoPrintEdges | undefined) => void;
+  onSave: () => void;
 }) {
   const shown = shownNoPrintEdges(props.edges, props.flip180) ?? {};
-  const [ticked, setTicked] = useState(false);
-  const open = ticked || Boolean(props.edges);
+  const [open, setOpen] = useState(false);
+  const isDefault = sameNoPrintEdges(props.edges, props.defaults);
   const setSide = (side: keyof NoPrintEdges, mm: number) => {
     const next = shownNoPrintEdges({ ...shown, [side]: mm }, props.flip180);
     props.onChange(cleanNoPrintEdges(next, props.widthMm, props.heightMm));
@@ -800,19 +803,13 @@ function NoPrintEdgesField(props: {
       <NumberInput unit="mm" min={0} max={Math.max(0, Math.floor(max - 1))} decimals={2} value={shown[key] ?? 0} onChange={(v) => setSide(key, v)} />
     </Field>
   );
+  const size = { width: Number(props.widthMm.toFixed(2)), height: Number(props.heightMm.toFixed(2)) };
   return (
     <>
       <div className="check-field">
-        <Check
-          checked={open}
-          onChange={(v) => {
-            setTicked(v);
-            if (!v) props.onChange(undefined);
-          }}
-        >
+        <Check checked={open} onChange={setOpen}>
           {t('props.label.noPrint')}
         </Check>
-        <small className="muted">{t('props.label.noPrintHint')}</small>
       </div>
       {open && (
         <>
@@ -823,6 +820,14 @@ function NoPrintEdgesField(props: {
           <div className="field-row">
             {side('left', 'props.label.noPrintLeft', props.widthMm)}
             {side('right', 'props.label.noPrintRight', props.widthMm)}
+          </div>
+          <div className="btn-row">
+            <button className="btn small" disabled={isDefault} title={t('props.label.noPrintSaveHint', size)} onClick={props.onSave}>
+              {t('props.label.noPrintSave', size)}
+            </button>
+            <button className="btn small" disabled={isDefault} title={t('props.label.noPrintResetHint')} onClick={() => props.onChange(cleanNoPrintEdges(props.defaults, props.widthMm, props.heightMm))}>
+              {t('props.label.noPrintReset')}
+            </button>
           </div>
         </>
       )}
@@ -879,12 +884,16 @@ function LabelProps() {
         </Field>
       </div>
       <NoPrintEdgesField
-        key={template.id || 'new'}
         edges={template.noPrintMm}
+        defaults={defaultNoPrintEdges(editor.widthMm, editor.heightMm)}
         flip180={settings.flip180}
         widthMm={editor.widthMm}
         heightMm={editor.heightMm}
         onChange={(noPrintMm) => setTemplate({ noPrintMm })}
+        onSave={() => {
+          saveNoPrintForSize(editor.widthMm, editor.heightMm, template.noPrintMm);
+          toast(t('props.label.noPrintSaved', { width: Number(editor.widthMm.toFixed(2)), height: Number(editor.heightMm.toFixed(2)) }), 'success');
+        }}
       />
       {area.clipped &&
         (outside.length ? (
