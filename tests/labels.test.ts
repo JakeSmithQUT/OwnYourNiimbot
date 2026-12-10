@@ -129,6 +129,10 @@ describe('parts of a label that do not print', () => {
     expect(noPrintEdges(findNoPrintLabel(42, 30)!, findModelByName('M3')!)).toEqual({ left: 27 });
   });
 
+  it('know the 34 × 25 mm wrap roll by its RFID barcode', () => {
+    expect(findLabelByBarcode('072026180')).toMatchObject({ widthMm: 34, lengthMm: 25, noPrintMm: { headStart: 21 }, series: ['M2', 'M3'] });
+  });
+
   it('are found for a roll that the printer reports', () => {
     expect(findNoPrintLabel(34, 25)).toMatchObject({ noPrintMm: { headStart: 21 } });
     // The same wrap label in white and in yellow.

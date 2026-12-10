@@ -1309,7 +1309,10 @@
    "M2",
    "M3"
   ],
-  "note": "self-laminating wrap"
+  "note": "self-laminating wrap",
+  "barcodes": [
+   "072026180"
+  ]
  },
  {
   "widthMm": 42,
