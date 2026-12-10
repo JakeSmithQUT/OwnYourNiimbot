@@ -12,7 +12,7 @@ import type { ToolBridge, WindowResult } from './mcp/tools';
 import { isAllowedExternal } from './links';
 import { systemDetails, systemNames } from './support';
 import { clearLog, log, logNow, readLog, startLog, writeLog, type LogLine } from './logFile';
-import { scrubValue } from '../common/privacy';
+import { scrubValue, withoutDetails } from '../common/privacy';
 import { releaseUrl } from './updateRules';
 import { channel } from './channel';
 import { appUserModelId, mcpServerName } from './channelRules';
@@ -179,7 +179,7 @@ function handle<A extends unknown[]>(channel: string, fn: (event: Electron.IpcMa
     try {
       return await fn(event, ...(args as A));
     } catch (err) {
-      log('warn', `${channel} failed: ${(err as Error)?.message ?? String(err)}`);
+      log('warn', `${channel} failed: ${withoutDetails((err as Error)?.message ?? String(err))}`);
       throw err;
     }
   });
@@ -248,7 +248,7 @@ function createWindow(): void {
   win.webContents.on('preload-error', (_e, _path, err) => log('error', `The preload script failed: ${err.message}`));
   win.webContents.on('console-message', (event) => {
     const e = event as unknown as { level?: string | number; message?: string };
-    if (e.level === 'error' || e.level === 3) log('error', `Window console: ${String(e.message)}`, 'window');
+    if (e.level === 'error' || e.level === 3) log('error', `Window console: ${withoutDetails(String(e.message))}`, 'window');
   });
   // Before the window closes, the page writes the open tabs, so that they come back at the next start.
   let flushed = false;
@@ -571,7 +571,9 @@ function registerIpc(): void {
       filters: [{ name: tm('main.support.fileType'), extensions: ['json'] }],
     });
     if (result.canceled || !result.filePath) return false;
-    await writeFile(result.filePath, text, 'utf8');
+    // Only the user can read the file on macOS and Linux, as with an export.
+    await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 });
+    if (process.platform !== 'win32') await chmod(result.filePath, 0o600).catch(() => undefined);
     return true;
   });
 

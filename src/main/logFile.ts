@@ -6,7 +6,7 @@
 // file itself holds no names, paths, label content or serial numbers. The file
 // rotates at 1 MB and keeps four files: app.log is the newest.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { scrubText, type PrivateNames } from '../common/privacy';
@@ -32,13 +32,25 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let written = 0;
 
 const fileName = (i: number) => (i === 0 ? 'app.log' : `app.${i}.log`);
+/** Only the user can read the log files on macOS and Linux. */
+const FILE_OPTIONS = { encoding: 'utf8', mode: 0o600 } as const;
 
 /** Starts the log in this folder. `privateNames` are taken out of every line. */
 export function startLog(folder: string, privateNames: PrivateNames): void {
   dir = folder;
   names = privateNames;
   try {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    // Files from an earlier version can have wider permissions.
+    if (process.platform !== 'win32') {
+      for (let i = 0; i < FILES; i++) {
+        try {
+          chmodSync(join(dir, fileName(i)), 0o600);
+        } catch {
+          // The file does not exist.
+        }
+      }
+    }
     written = existsSync(join(dir, fileName(0))) ? statSync(join(dir, fileName(0))).size : 0;
   } catch {
     dir = undefined;
@@ -73,7 +85,7 @@ function flushPending(): Promise<void> {
   const target = dir;
   queue = queue.then(async () => {
     if (written + Buffer.byteLength(text) > MAX_BYTES) rotate();
-    await appendFile(join(target, fileName(0)), text, 'utf8').catch(() => undefined);
+    await appendFile(join(target, fileName(0)), text, FILE_OPTIONS).catch(() => undefined);
     written += Buffer.byteLength(text);
   });
   return queue;
@@ -100,7 +112,7 @@ export function logNow(level: LogLevel, text: string): void {
   pending.push(formatLine({ time: Date.now(), source: 'main', level, text }));
   try {
     const text = pending.join('');
-    appendFileSync(join(dir, fileName(0)), text, 'utf8');
+    appendFileSync(join(dir, fileName(0)), text, FILE_OPTIONS);
     written += Buffer.byteLength(text);
   } catch {
     // Nothing more can be done in a crash.

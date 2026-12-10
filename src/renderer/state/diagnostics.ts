@@ -6,6 +6,7 @@
 // that this file makes hold no label content.
 
 import { api } from '../api';
+import { messageKey } from '../i18n';
 import { redactLogText } from '../../printer/redact';
 import type { LogEntry } from '../../printer/client';
 
@@ -52,7 +53,8 @@ export function logEvent(level: Level, text: string, source: Line['source'] = 'w
 export function recordEvent(kind: AppEvent['kind'], text: string): void {
   events.push({ time: Date.now(), kind, text: text.slice(0, 2000) });
   if (events.length > 200) events.splice(0, events.length - 200);
-  logEvent('error', kind === 'message' ? `Message: ${text}` : text);
+  // A message to the user can hold names and file content: only its key goes in the log.
+  logEvent('error', kind === 'message' ? `Message: ${messageKey(text) ?? `text that is not from the app (${text.length} characters)`}` : text);
 }
 
 export function recentEvents(): AppEvent[] {

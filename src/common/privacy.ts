@@ -88,6 +88,8 @@ export function scrubNames(text: string, names: PrivateNames = {}): string {
  */
 export function scrubText(text: string, names: PrivateNames = {}): string {
   let out = scrubNames(text, names);
+  // Data addresses hold file content, such as a label image.
+  out = out.replace(/\bdata:[^\s'"<>]*/gi, '[data]');
   // Web addresses: only the address of a known host stays.
   out = out.replace(/\b(?:https?|wss?|ftp):\/\/([^\s/'"<>]+)[^\s'"<>]*/gi, (m, host: string) => {
     const h = host.replace(/^[^@]*@/, '').replace(/:\d+$/, '').toLowerCase();
@@ -121,7 +123,7 @@ export function scrubText(text: string, names: PrivateNames = {}): string {
  */
 export function scrubValue<T>(value: T, names: PrivateNames = {}): T {
   const clean = (s: string) => {
-    let out = scrubNames(s, names);
+    let out = scrubNames(s, names).replace(/\bdata:[^\s'"<>]*/gi, '[data]');
     out = out.replace(/\b(?:https?|wss?):\/\/([^\s/'"<>]+)[^\s'"<>]*/gi, (m, host: string) => (KNOWN_HOSTS.has(host.replace(/:\d+$/, '').toLowerCase()) ? m : '[url]'));
     out = scrubPaths(out);
     return out;
@@ -133,4 +135,16 @@ export function scrubValue<T>(value: T, names: PrivateNames = {}): T {
     return v;
   };
   return walk(value) as T;
+}
+
+/**
+ * Keeps the start of an error message, up to the first ": ", and drops the
+ * rest. Messages such as "The label did not load: <reason>" put names, values
+ * and file content after the colon. Text without a colon is cut at 200
+ * characters.
+ */
+export function withoutDetails(text: string): string {
+  const i = text.indexOf(': ');
+  if (i >= 0 && i <= 200) return `${text.slice(0, i)}: [details]`;
+  return text.length > 200 ? `${text.slice(0, 200)} [details]` : text;
 }

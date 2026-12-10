@@ -366,7 +366,8 @@ export function startMcpHandlers(): void {
     fn((args ?? {}) as Record<string, unknown>)
       .then((result) => api.mcp.reply(id, { ok: true, result }))
       .catch((err: unknown) => {
-        logEvent('warn', `Assistant call ${tool} failed: ${(err as Error)?.message ?? String(err)}`);
+        // The message can name data columns or label text, so only its kind goes in the log.
+        logEvent('warn', `Assistant call ${/^[a-z_]{1,40}$/.test(tool) ? tool : 'unknown tool'} failed (${err instanceof Error ? err.name : typeof err})`);
         api.mcp.reply(id, { ok: false, error: (err as Error)?.message ?? String(err) });
       });
   });

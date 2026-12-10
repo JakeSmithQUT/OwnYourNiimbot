@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { scrubText } from '../src/common/privacy';
+import { scrubText, withoutDetails } from '../src/common/privacy';
 import { clearLog, formatLine, log, logNow, readLog, startLog, writeLog } from '../src/main/logFile';
 
 const names = { home: 'C:\\Users\\jsmith', user: 'jsmith', host: 'DESKTOP-ABC123', values: ['I810050354'] };
@@ -105,5 +105,24 @@ describe('the troubleshooting log file', () => {
     await clearLog();
     expect(readdirSync(dir)).toEqual([]);
     expect(await readLog()).toEqual([]);
+  });
+});
+
+describe('error messages in the troubleshooting log', () => {
+  it('takes out data addresses, such as a label image', () => {
+    expect(scrubText('Bad image data:image/png;base64,iVBORw0KGgoAAAANSUhEUg== here')).toBe('Bad image [data] here');
+  });
+
+  it('keeps only the start of a message with details', () => {
+    expect(withoutDetails('The label needs values for: Home address, Bank account')).toBe('The label needs values for: [details]');
+    expect(withoutDetails('ENOENT: no such file or directory')).toBe('ENOENT: [details]');
+    expect(withoutDetails('Short message')).toBe('Short message');
+    expect(withoutDetails('x'.repeat(300))).toBe(`${'x'.repeat(200)} [details]`);
+  });
+
+  it('names a message of the app by its key, and nothing else', async () => {
+    const { messageKey, t } = await import('../src/renderer/i18n');
+    expect(messageKey(t('tabs.saveFailed', { error: 'Acme payroll' }))).toBe('tabs.saveFailed');
+    expect(messageKey('The label needs values for: Home address, Bank account')).toBeUndefined();
   });
 });
