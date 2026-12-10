@@ -67,6 +67,7 @@ export const views = {
   'print.tooMany': 'One print job can have up to {max} labels. Print fewer copies, or print the data in parts with From and To.',
   'print.cancelled': 'The print job was cancelled.',
   'print.shaded': 'The shaded parts do not print.',
+  'print.turned': 'The design is turned 90°. The printer turns it back, so it prints sideways on the roll.',
   'print.previewIndex': 'Label {number} of {total}',
   'print.previewNote': 'Preview at {dpi} dpi, as the printer receives it',
   'print.progress': '{message} · {printed} of {total}',

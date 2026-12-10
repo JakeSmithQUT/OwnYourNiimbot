@@ -235,6 +235,7 @@ export function PrintDialog(props: { onClose: () => void }) {
               <PrintAreaOverlay widthMm={template.widthMm} heightMm={template.heightMm} area={printArea(template.widthMm, template.heightMm, layoutModel, flip, template.noPrintMm)} />
             </div>
             {printArea(template.widthMm, template.heightMm, layoutModel, flip, template.noPrintMm).clipped && <p className="muted small-note">{t('print.shaded')}</p>}
+            {template.turned && <p className="muted small-note">{t('print.turned')}</p>}
             {records.length > 1 && (
               <div className="btn-row">
                 <button className="btn small icon" disabled={previewIndex === 0} onClick={() => setPreviewIndex(previewIndex - 1)}>
