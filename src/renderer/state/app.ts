@@ -392,10 +392,11 @@ export function isLabelOpen(id: string): boolean {
 }
 
 /** A new, empty label in a new tab, from the New label dialog. */
-export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string, noPrintMm?: NoPrintEdges): Promise<void> {
+export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string, noPrintMm?: NoPrintEdges, turned?: boolean): Promise<void> {
   const size = clampLabelSize(widthMm, heightMm);
   const label = emptyTemplate(size.widthMm, size.heightMm, labelType);
   if (noPrintMm) label.noPrintMm = noPrintMm;
+  if (turned) label.turned = true;
   if (cornerRadiusMm !== undefined) label.cornerRadiusMm = cornerRadiusMm;
   if (name?.trim()) label.name = name.trim().slice(0, 200);
   // A new label always gets its own tab, also next to the app's own blank tab.

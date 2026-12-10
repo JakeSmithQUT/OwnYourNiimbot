@@ -276,6 +276,7 @@ export function validateTemplate(input: unknown): LabelTemplate {
     labelType,
     modelName: typeof raw.modelName === 'string' ? raw.modelName.slice(0, 50) : undefined,
     noPrintMm: cleanNoPrintEdges(raw.noPrintMm, widthMm, heightMm),
+    turned: raw.turned === true ? true : undefined,
     // Only the object list is kept. Canvas-level images and overlays are dropped.
     canvas: { version: typeof canvas.version === 'string' ? canvas.version.slice(0, 20) : '6', objects: canvas.objects },
     dataset: validDataset(raw.dataset),

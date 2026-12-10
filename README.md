@@ -134,6 +134,8 @@ On some printers the print head is narrower than the roll. For example, the H1S 
 
 Some labels have a part that does not take print, such as the clear film of a self-laminating wrap label. Known rolls set it by themselves. For any other label, tick **Modify non-printable area** in the Label panel and enter the size of each edge in mm. **Save for** makes those edges the default for new labels of that size, and **Reset** goes back to the default.
 
+To design a label turned by 90°, tick **Turn the design 90°** in the Label panel. The label shows turned on screen and the print turns it back, so it prints the same way round. For example, on a wrap label the white part shows at the top, and text reads along the cable. A new label takes the setting of the last label.
+
 ## Batch printing from a spreadsheet
 
 Print one label for each row of a spreadsheet, for example name badges, asset tags or server labels.

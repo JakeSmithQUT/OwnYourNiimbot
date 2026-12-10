@@ -89,7 +89,7 @@ export function summarizeElement(o: unknown, depth = 0): Raw {
 }
 
 /** A label: its size and settings and the layout of its elements. */
-export function summarizeLabel(t: Pick<LabelTemplate, 'widthMm' | 'heightMm' | 'labelType' | 'cornerRadiusMm' | 'noPrintMm' | 'modelName' | 'canvas' | 'dataset'>): Raw {
+export function summarizeLabel(t: Pick<LabelTemplate, 'widthMm' | 'heightMm' | 'labelType' | 'cornerRadiusMm' | 'noPrintMm' | 'turned' | 'modelName' | 'canvas' | 'dataset'>): Raw {
   const objects = Array.isArray(t.canvas?.objects) ? t.canvas.objects : [];
   return {
     widthMm: t.widthMm,
@@ -97,6 +97,7 @@ export function summarizeLabel(t: Pick<LabelTemplate, 'widthMm' | 'heightMm' | '
     labelType: t.labelType,
     cornerRadiusMm: t.cornerRadiusMm,
     noPrintMm: t.noPrintMm,
+    turned: t.turned,
     modelName: t.modelName,
     dataset: t.dataset ? { columns: t.dataset.columns.length, rows: t.dataset.rows.length } : undefined,
     elements: objects.slice(0, 500).map((o) => summarizeElement(o)),

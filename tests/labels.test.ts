@@ -109,13 +109,15 @@ describe('parts of a label that do not print', () => {
     // Printers that feed the label sideways.
     expect(noPrintEdges(roll, { ...findModelByName('D110')!, printDirection: 90 })).toEqual({ bottom: 1, top: 2, left: 3, right: 4 });
     expect(noPrintEdges(roll, { ...findModelByName('D110')!, printDirection: 270 })).toEqual({ top: 1, bottom: 2, right: 3, left: 4 });
+    // A design turned 90° on a printer that feeds sideways (see turnedModel).
+    expect(noPrintEdges(roll, { ...findModelByName('D110')!, printDirection: 180 })).toEqual({ right: 1, left: 2, bottom: 3, top: 4 });
     expect(noPrintEdges({}, findModelByName('M2 H')!)).toBeUndefined();
     expect(noPrintEdges({ noPrintMm: {} }, findModelByName('M2 H')!)).toBeUndefined();
   });
 
   it('turn back from the screen to the printer side for every print direction', () => {
     const roll = { headStart: 1, headEnd: 2, front: 3, back: 4 };
-    for (const direction of [0, 90, 270]) {
+    for (const direction of [0, 90, 180, 270]) {
       const model = { ...findModelByName('D110')!, printDirection: direction };
       expect(rollNoPrint(noPrintEdges({ noPrintMm: roll }, model), model)).toEqual(roll);
     }
@@ -153,5 +155,12 @@ describe('parts of a label that do not print', () => {
     expect(validateTemplate({ ...base, noPrintMm: { bottom: 40, top: -1, left: 'x', right: 5 } }).noPrintMm).toEqual({ right: 5 });
     expect(validateTemplate({ ...base, noPrintMm: [21] }).noPrintMm).toBeUndefined();
     expect(validateTemplate(base).noPrintMm).toBeUndefined();
+  });
+
+  it('keep a design turned 90° only when the file says true', () => {
+    const base = { widthMm: 25, heightMm: 34, canvas: { objects: [] } };
+    expect(validateTemplate({ ...base, turned: true }).turned).toBe(true);
+    expect(validateTemplate({ ...base, turned: 'yes' }).turned).toBeUndefined();
+    expect(validateTemplate(base).turned).toBeUndefined();
   });
 });

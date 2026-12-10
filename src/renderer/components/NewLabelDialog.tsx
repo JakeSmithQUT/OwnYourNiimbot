@@ -3,6 +3,7 @@ import { FilePlus2 } from 'lucide-react';
 import { appStore, newTemplate, nextUntitledName } from '../state/app';
 import { newLabelCornerRadius, newLabelDefaults } from '../state/newLabel';
 import { activeModel, usePrinter } from '../state/printer';
+import { turnedModel } from '../../printer/models';
 import { defaultNoPrintEdges, rollNoPrintEdges, rollEditorSize, rollStore } from '../state/roll';
 import type { NoPrintEdges } from '../../printer/printArea';
 import { editor } from '../editor/EditorController';
@@ -23,7 +24,6 @@ const close = () => appStore.set({ newLabel: undefined });
  */
 function SizeDialog() {
   usePrinter();
-  const model = activeModel();
   const { roll } = rollStore.use();
   // The values of the open label when the dialog opens. The editor has the size while the design view is open.
   const [last] = useState(() => {
@@ -35,11 +35,14 @@ function SizeDialog() {
       labelType: template.labelType,
       cornerRadiusMm: template.cornerRadiusMm,
       noPrintMm: template.noPrintMm,
+      turned: template.turned,
     };
   });
+  // A new label is turned as the last label is ("Turn the design 90°"), so its size and edges stay right.
+  const model = turnedModel(activeModel(), last.turned);
   const [start] = useState(() => {
     const r = rollStore.get().roll;
-    const size = r ? rollEditorSize(r) : undefined;
+    const size = r ? rollEditorSize(r, model) : undefined;
     return newLabelDefaults(last, size && { ...size, labelType: r?.labelType }, appStore.get().settings.autoLabelSize);
   });
   const [w, setW] = useState(start.widthMm);
@@ -48,11 +51,11 @@ function SizeDialog() {
   // The clear edges of a wrap label belong to the size that they came with. A size that the user types has none.
   const [picked, setPicked] = useState<{ w: number; h: number; noPrintMm?: NoPrintEdges }>(() => {
     const r = rollStore.get().roll;
-    const size = r ? rollEditorSize(r) : undefined;
-    if (size && near(size.widthMm, start.widthMm) && near(size.heightMm, start.heightMm)) return { w: size.widthMm, h: size.heightMm, noPrintMm: rollNoPrintEdges(r) };
+    const size = r ? rollEditorSize(r, model) : undefined;
+    if (size && near(size.widthMm, start.widthMm) && near(size.heightMm, start.heightMm)) return { w: size.widthMm, h: size.heightMm, noPrintMm: rollNoPrintEdges(r, model) };
     return { w: last.widthMm, h: last.heightMm, noPrintMm: last.noPrintMm };
   });
-  const noPrintMm = near(picked.w, w) && near(picked.h, h) ? picked.noPrintMm : defaultNoPrintEdges(w, h);
+  const noPrintMm = near(picked.w, w) && near(picked.h, h) ? picked.noPrintMm : defaultNoPrintEdges(w, h, model);
   const [name, setName] = useState(() => t('labels.untitled'));
   const nameEdited = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -66,14 +69,14 @@ function SizeDialog() {
   useLayoutEffect(() => {
     if (!nameEdited.current && document.activeElement === nameRef.current) nameRef.current?.select();
   }, [name]);
-  const rollSize = roll ? rollEditorSize(roll) : undefined;
+  const rollSize = roll ? rollEditorSize(roll, model) : undefined;
   const rollChosen = Boolean(rollSize && near(rollSize.widthMm, w) && near(rollSize.heightMm, h));
 
   const create = async () => {
-    await newTemplate(w, h, labelType, newLabelCornerRadius(last, w, h), name.trim() || (await nextUntitledName()), noPrintMm);
+    await newTemplate(w, h, labelType, newLabelCornerRadius(last, w, h), name.trim() || (await nextUntitledName()), noPrintMm, last.turned);
     // The design view no longer needs to offer the roll size when the new label has it.
     const { suggestion } = rollStore.get();
-    const offered = suggestion ? rollEditorSize(suggestion) : undefined;
+    const offered = suggestion ? rollEditorSize(suggestion, model) : undefined;
     if (offered && near(offered.widthMm, w) && near(offered.heightMm, h)) rollStore.set({ suggestion: undefined });
     close();
   };

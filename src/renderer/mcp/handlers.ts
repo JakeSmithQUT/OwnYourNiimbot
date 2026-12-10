@@ -15,7 +15,7 @@ import { ICONS } from '../editor/icons';
 import { DESIGNS } from '../templates/catalogue';
 import { buildTemplate, fitFor } from '../templates/materialise';
 import { compatibleLabels, editorSize, labelName } from '../../printer/labels';
-import { pixelsPerMm, printheadDots } from '../../printer/models';
+import { pixelsPerMm, printheadDots, turnedModel } from '../../printer/models';
 import { batteryPercent, type PrintPage } from '../../printer/client';
 import { LABEL_TYPE_NAMES } from '../../printer/protocol';
 import type { HistoryEntry } from '../components/PrintDialog';
@@ -67,8 +67,8 @@ function hasSerial(t: LabelTemplate): boolean {
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** The printable area of a label size on the active printer, with the "Turn the print 180°" setting. */
-function areaFor(widthMm: number, heightMm: number, noPrintMm?: NoPrintEdges): PrintArea {
-  return printArea(widthMm, heightMm, activeModel(), appStore.get().settings.flip180, noPrintMm);
+function areaFor(widthMm: number, heightMm: number, noPrintMm?: NoPrintEdges, turned?: boolean): PrintArea {
+  return printArea(widthMm, heightMm, turnedModel(activeModel(), turned), appStore.get().settings.flip180, noPrintMm);
 }
 
 function areaData(a: PrintArea) {
@@ -96,7 +96,7 @@ async function outsideElements(t: LabelTemplate, a: PrintArea): Promise<{ index:
 
 /** The print area of a label and the elements that go outside it, for the tool results. */
 async function areaReport(t: LabelTemplate) {
-  const a = areaFor(t.widthMm, t.heightMm, t.noPrintMm);
+  const a = areaFor(t.widthMm, t.heightMm, t.noPrintMm, t.turned);
   const outside = await outsideElements(t, a);
   return {
     ...areaData(a),
@@ -130,7 +130,7 @@ async function preview(t: LabelTemplate, record?: Record<string, string>): Promi
   const { preview: mono } = await buildPrintImage(t, model, { index: 0, row: record, now: new Date() }, { threshold: appStore.get().settings.threshold });
   const canvas = monoToCanvas(mono);
   // Grey out the parts that the print head cannot reach, so that the assistant can see them.
-  const a = areaFor(t.widthMm, t.heightMm, t.noPrintMm);
+  const a = areaFor(t.widthMm, t.heightMm, t.noPrintMm, t.turned);
   if (a.clipped) {
     const ctx = canvas.getContext('2d')!;
     const sx = canvas.width / t.widthMm;
@@ -209,7 +209,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
           width_mm: template.widthMm,
           height_mm: template.heightMm,
           unsaved_changes: dirty,
-          ...areaData(areaFor(template.widthMm, template.heightMm, template.noPrintMm)),
+          ...areaData(areaFor(template.widthMm, template.heightMm, template.noPrintMm, template.turned)),
         },
         print_head_mm: r1(printheadDots(model) / pixelsPerMm(model.dpi)),
         prints_sideways: model.printDirection === 90 || model.printDirection === 270,

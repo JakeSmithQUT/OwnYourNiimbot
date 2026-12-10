@@ -77,12 +77,12 @@ export function LabelPicker(props: {
       value={value}
       onChange={(e) => {
         const v = e.target.value;
-        if (v === 'roll' && roll && rollSize) props.onPick({ ...rollSize, labelType: roll.labelType, noPrintMm: rollNoPrintEdges(roll) });
+        if (v === 'roll' && roll && rollSize) props.onPick({ ...rollSize, labelType: roll.labelType, noPrintMm: rollNoPrintEdges(roll, props.model) });
         else if (v.startsWith('cat:')) {
           const l = labels[Number(v.slice(4))];
           if (l) {
             const size = editorSize(l.widthMm, l.lengthMm, props.model);
-            props.onPick({ ...size, labelType: l.type, noPrintMm: defaultNoPrintEdges(size.widthMm, size.heightMm) });
+            props.onPick({ ...size, labelType: l.type, noPrintMm: defaultNoPrintEdges(size.widthMm, size.heightMm, props.model) });
           }
         }
       }}

@@ -90,6 +90,8 @@ export const editor = {
   'props.label.fit': 'Fit into the print area',
   'props.label.noPrintPart': 'The shaded edges of this label do not print.',
   'props.label.noPrint': 'Modify non-printable area',
+  'props.label.turned': 'Turn the design 90°',
+  'props.label.turnedHint': 'Design the label turned by 90° on screen. The print turns it back, so the label prints the same way round. Use it to write along a cable on a wrap label.',
   'props.label.noPrintSave': 'Save for {width} × {height} mm',
   'props.label.noPrintSaveHint': 'New {width} × {height} mm labels get these edges.',
   'props.label.noPrintSaved': 'New {width} × {height} mm labels get these edges',

@@ -18,6 +18,11 @@ export interface LabelTemplate {
   modelName?: string;
   /** Edges of the label that do not print, such as the clear film of a wrap label (see NoPrintEdges). */
   noPrintMm?: NoPrintEdges;
+  /**
+   * The design shows turned by 90° on screen and the print turns it back (see
+   * turnedModel). For example, to write along a cable on a wrap label.
+   */
+  turned?: boolean;
   /** Fabric.js canvas JSON. */
   canvas: { objects?: unknown[]; [key: string]: unknown };
   dataset?: Dataset;

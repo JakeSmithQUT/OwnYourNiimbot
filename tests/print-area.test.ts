@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cleanNoPrintEdges, outsideArea, printArea, shownNoPrintEdges } from '../src/printer/printArea';
-import { noPrintEdges, editorSize, findNoPrintLabel } from '../src/printer/labels';
+import { noPrintEdges, editorSize, findNoPrintLabel, physicalSize, rollNoPrint } from '../src/printer/labels';
 import { fitToPrinthead, getPixel, rotateMono, type MonoImage } from '../src/printer/encoder';
-import { findModelByName, modelToRemember, pixelsPerMm, printheadDots, type PrinterModel } from '../src/printer/models';
+import { findModelByName, modelToRemember, pixelsPerMm, printheadDots, printRotation, turnedModel, type PrinterModel } from '../src/printer/models';
 
 /** A label image that is black inside the computed print area and white outside it. */
 function labelImage(widthMm: number, heightMm: number, model: PrinterModel, flip: boolean): { img: MonoImage; cols: number; rows: number } {
@@ -24,8 +24,7 @@ function labelImage(widthMm: number, heightMm: number, model: PrinterModel, flip
 /** Runs the real print pipeline and checks that every printed dot is black, so the area is exactly what prints. */
 function printsWholeArea(widthMm: number, heightMm: number, model: PrinterModel, flip = false): boolean {
   const { img } = labelImage(widthMm, heightMm, model, flip);
-  let rotation = model.printDirection === 90 || model.printDirection === 270 ? model.printDirection : 0;
-  if (flip) rotation += 180;
+  const rotation = printRotation(model) + (flip ? 180 : 0);
   const printed = fitToPrinthead(rotateMono(img, rotation), printheadDots(model), model.align);
   for (let y = 0; y < printed.rows; y++) for (let x = 0; x < printed.cols; x++) if (!getPixel(printed, x, y)) return false;
   return true;
@@ -117,13 +116,13 @@ describe('edges of a label that do not print', () => {
   it('match the edges of the printed image for every print direction', () => {
     // A dot on each screen edge that noPrintEdges gives must reach that edge of the image the printer gets.
     const base = findModelByName('D110')!;
-    for (const direction of [0, 90, 270]) {
+    for (const direction of [0, 90, 180, 270]) {
       for (const flip of [false, true]) {
         const model = { ...base, printDirection: direction };
         const cols = 8;
         const rows = 6;
         const at = (edge: string) => (edge === 'left' ? [0, 3] : edge === 'right' ? [cols - 1, 3] : edge === 'top' ? [4, 0] : [4, rows - 1]);
-        const rotation = ((direction === 90 || direction === 270 ? direction : 0) + (flip ? 180 : 0)) % 360;
+        const rotation = (printRotation(model) + (flip ? 180 : 0)) % 360;
         for (const [physical, edge] of [['headStart', 'left'], ['headEnd', 'right'], ['front', 'top'], ['back', 'bottom']] as const) {
           const shown = shownNoPrintEdges(noPrintEdges({ noPrintMm: { [physical]: 1 } }, model), flip)!;
           const screenEdge = Object.keys(shown)[0];
@@ -162,5 +161,58 @@ describe('edges of a label that do not print', () => {
     const a = printArea(25, 34, m2, false, { bottom: 21 });
     expect(outsideArea({ x: 2, y: 2, width: 20, height: 9 }, a)).toBe(false);
     expect(outsideArea({ x: 2, y: 10, width: 20, height: 9 }, a)).toBe(true);
+  });
+});
+
+describe('a design turned 90°', () => {
+  const m2 = findModelByName('M2 H')!;
+
+  it('turns the print direction by 90° and keeps everything else', () => {
+    expect(turnedModel(m2, false)).toBe(m2);
+    expect(turnedModel(m2, true)).toMatchObject({ name: 'M2 H', dpi: 300, printDirection: 90 });
+    expect(turnedModel(m2, true)).toBe(turnedModel(m2, true));
+    expect(printRotation(turnedModel(findModelByName('D110')!, true))).toBe(180);
+    expect(printRotation(turnedModel({ ...m2, printDirection: 270 }, true))).toBe(0);
+  });
+
+  it('shows the 34 × 25 mm wrap label upright, with the white part at the top', () => {
+    const model = turnedModel(m2, true);
+    const roll = findNoPrintLabel(34, 25)!;
+    const size = editorSize(roll.widthMm, roll.lengthMm, model);
+    expect(size).toEqual({ widthMm: 25, heightMm: 34 });
+    expect(physicalSize(size.widthMm, size.heightMm, model)).toEqual({ widthMm: 34, lengthMm: 25 });
+    const edges = noPrintEdges(roll, model);
+    expect(edges).toEqual({ bottom: 21 });
+    expect(rollNoPrint(edges, model)).toEqual({ headStart: 21 });
+    expect(printArea(25, 34, model, false, edges)).toMatchObject({ x: 0, y: 0, width: 25, height: 13, clipped: true, sideways: true });
+    // Turned 180°, the white part is at the bottom of the screen.
+    expect(printArea(25, 34, model, true, edges)).toMatchObject({ y: 21, height: 13 });
+  });
+
+  it('prints the top of the screen on the white part of the roll', () => {
+    // A dot at the top of the upright label must reach the head end of the printed image (its right side), as on the unturned label.
+    const model = turnedModel(m2, true);
+    const img: MonoImage = { cols: 8, rows: 12, bytesPerRow: 1, data: new Uint8Array(12) };
+    img.data[0] |= 0x80 >> 4;
+    const out = rotateMono(img, printRotation(model));
+    expect(out.cols).toBe(12);
+    let found = -1;
+    for (let y = 0; y < out.rows; y++) for (let x = 0; x < out.cols; x++) if (getPixel(out, x, y)) found = x;
+    expect(found).toBe(out.cols - 1);
+  });
+
+  it('matches the real print pipeline when turned, for every direction and alignment', () => {
+    for (const base of [findModelByName('H1S')!, findModelByName('B1')!]) {
+      for (const align of ['left', 'center', 'right'] as const) {
+        for (const printDirection of [0, 90, 270]) {
+          const m = turnedModel({ ...base, align, printDirection }, true);
+          for (const flip of [false, true]) {
+            for (const [w, h] of [[51.1, 15], [15, 51.1], [60, 52]]) {
+              expect(printsWholeArea(w, h, m, flip), `${base.name} ${align} ${printDirection} turned flip=${flip} ${w}x${h}`).toBe(true);
+            }
+          }
+        }
+      }
+    }
   });
 });

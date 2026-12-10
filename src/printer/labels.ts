@@ -1,5 +1,5 @@
 import catalogue from './labels.json';
-import { isRotated, type PrinterModel } from './models';
+import { isRotated, printRotation, type PrinterModel } from './models';
 import type { NoPrintEdges } from './printArea';
 import { t } from '../renderer/i18n';
 
@@ -139,7 +139,8 @@ const ROLL_SIDES = ['headStart', 'headEnd', 'front', 'back'] as const;
 
 /** The screen edge that becomes each edge of the printed label. */
 function screenSides(model: PrinterModel): Record<keyof RollNoPrint, keyof NoPrintEdges> {
-  const direction = isRotated(model) ? model.printDirection : 0;
+  const direction = printRotation(model);
+  if (direction === 180) return { headStart: 'right', headEnd: 'left', front: 'bottom', back: 'top' };
   if (direction === 90) return { headStart: 'bottom', headEnd: 'top', front: 'left', back: 'right' };
   if (direction === 270) return { headStart: 'top', headEnd: 'bottom', front: 'right', back: 'left' };
   return { headStart: 'left', headEnd: 'right', front: 'top', back: 'bottom' };

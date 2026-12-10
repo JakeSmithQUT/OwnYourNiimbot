@@ -3,7 +3,7 @@
 // print head width (see rotateMono and fitToPrinthead in encoder.ts). This
 // file gives the same area in label coordinates, as the label shows on screen.
 
-import { isRotated, pixelsPerMm, printheadDots, type PrinterModel } from './models';
+import { pixelsPerMm, printRotation, printheadDots, type PrinterModel } from './models';
 
 export interface PrintArea {
   /** Printable rectangle in millimetres, from the top-left corner of the label as it shows on screen. */
@@ -87,7 +87,7 @@ function headArea(widthMm: number, heightMm: number, model: PrinterModel, flip18
   const dpm = pixelsPerMm(model.dpi);
   const head = printheadDots(model);
   const headMm = head / dpm;
-  const rotation = (((isRotated(model) ? model.printDirection : 0) + (flip180 ? 180 : 0)) % 360 + 360) % 360;
+  const rotation = (printRotation(model) + (flip180 ? 180 : 0)) % 360;
   const sideways = rotation === 90 || rotation === 270;
   const acrossDots = Math.round((sideways ? heightMm : widthMm) * dpm);
   if (acrossDots <= head) return { x: 0, y: 0, width: widthMm, height: heightMm, clipped: false, headMm, sideways };

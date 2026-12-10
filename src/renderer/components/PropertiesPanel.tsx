@@ -28,7 +28,8 @@ import { mmToUnits, ptToUnits, unitsToMm, unitsToPt } from '../editor/units';
 import { appStore, applyLabelSize, markDirty, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
 import { defaultNoPrintEdges, rememberRoll, rollStore, sameNoPrintEdges, saveNoPrintForSize } from '../state/roll';
-import { physicalSize } from '../../printer/labels';
+import { noPrintEdges, physicalSize, rollNoPrint } from '../../printer/labels';
+import { turnedModel } from '../../printer/models';
 import { cleanNoPrintEdges, printArea, shownNoPrintEdges, type NoPrintEdges } from '../../printer/printArea';
 import { LabelPicker } from './LabelPicker';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
@@ -837,13 +838,22 @@ function NoPrintEdgesField(props: {
 
 function LabelProps() {
   const { template, settings } = appStore.use();
-  const model = activeModel();
+  const printerModel = activeModel();
+  // The layout model: turned for a label with "Turn the design 90°". It has the name and settings of the printer.
+  const model = turnedModel(printerModel, template.turned);
   const { roll } = rollStore.use();
   usePrinter();
   const setSize = (w: number, h: number, labelType?: number, noPrintMm?: NoPrintEdges) => applyLabelSize(w, h, labelType, true, noPrintMm);
   const setTemplate = (patch: Partial<typeof template>) => {
     appStore.set({ template: { ...appStore.get().template, ...patch } });
     markDirty();
+  };
+  // Turning the design swaps the width and the height. The edges that do not print stay on the same part of the roll.
+  const setTurned = (turned: boolean) => {
+    const next = turnedModel(printerModel, turned);
+    const edges = template.noPrintMm ? noPrintEdges({ noPrintMm: rollNoPrint(template.noPrintMm, model) }, next) : undefined;
+    appStore.set({ template: { ...appStore.get().template, turned: turned || undefined } });
+    setSize(editor.heightMm, editor.widthMm, undefined, edges);
   };
   const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180, template.noPrintMm);
   // The print head cuts off part of the label, as opposed to only the clear film of a wrap label.
@@ -883,15 +893,20 @@ function LabelProps() {
           <NumberInput unit="mm" min={5} max={500} value={editor.heightMm} onChange={(v) => setSize(editor.widthMm, v, undefined, cleanNoPrintEdges(template.noPrintMm, editor.widthMm, v))} />
         </Field>
       </div>
+      <div className="check-field" title={t('props.label.turnedHint')}>
+        <Check checked={Boolean(template.turned)} onChange={setTurned}>
+          {t('props.label.turned')}
+        </Check>
+      </div>
       <NoPrintEdgesField
         edges={template.noPrintMm}
-        defaults={defaultNoPrintEdges(editor.widthMm, editor.heightMm)}
+        defaults={defaultNoPrintEdges(editor.widthMm, editor.heightMm, model)}
         flip180={settings.flip180}
         widthMm={editor.widthMm}
         heightMm={editor.heightMm}
         onChange={(noPrintMm) => setTemplate({ noPrintMm })}
         onSave={() => {
-          saveNoPrintForSize(editor.widthMm, editor.heightMm, template.noPrintMm);
+          saveNoPrintForSize(editor.widthMm, editor.heightMm, template.noPrintMm, model);
           toast(t('props.label.noPrintSaved', { width: Number(editor.widthMm.toFixed(2)), height: Number(editor.heightMm.toFixed(2)) }), 'success');
         }}
       />

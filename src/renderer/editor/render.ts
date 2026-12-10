@@ -4,7 +4,7 @@ import { LabelBarcode, LabelTable } from './objects';
 import { dateElementText, formatSerial, hasPlaceholders, substitute, substituteStyled, type RecordContext, type SerialSettings } from './placeholders';
 import { UNITS_PER_MM } from './units';
 import { fitToPrinthead, rgbaToMono, rotateMono, type MonoImage } from '../../printer/encoder';
-import { pixelsPerMm, printheadDots, type PrinterModel } from '../../printer/models';
+import { pixelsPerMm, printheadDots, printRotation, turnedModel, type PrinterModel } from '../../printer/models';
 import type { LabelTemplate } from './template';
 import { loadBundledFonts } from './bundledFonts';
 import { pdfBitmap } from './pdf';
@@ -122,8 +122,9 @@ export interface PrintImage {
   preview: MonoImage;
 }
 
+/** `model` is the printer model. A label with "Turn the design 90°" turns its image 90° more. */
 export async function buildPrintImage(
-  t: Pick<LabelTemplate, 'canvas' | 'widthMm' | 'heightMm'>,
+  t: Pick<LabelTemplate, 'canvas' | 'widthMm' | 'heightMm' | 'turned'>,
   model: PrinterModel,
   ctx: RecordContext,
   opts: PrintImageOptions = {},
@@ -132,7 +133,7 @@ export async function buildPrintImage(
   const c2d = canvas.getContext('2d')!;
   const data = c2d.getImageData(0, 0, canvas.width, canvas.height);
   const preview = rgbaToMono(data.data, canvas.width, canvas.height, { threshold: opts.threshold ?? 127 });
-  let rotation = model.printDirection === 90 || model.printDirection === 270 ? model.printDirection : 0;
+  let rotation: number = printRotation(turnedModel(model, t.turned));
   if (opts.flip180) rotation += 180;
   const rotated = rotateMono(preview, rotation);
   const mono = fitToPrinthead(rotated, printheadDots(model), model.align);
