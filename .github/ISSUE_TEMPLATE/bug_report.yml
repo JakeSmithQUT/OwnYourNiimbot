@@ -5,11 +5,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a problem. Short answers are fine.
+        Thanks for reporting a problem. Short answers are fine.
 
-        A support bundle helps the most. In the app, go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it.
+        Please add a support bundle. In the app, go to the Printer page and click Save support bundle. If the problem is with a print, try the print again first, so that the bundle has the printer log of it.
 
-        The bundle leaves out the content of your labels, label names, serial numbers, the Bluetooth address and your user name. It is a text file, so you can open it and read it before you post it. This page is public.
+        The bundle leaves out the content of your labels, label names, serial numbers, the Bluetooth address and your user name. You can open the file in a text editor and read it before you post it. **Issues are public.**
   - type: textarea
     id: what
     attributes:
