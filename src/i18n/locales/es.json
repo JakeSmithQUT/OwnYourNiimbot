@@ -800,6 +800,8 @@
   "state.dataName": "Datos",
   "state.roll.unknownSize": "Tamaño desconocido",
   "state.roll.sizeSet": "Tamaño de etiqueta establecido en {width} × {height} mm según el rollo cargado",
+  "changelog.1.15.1.b21s": "La B21S tiene su propio conjunto de comandos, por lo que una impresión ya no avanza parte de la siguiente etiqueta. Gracias a KornelJablonsky por encontrar la causa y probar la corrección.",
+  "changelog.1.15.1.bluetooth": "La aplicación también encuentra el canal Bluetooth de las impresoras cuyo firmware usa otros números de servicio.",
   "changelog.1.15.0.noPrint": "Las etiquetas pueden tener bordes que no se imprimen, como la película transparente de una etiqueta envolvente autolaminable. Los rollos conocidos los definen automáticamente, y «Modificar el área no imprimible» en el panel Etiqueta los cambia para cualquier etiqueta.",
   "changelog.1.15.0.turned": "«Girar el diseño 90°» en el panel Etiqueta muestra la etiqueta girada en pantalla y vuelve a girar la impresión, por ejemplo para escribir a lo largo de un cable en una etiqueta envolvente.",
   "changelog.1.15.0.rolls": "La lista de rollos tiene 29 rollos más, entre ellos las etiquetas envolventes autolaminables para la M2 y la M3. La M2 H ahora muestra el tamaño correcto para estos rollos.",

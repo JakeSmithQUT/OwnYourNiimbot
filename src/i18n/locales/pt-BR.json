@@ -800,6 +800,8 @@
   "state.dataName": "Dados",
   "state.roll.unknownSize": "Tamanho desconhecido",
   "state.roll.sizeSet": "Tamanho da etiqueta definido como {width} × {height} mm com base no rolo carregado",
+  "changelog.1.15.1.b21s": "A B21S tem seu próprio conjunto de comandos, então uma impressão não avança mais parte da próxima etiqueta. Obrigado a KornelJablonsky por encontrar a causa e testar a correção.",
+  "changelog.1.15.1.bluetooth": "O app agora também encontra o canal Bluetooth de impressoras cujo firmware usa outros números de serviço.",
   "changelog.1.15.0.noPrint": "As etiquetas podem ter bordas que não são impressas, como a película transparente de uma etiqueta envolvente autolaminada. Os rolos conhecidos definem essas bordas sozinhos, e “Modificar área não imprimível” no painel Etiqueta as altera para qualquer etiqueta.",
   "changelog.1.15.0.turned": "“Girar o design em 90°” no painel Etiqueta mostra a etiqueta girada na tela e gira a impressão de volta, por exemplo para escrever ao longo de um cabo em uma etiqueta envolvente.",
   "changelog.1.15.0.rolls": "A lista de rolos tem mais 29 rolos, entre eles as etiquetas envolventes autolaminadas para a M2 e a M3. A M2 H agora mostra o tamanho certo para esses rolos.",

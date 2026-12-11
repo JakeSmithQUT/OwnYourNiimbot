@@ -800,6 +800,8 @@
   "state.dataName": "Dati",
   "state.roll.unknownSize": "Dimensioni sconosciute",
   "state.roll.sizeSet": "Dimensioni dell'etichetta impostate su {width} × {height} mm in base al rotolo caricato",
+  "changelog.1.15.1.b21s": "La B21S ha un proprio set di comandi, quindi una stampa non fa più avanzare parte dell’etichetta successiva. Grazie a KornelJablonsky per aver trovato la causa e provato la correzione.",
+  "changelog.1.15.1.bluetooth": "L’app trova anche il canale Bluetooth delle stampanti il cui firmware usa altri numeri di servizio.",
   "changelog.1.15.0.noPrint": "Le etichette possono avere bordi che non vengono stampati, come la pellicola trasparente di un'etichetta avvolgente autolaminante. I rotoli noti li impostano da soli e \"Modifica l'area non stampabile\" nel pannello Etichetta li modifica per qualsiasi etichetta.",
   "changelog.1.15.0.turned": "\"Ruota il design di 90°\" nel pannello Etichetta mostra l'etichetta ruotata sullo schermo e riporta indietro la stampa, ad esempio per scrivere lungo un cavo su un'etichetta avvolgente.",
   "changelog.1.15.0.rolls": "L'elenco dei rotoli ha 29 rotoli in più, tra cui le etichette avvolgenti autolaminanti per M2 e M3. La M2 H ora mostra le dimensioni corrette per questi rotoli.",
