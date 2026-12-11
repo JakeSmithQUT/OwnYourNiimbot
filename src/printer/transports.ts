@@ -32,24 +32,19 @@ export const NIIMBOT_SERVICES = [
 ];
 
 /**
- * The channel of the printer: the first characteristic that sends notifications
- * and takes writes. The known UUID is tried first, then every service of the
- * device, so that a firmware with other UUIDs still works.
+ * The channel of the printer: in the known services, in the order above, the
+ * known characteristic or else the first characteristic that sends
+ * notifications and takes writes. Only these services are searched, so another
+ * service of the device, or a device that is not a printer, is never used.
  */
 async function findChannel(server: BluetoothRemoteGATTServer): Promise<BluetoothRemoteGATTCharacteristic | undefined> {
   const usable = (c: BluetoothRemoteGATTCharacteristic) =>
     (c.properties.notify || c.properties.indicate) && (c.properties.write || c.properties.writeWithoutResponse);
-  try {
-    const service = await server.getPrimaryService(NIIMBOT_SERVICE);
-    const known = await service.getCharacteristic(NIIMBOT_CHARACTERISTIC);
-    if (usable(known)) return known;
-  } catch {
-    // This firmware uses another service. The scan below finds it.
-  }
-  const services = await server.getPrimaryServices().catch(() => [] as BluetoothRemoteGATTService[]);
-  for (const service of services) {
+  for (const uuid of NIIMBOT_SERVICES) {
+    const service = await server.getPrimaryService(uuid).catch(() => undefined);
+    if (!service) continue;
     const characteristics = await service.getCharacteristics().catch(() => [] as BluetoothRemoteGATTCharacteristic[]);
-    const channel = characteristics.find(usable);
+    const channel = characteristics.find((c) => c.uuid === NIIMBOT_CHARACTERISTIC && usable(c)) ?? characteristics.find(usable);
     if (channel) return channel;
   }
   return undefined;

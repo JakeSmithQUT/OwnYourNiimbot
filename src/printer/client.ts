@@ -672,13 +672,13 @@ export class NiimbotClient {
 
   /**
    * Polls the print status until three answers in a row are the same, which is when the printer has
-   * finished feeding the labels of the job, and returns the page count that it reported.
+   * finished feeding the labels of the job.
    * The page count reaches the number of pages about 300 ms before the feed ends, so Print end sent
    * at that moment leaves a label half fed. The B21S needs this rule; see docs/protocol.md.
    */
-  private async waitForSettled(signal?: AbortSignal): Promise<number> {
+  private async waitForSettled(signal?: AbortSignal): Promise<void> {
     const deadline = Date.now() + MAX_SETTLE_MS;
-    let last = '';
+    let last: string | undefined;
     let same = 0;
     let pages = 0;
     const started = Date.now();
@@ -686,17 +686,18 @@ export class NiimbotClient {
       if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
       if (this.lastPrintError) throw this.lastPrintError;
       const p = await this.request(Req.PrintStatus, [1], [Res.PrintStatus], 1500).catch((e) => {
-        if (e instanceof PrintError) throw e;
+        // A lost connection ends the wait now, not at the deadline.
+        if (e instanceof PrintError || !this.transport) throw e;
         return undefined;
       });
-      if (p) {
+      if (p && p.data.length > 0) {
         pages = p.data.length >= 2 ? readU16(p.data) : pages;
         const answer = toHex(p.data);
         if (answer === last) {
           same++;
           if (same >= 2) {
             this.addLog('info', `Print status settled after ${Date.now() - started} ms, ${pages} page(s) counted by the printer`);
-            return pages;
+            return;
           }
         } else {
           last = answer;
@@ -706,7 +707,6 @@ export class NiimbotClient {
       await sleep(150);
     }
     this.addLog('info', 'The print status did not settle in time. Continuing.');
-    return pages;
   }
 }
 

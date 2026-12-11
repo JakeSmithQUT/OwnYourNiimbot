@@ -12,7 +12,7 @@ This document describes the protocol that the app uses to communicate with NIIMB
 
 The app uses Web Bluetooth and Web Serial in Electron. The main process shows the device lists in the app window. Refer to `src/main/main.ts`.
 
-The service and characteristic UUIDs above are the common ones, but they differ between firmware versions, so the app tries them first and then scans every service of the device for the first characteristic that notifies and takes writes. The picker asks for the services in `NIIMBOT_SERVICES`.
+The service and characteristic UUIDs above are the common ones, but they differ between firmware versions. The app looks in the known services of `NIIMBOT_SERVICES`, in order, and in each one takes the known characteristic or else the first characteristic that notifies and takes writes. It does not use other services, so a device that is not a printer is not written to. The picker asks for the same services.
 
 On Bluetooth, the app waits 10 ms between packets. The B21S command set sends the rows at the speed that the printer reports about itself, 20 ms between packets with a 15 ms pause after every 40 packets.
 
