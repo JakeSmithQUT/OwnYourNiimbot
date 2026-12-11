@@ -6,7 +6,10 @@ import { isLanguage } from '../i18n/languages';
 import { renameUntitled } from './state/app';
 import { restoreSession } from './state/session';
 import { loadBundledFonts } from './editor/bundledFonts';
+import { startDiagnostics } from './state/diagnostics';
 import './styles.css';
+
+startDiagnostics();
 
 /**
  * Loads the language before the first render, so that no English text shows

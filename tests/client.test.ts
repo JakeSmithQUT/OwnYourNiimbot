@@ -468,6 +468,13 @@ describe('label size from the printer', () => {
     expect(info?.lengthMm).toBe(30);
   });
 
+  it('takes the gap off the height for the M2 H', () => {
+    // Olli's M2 H reported its 50 × 30 mm roll as 50 × 33 mm with a 3 mm gap (issue 3).
+    expect(parsePaperInfo(new Uint8Array([0x00, 0x24, 0x01, 0x8c, 0x01, 0x00, 0x1e, 0x01, 0x4a, 0x02, 0x58, 0x01, 0xf4, 0x00, 0x00, 0x00, 0x00, 0x00]), 4608))
+      .toMatchObject({ widthMm: 50, lengthMm: 30, gapMm: 3 });
+    expect(parsePaperInfo(new Uint8Array(paperBytes(34, 28, 3)), 4608)?.lengthMm).toBe(25);
+  });
+
   it('ignores sizes that are larger than a label can be', () => {
     expect(parsePaperInfo(new Uint8Array(paperBytes(6000, 30, 2)), 4096)).toBeUndefined();
     expect(parsePaperInfo(new Uint8Array(paperBytes(50, 6000, 2)), 4096)).toBeUndefined();

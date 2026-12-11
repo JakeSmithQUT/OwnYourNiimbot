@@ -129,6 +129,8 @@ export class NiimbotClient {
   paperInfoSupported?: boolean;
   printing = false;
   log: LogEntry[] = [];
+  /** Called for each new log line, for the troubleshooting log. */
+  onLog?: (entry: LogEntry) => void;
   /** Time for the connection to accept one packet. A printer that stops reading data must not block the app. */
   writeTimeoutMs = 10000;
 
@@ -150,8 +152,15 @@ export class NiimbotClient {
   }
 
   private addLog(dir: LogEntry['dir'], text: string): void {
-    this.log.push({ time: Date.now(), dir, text });
-    if (this.log.length > 500) this.log.splice(0, this.log.length - 500);
+    const entry = { time: Date.now(), dir, text };
+    this.log.push(entry);
+    try {
+      this.onLog?.(entry);
+    } catch {
+      // The troubleshooting log must not stop the printer.
+    }
+    // Long enough for a support bundle to hold a whole print with its connection.
+    if (this.log.length > 3000) this.log.splice(0, this.log.length - 3000);
   }
 
   get connected(): boolean {
@@ -453,6 +462,9 @@ export class NiimbotClient {
     }
     const report = (page: number, printed: number, message: string) =>
       onProgress?.({ page, pageCount: job.pages.length, printed, total, message });
+    const started = Date.now();
+    // The job settings only. The image is the content of the label.
+    this.addLog('info', `Print job: ${job.pages.length} pages, ${total} labels, density ${job.density}, label type ${job.labelType}, variant ${job.variant}, head ${job.headDots} dots`);
     const checkAbort = () => {
       if (this.lastPrintError) throw this.lastPrintError;
       if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
@@ -483,6 +495,7 @@ export class NiimbotClient {
         const copies = page.copies;
         // Render each page only when it is needed, so that a large job does not keep every image in memory.
         const image = typeof page.image === 'function' ? await page.image() : page.image;
+        this.addLog('info', `Page ${i + 1}: image ${image.cols} x ${image.rows} dots, ${page.copies} copies`);
         checkAbort();
         report(i + 1, done, t('device.progress.sending', { page: i + 1, total: job.pages.length }));
 
@@ -515,6 +528,7 @@ export class NiimbotClient {
         await sleep(100);
       }
       report(job.pages.length, total, t('device.progress.done'));
+      this.addLog('info', `Print job finished in ${Date.now() - started} ms`);
     } catch (err) {
       this.addLog('error', (err as Error).message);
       if (this.transport) {
@@ -595,19 +609,31 @@ export class NiimbotClient {
   }
 
   /**
-   * Sends packets that have no response, such as image rows.
-   * `paced` uses the speed that the B21S reports in its status data itself: 20 ms between packets
-   * and a 15 ms pause after every 40 packets.
+   * Sends packets that have no response, such as image rows. The log gets one
+   * line for the block with its timing, not the rows: they hold the content of
+   * the label. `paced` uses the speed that the B21S reports in its status data
+   * itself: 20 ms between packets and a 15 ms pause after every 40 packets.
    */
   private async sendRaw(packets: Uint8Array[], signal?: AbortSignal, paced = false): Promise<void> {
-    const interval = paced ? Math.max(20, this.transport?.packetIntervalMs ?? 0) : (this.transport?.packetIntervalMs ?? 0);
+    const base = this.transport?.packetIntervalMs ?? 0;
+    const interval = paced ? Math.max(20, base) : base;
     const run = async () => {
-      for (let i = 0; i < packets.length; i++) {
-        if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
-        if (this.lastPrintError) throw this.lastPrintError;
-        await this.write(packets[i]);
-        if (interval) await sleep(interval);
-        if (paced && (i + 1) % 40 === 0) await sleep(15);
+      const start = Date.now();
+      let sent = 0;
+      let slowest = 0;
+      try {
+        for (const p of packets) {
+          if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
+          if (this.lastPrintError) throw this.lastPrintError;
+          const before = Date.now();
+          await this.write(p);
+          slowest = Math.max(slowest, Date.now() - before);
+          sent++;
+          if (interval) await sleep(interval);
+          if (paced && sent % 40 === 0) await sleep(15);
+        }
+      } finally {
+        this.addLog('tx', rowSummary(packets, sent, Date.now() - start, slowest, interval));
       }
     };
     const result = this.queue.then(run, run);
@@ -682,6 +708,33 @@ export class NiimbotClient {
     this.addLog('info', 'The print status did not settle in time. Continuing.');
     return pages;
   }
+}
+
+/**
+ * A log line for a block of image rows: the row range and the packet counts by
+ * command, without the image data.
+ */
+export function rowSummary(packets: Uint8Array[], sent: number, ms: number, slowestMs: number, intervalMs: number): string {
+  const counts = new Map<number, number>();
+  let first: number | undefined;
+  let last: number | undefined;
+  let bytes = 0;
+  for (const p of packets) {
+    // Some connections put 0x03 before the 55 55 header.
+    const o = p[0] === 0x03 ? 1 : 0;
+    const command = p[o + 2];
+    counts.set(command, (counts.get(command) ?? 0) + 1);
+    bytes += p.length;
+    // Row packets start with the row number (u16) after the command and the length.
+    if (p.length >= o + 6) {
+      const row = (p[o + 4] << 8) | p[o + 5];
+      first = first === undefined ? row : Math.min(first, row);
+      last = last === undefined ? row : Math.max(last, row);
+    }
+  }
+  const kinds = [...counts].map(([c, n]) => `${c.toString(16).padStart(2, '0')} x${n}`).join(', ');
+  const rows = first !== undefined ? `rows ${first}-${last}, ` : '';
+  return `image ${rows}${sent}/${packets.length} packets (${kinds}), ${bytes} bytes, ${ms} ms, slowest write ${slowestMs} ms, interval ${intervalMs} ms, image data not logged`;
 }
 
 function formatVersion(data: Uint8Array): string {
@@ -769,7 +822,9 @@ export function parseRfid(d: Uint8Array): RfidInfo {
 }
 
 /** Model IDs whose paper info includes the gap in the total height. */
-const HEIGHT_INCLUDES_GAP = new Set([785]);
+// 785 is the B21 Pro. 4608 is the M2 H: it reports a 50 × 30 mm roll with a
+// 3 mm gap as 50 × 33 mm and a 34 × 25 mm roll as 34 × 28 mm.
+const HEIGHT_INCLUDES_GAP = new Set([785, 4608]);
 
 /**
  * Parses the 0x69 paper info response. The 18-byte layout is: gap (dots),

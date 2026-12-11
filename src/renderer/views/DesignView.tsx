@@ -46,8 +46,8 @@ import { pickImage, replaceImageFromFile } from '../editor/pickImage';
 import { insertPdf } from '../editor/pickPdf';
 import { PdfCropOverlay } from '../components/PdfCropOverlay';
 import { PdfPageDialog } from '../components/PdfPageDialog';
-import { pixelsPerMm } from '../../printer/models';
-import { rollEditorSize, rollStore, applyRollSize } from '../state/roll';
+import { isRotated, pixelsPerMm, turnedModel } from '../../printer/models';
+import { openLabelModel, rollEditorSize, rollStore, applyRollSize } from '../state/roll';
 import { SOURCE_TEXT } from '../components/LabelPicker';
 import { ElementMenu } from '../components/ElementMenu';
 import { TabStrip } from '../components/TabStrip';
@@ -232,7 +232,7 @@ function RollSuggestion() {
   const { suggestion } = rollStore.use();
   useEditor();
   if (!suggestion) return null;
-  const size = rollEditorSize(suggestion);
+  const size = rollEditorSize(suggestion, openLabelModel());
   if (!size) return null;
   return (
     <div className="roll-banner">
@@ -262,8 +262,9 @@ function Stage() {
   const { template, settings } = appStore.use();
   usePrinter();
   useEditor();
-  const model = activeModel();
-  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180);
+  // The layout model: turned for a label with "Turn the design 90°".
+  const model = turnedModel(activeModel(), template.turned);
+  const area = printArea(editor.widthMm, editor.heightMm, model, settings.flip180, template.noPrintMm);
 
   // Fit label to window. A layout effect before the one that loads the label, so that the fit of a
   // tab that shows for the first time (at start too) never comes before this listener.
@@ -403,7 +404,7 @@ function Stage() {
   useEffect(() => editor.setCornerRadius(template.cornerRadiusMm), [template.cornerRadiusMm]);
 
   const radiusPx = template.cornerRadiusMm * 10 * editor.zoom;
-  const rotated = model.printDirection === 90 || model.printDirection === 270;
+  const rotated = isRotated(model);
   return (
     <div className="stage-wrap">
       <TabStrip />

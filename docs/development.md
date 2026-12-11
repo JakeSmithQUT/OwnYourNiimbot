@@ -209,9 +209,12 @@ The roll list is in `src/printer/labels.json`. Each entry has these fields:
 | `tailMm` | Tail length of a cable label |
 | `series` | Printer series names from `models.json`, or model names |
 | `note` | Short text that shows in the list |
-| `barcodes` | EAN-13 codes that the RFID tag reports for the roll |
+| `noPrintMm` | Parts of the label that do not take print, such as the clear film of a self-laminating wrap label, in mm from each edge of the label as the printer sees it: `headStart` (the edge at the first dot of the print head), `headEnd`, `front` (the end that comes out first) and `back`. They are part of the size. The app turns them to the label on screen for each print direction, and the user can change them in the Label panel. |
+| `barcodes` | Codes that the RFID tag reports for the roll. Most are EAN-13 codes, but some are shorter. |
 
 The sizes come from the official NIIMBOT store and from retailer product pages. Add a barcode only if two sources agree, or if the barcode comes from an RFID read of the roll. The barcode field on the official store has copy errors.
+
+A self-laminating wrap label has a white part that takes the print and a clear part that wraps around a cable and over the print. For example, the 34 × 25 mm wrap roll for the M2 and M3 (RFID barcode `072026180`) has a white part of 13 × 25 mm and 21 mm of clear film at the first dot of the print head. Its RFID tag reports 318 labels, but the box says 265. The M2 H prints on the white part when the clear film is on the left of the screen. With **Turn the design 90°**, the white part shows at the top, so that text reads along the cable. This roll and its layout come from an RFID read and test prints on an M2 H by a user.
 
 Run `npm test` after a change. The tests make sure that each series name exists and that no barcode links to two rolls.
 

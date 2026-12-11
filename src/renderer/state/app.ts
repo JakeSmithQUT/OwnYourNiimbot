@@ -22,6 +22,9 @@ import {
   type TabEditorState,
 } from './tabs';
 import type { PrintVariant } from '../../printer/models';
+import type { NoPrintEdges } from '../../printer/printArea';
+import type { RollNoPrint } from '../../printer/labels';
+import { logEvent, recordEvent } from './diagnostics';
 import type { LanguageCode } from '../../i18n/languages';
 import { setLanguage, t, tn } from '../i18n';
 
@@ -45,6 +48,12 @@ export interface Settings {
    * the language of the system if it has it, else English.
    */
   language?: LanguageCode;
+  /**
+   * Parts that do not print, saved by the user for a roll size (labelKey of
+   * the physical size, without the type). They replace the parts from the roll
+   * list. An empty object means none.
+   */
+  noPrintBySize?: Record<string, RollNoPrint>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -100,6 +109,7 @@ export const appStore = createStore<AppState>({
 });
 
 export function toast(text: string, kind: 'info' | 'error' | 'success' = 'info'): void {
+  if (kind === 'error') recordEvent('message', text);
   const id = Date.now();
   appStore.set({ toast: { text, kind, id } });
   setTimeout(() => {
@@ -119,6 +129,7 @@ export async function loadSettings(): Promise<void> {
 }
 
 export function updateSettings(patch: Partial<Settings>): void {
+  logEvent('info', `Settings: ${Object.entries(patch).map(([k, v]) => `${k}=${v !== null && typeof v === 'object' ? '(changed)' : String(v)}`).join(', ')}`);
   const settings = { ...appStore.get().settings, ...patch };
   appStore.set({ settings });
   editor.snapToGrid = settings.snap;
@@ -381,9 +392,11 @@ export function isLabelOpen(id: string): boolean {
 }
 
 /** A new, empty label in a new tab, from the New label dialog. */
-export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string): Promise<void> {
+export async function newTemplate(widthMm: number, heightMm: number, labelType?: number, cornerRadiusMm?: number, name?: string, noPrintMm?: NoPrintEdges, turned?: boolean): Promise<void> {
   const size = clampLabelSize(widthMm, heightMm);
   const label = emptyTemplate(size.widthMm, size.heightMm, labelType);
+  if (noPrintMm) label.noPrintMm = noPrintMm;
+  if (turned) label.turned = true;
   if (cornerRadiusMm !== undefined) label.cornerRadiusMm = cornerRadiusMm;
   if (name?.trim()) label.name = name.trim().slice(0, 200);
   // A new label always gets its own tab, also next to the app's own blank tab.
@@ -665,11 +678,12 @@ export function isTemplateBlank(): boolean {
 }
 
 /** Changes the size (and optionally the label type) of the open label. `changed`: false when the app does it by itself. */
-export function applyLabelSize(widthMm: number, heightMm: number, labelType?: number, changed = true): void {
+/** `noPrintMm`: the edges that do not print at the new size. Without them the label has none. */
+export function applyLabelSize(widthMm: number, heightMm: number, labelType?: number, changed = true, noPrintMm?: NoPrintEdges): void {
   const { widthMm: w, heightMm: h } = clampLabelSize(widthMm, heightMm);
   if (editorIsLive()) editor.setLabelSize(w, h);
   const label = appStore.get().template;
-  appStore.set({ template: { ...label, widthMm: w, heightMm: h, labelType: labelType ?? label.labelType } });
+  appStore.set({ template: { ...label, widthMm: w, heightMm: h, labelType: labelType ?? label.labelType, noPrintMm } });
   if (changed) markDirty();
   window.dispatchEvent(new Event('oyn-fit'));
 }

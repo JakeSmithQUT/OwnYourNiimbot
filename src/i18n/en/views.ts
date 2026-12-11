@@ -67,6 +67,7 @@ export const views = {
   'print.tooMany': 'One print job can have up to {max} labels. Print fewer copies, or print the data in parts with From and To.',
   'print.cancelled': 'The print job was cancelled.',
   'print.shaded': 'The shaded parts do not print.',
+  'print.turned': 'The design is turned 90°. The printer turns it back, so it prints sideways on the roll.',
   'print.previewIndex': 'Label {number} of {total}',
   'print.previewNote': 'Preview at {dpi} dpi, as the printer receives it',
   'print.progress': '{message} · {printed} of {total}',
@@ -180,5 +181,12 @@ export const views = {
 
   // Printer view, Communication log card
   'printer.log.title': 'Communication log',
-  'printer.log.hint': 'The log shows the packets sent to and from the printer. Attach it to a bug report if a model does not print correctly.',
+  'printer.log.hint': 'The log shows the packets sent to and from the printer. Copy leaves out serial numbers and the Bluetooth address.',
+  'printer.support.title': 'Troubleshooting',
+  'printer.support.lead': 'Save a support bundle to add to an issue report. It holds the settings, the state of the app and the printer, the layout of your labels and the troubleshooting log. The log keeps app events, errors, crashes and the printer communication over restarts. It leaves out the content of labels, label names, file paths, the print history, serial numbers, the Bluetooth address and the assistant token. Read the file before you post it.',
+  'printer.support.clear': 'Clear log',
+  'printer.support.cleared': 'Cleared the troubleshooting log',
+  'printer.support.save': 'Save support bundle',
+  'printer.support.saving': 'Saving…',
+  'printer.support.saved': 'Saved the support bundle',
 } as const;

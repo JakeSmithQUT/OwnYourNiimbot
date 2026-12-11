@@ -7,7 +7,7 @@ import { buildPrintImage, monoToCanvas } from '../editor/render';
 import type { RecordContext } from '../editor/placeholders';
 import type { Dataset } from '../editor/template';
 import { LABEL_TYPE_NAMES, labelTypeName } from '../../printer/protocol';
-import { MODELS, PRINT_VARIANTS, printheadDots, type PrintVariant } from '../../printer/models';
+import { MODELS, PRINT_VARIANTS, printheadDots, turnedModel, type PrintVariant } from '../../printer/models';
 import { MAX_LABELS_PER_JOB, type PrintPage, type PrintProgress } from '../../printer/client';
 import { api, newId } from '../api';
 import { PrintAreaOverlay } from './PrintAreaOverlay';
@@ -70,7 +70,9 @@ export function PrintDialog(props: { onClose: () => void }) {
   const [copies, setCopies] = useState(1);
   const [density, setDensity] = useState(settings.densityByModel[model.name] ?? model.density.default);
   const { roll } = rollStore.use();
-  const rollSize = roll ? rollEditorSize(roll) : undefined;
+  // The layout model of the label: turned with "Turn the design 90°". The print image turns by itself.
+  const layoutModel = turnedModel(model, template.turned);
+  const rollSize = roll ? rollEditorSize(roll, layoutModel) : undefined;
   const sizeMismatch = rollSize && (Math.abs(rollSize.widthMm - template.widthMm) >= 0.5 || Math.abs(rollSize.heightMm - template.heightMm) >= 0.5);
   const preferredType = roll?.labelType && model.paperTypes.includes(roll.labelType) ? roll.labelType : template.labelType;
   const defaultType = model.paperTypes.includes(preferredType) ? preferredType : (model.paperTypes[0] ?? 1);
@@ -230,9 +232,10 @@ export function PrintDialog(props: { onClose: () => void }) {
           <div className="preview-box">
             <div className="preview-frame">
               <div ref={previewRef} />
-              <PrintAreaOverlay widthMm={template.widthMm} heightMm={template.heightMm} area={printArea(template.widthMm, template.heightMm, model, flip)} />
+              <PrintAreaOverlay widthMm={template.widthMm} heightMm={template.heightMm} area={printArea(template.widthMm, template.heightMm, layoutModel, flip, template.noPrintMm)} />
             </div>
-            {printArea(template.widthMm, template.heightMm, model, flip).clipped && <p className="muted small-note">{t('print.shaded')}</p>}
+            {printArea(template.widthMm, template.heightMm, layoutModel, flip, template.noPrintMm).clipped && <p className="muted small-note">{t('print.shaded')}</p>}
+            {template.turned && <p className="muted small-note">{t('print.turned')}</p>}
             {records.length > 1 && (
               <div className="btn-row">
                 <button className="btn small icon" disabled={previewIndex === 0} onClick={() => setPreviewIndex(previewIndex - 1)}>

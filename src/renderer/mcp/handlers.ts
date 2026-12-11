@@ -5,7 +5,7 @@
 import { api, newId } from '../api';
 import { appStore, captureTemplate, openInTab } from '../state/app';
 import { activeModel, activeVariant, printer } from '../state/printer';
-import { rollEditorSize, rollLabel, rollStore } from '../state/roll';
+import { defaultNoPrintEdges, rollEditorSize, rollLabel, rollNoPrintEdges, rollStore } from '../state/roll';
 import { buildPrintImage, monoToCanvas } from '../editor/render';
 import { validateTemplate } from '../editor/validate';
 import type { LabelTemplate } from '../editor/template';
@@ -15,14 +15,15 @@ import { ICONS } from '../editor/icons';
 import { DESIGNS } from '../templates/catalogue';
 import { buildTemplate, fitFor } from '../templates/materialise';
 import { compatibleLabels, editorSize, labelName } from '../../printer/labels';
-import { pixelsPerMm, printheadDots } from '../../printer/models';
+import { pixelsPerMm, printheadDots, turnedModel } from '../../printer/models';
 import { batteryPercent, type PrintPage } from '../../printer/client';
 import { LABEL_TYPE_NAMES } from '../../printer/protocol';
 import type { HistoryEntry } from '../components/PrintDialog';
 import { buildFromSpec, replaceText, type LabelSpec } from './spec';
 import { util, type FabricObject } from 'fabric';
-import { outsideArea, printArea, type PrintArea } from '../../printer/printArea';
+import { outsideArea, printArea, type NoPrintEdges, type PrintArea } from '../../printer/printArea';
 import { UNITS_PER_MM } from '../editor/units';
+import { logEvent } from '../state/diagnostics';
 
 interface Result {
   data?: unknown;
@@ -66,8 +67,8 @@ function hasSerial(t: LabelTemplate): boolean {
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** The printable area of a label size on the active printer, with the "Turn the print 180°" setting. */
-function areaFor(widthMm: number, heightMm: number): PrintArea {
-  return printArea(widthMm, heightMm, activeModel(), appStore.get().settings.flip180);
+function areaFor(widthMm: number, heightMm: number, noPrintMm?: NoPrintEdges, turned?: boolean): PrintArea {
+  return printArea(widthMm, heightMm, turnedModel(activeModel(), turned), appStore.get().settings.flip180, noPrintMm);
 }
 
 function areaData(a: PrintArea) {
@@ -95,7 +96,7 @@ async function outsideElements(t: LabelTemplate, a: PrintArea): Promise<{ index:
 
 /** The print area of a label and the elements that go outside it, for the tool results. */
 async function areaReport(t: LabelTemplate) {
-  const a = areaFor(t.widthMm, t.heightMm);
+  const a = areaFor(t.widthMm, t.heightMm, t.noPrintMm, t.turned);
   const outside = await outsideElements(t, a);
   return {
     ...areaData(a),
@@ -129,7 +130,7 @@ async function preview(t: LabelTemplate, record?: Record<string, string>): Promi
   const { preview: mono } = await buildPrintImage(t, model, { index: 0, row: record, now: new Date() }, { threshold: appStore.get().settings.threshold });
   const canvas = monoToCanvas(mono);
   // Grey out the parts that the print head cannot reach, so that the assistant can see them.
-  const a = areaFor(t.widthMm, t.heightMm);
+  const a = areaFor(t.widthMm, t.heightMm, t.noPrintMm, t.turned);
   if (a.clipped) {
     const ctx = canvas.getContext('2d')!;
     const sx = canvas.width / t.widthMm;
@@ -150,11 +151,11 @@ async function maybeOpen(t: LabelTemplate, open: boolean | undefined): Promise<{
   return opened ? { opened } : { opened, note: 'The app has the most open tabs that it allows. Ask the user to close a tab.' };
 }
 
-function sizeFromArgs(args: { width_mm?: number; height_mm?: number; use_loaded_roll?: boolean }): { w: number; h: number; type?: number } {
+function sizeFromArgs(args: { width_mm?: number; height_mm?: number; use_loaded_roll?: boolean }): { w: number; h: number; type?: number; noPrintMm?: NoPrintEdges } {
   const roll = rollStore.get().roll;
   const rollSize = roll ? rollEditorSize(roll) : undefined;
   if (args.width_mm && args.height_mm && !args.use_loaded_roll) return { w: args.width_mm, h: args.height_mm };
-  if (rollSize) return { w: rollSize.widthMm, h: rollSize.heightMm, type: roll?.labelType };
+  if (rollSize) return { w: rollSize.widthMm, h: rollSize.heightMm, type: roll?.labelType, noPrintMm: rollNoPrintEdges(roll) };
   if (args.width_mm && args.height_mm) return { w: args.width_mm, h: args.height_mm };
   const m = activeModel();
   return { w: m.defaultLabelMm.width, h: m.defaultLabelMm.height };
@@ -199,6 +200,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
               description: rollLabel(roll),
               label_type: roll.labelType !== undefined ? (LABEL_TYPE_NAMES[roll.labelType] ?? roll.labelType) : undefined,
               labels_remaining: roll.total !== undefined && roll.used !== undefined ? Math.max(0, roll.total - roll.used) : undefined,
+              ...(size ? areaData(areaFor(size.widthMm, size.heightMm, rollNoPrintEdges(roll))) : {}),
             }
           : null,
         open_label: {
@@ -207,7 +209,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
           width_mm: template.widthMm,
           height_mm: template.heightMm,
           unsaved_changes: dirty,
-          ...areaData(areaFor(template.widthMm, template.heightMm)),
+          ...areaData(areaFor(template.widthMm, template.heightMm, template.noPrintMm, template.turned)),
         },
         print_head_mm: r1(printheadDots(model) / pixelsPerMm(model.dpi)),
         prints_sideways: model.printDirection === 90 || model.printDirection === 270,
@@ -228,7 +230,7 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
         loaded_roll: roll ? rollEditorSize(roll) : null,
         rolls: compatibleLabels(model).map((l) => {
           const s = editorSize(l.widthMm, l.lengthMm, model);
-          return { name: labelName(l), width_mm: s.widthMm, height_mm: s.heightMm, label_type: LABEL_TYPE_NAMES[l.type] ?? l.type, ...areaData(areaFor(s.widthMm, s.heightMm)) };
+          return { name: labelName(l), width_mm: s.widthMm, height_mm: s.heightMm, label_type: LABEL_TYPE_NAMES[l.type] ?? l.type, ...areaData(areaFor(s.widthMm, s.heightMm, defaultNoPrintEdges(s.widthMm, s.heightMm))) };
         }),
       },
     };
@@ -259,9 +261,11 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
   },
 
   async create_label(args) {
-    const { w, h, type } = sizeFromArgs(args as { width_mm?: number; height_mm?: number; use_loaded_roll?: boolean });
-    const a = areaFor(w, h);
-    const t = await buildFromSpec(args as LabelSpec, w, h, type ?? 1, a.clipped ? a : undefined, pixelsPerMm(activeModel().dpi));
+    const { w, h, type, noPrintMm } = sizeFromArgs(args as { width_mm?: number; height_mm?: number; use_loaded_roll?: boolean });
+    const a = areaFor(w, h, noPrintMm);
+    const built = await buildFromSpec(args as LabelSpec, w, h, type ?? 1, a.clipped ? a : undefined, pixelsPerMm(activeModel().dpi));
+    // A label on the loaded roll keeps the edges of the roll that do not print, such as the clear film of a wrap label.
+    const t = noPrintMm ? { ...built, noPrintMm } : built;
     const id = remember(t);
     const open = await maybeOpen(t, args.open_in_editor as boolean | undefined);
     return { data: { ...info(id, t), ...(await areaReport(t)), ...open }, image: await preview(t) };
@@ -353,6 +357,7 @@ export function startMcpHandlers(): void {
   if (started) return;
   started = true;
   api.mcp.onCall(({ id, tool, args }) => {
+    logEvent('info', `Assistant call: ${/^[a-z_]{1,40}$/.test(tool) ? tool : 'unknown tool'}`);
     const fn = TOOLS[tool];
     if (!fn) {
       api.mcp.reply(id, { ok: false, error: `Unknown tool ${tool}` });
@@ -360,7 +365,11 @@ export function startMcpHandlers(): void {
     }
     fn((args ?? {}) as Record<string, unknown>)
       .then((result) => api.mcp.reply(id, { ok: true, result }))
-      .catch((err: unknown) => api.mcp.reply(id, { ok: false, error: (err as Error)?.message ?? String(err) }));
+      .catch((err: unknown) => {
+        // The message can name data columns or label text, so only its kind goes in the log.
+        logEvent('warn', `Assistant call ${/^[a-z_]{1,40}$/.test(tool) ? tool : 'unknown tool'} failed (${err instanceof Error ? err.name : typeof err})`);
+        api.mcp.reply(id, { ok: false, error: (err as Error)?.message ?? String(err) });
+      });
   });
   api.mcp.ready();
 }

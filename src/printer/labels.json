@@ -278,7 +278,8 @@
   "lengthMm": 40,
   "type": 1,
   "series": [
-   "B18 & N1"
+   "B18 & N1",
+   "N1"
   ]
  },
  {
@@ -286,7 +287,8 @@
   "lengthMm": 50,
   "type": 1,
   "series": [
-   "B18 & N1"
+   "B18 & N1",
+   "N1"
   ]
  },
  {
@@ -808,7 +810,8 @@
   "series": [
    "B3S",
    "B31",
-   "B4"
+   "B4",
+   "K3"
   ]
  },
  {
@@ -1088,6 +1091,9 @@
   "widthMm": 35.25,
   "lengthMm": 50,
   "type": 1,
+  "noPrintMm": {
+   "headStart": 20.25
+  },
   "series": [
    "M2",
    "M3"
@@ -1129,6 +1135,351 @@
   "type": 1,
   "series": [
    "B4"
+  ]
+ },
+ {
+  "widthMm": 14,
+  "lengthMm": 28,
+  "type": 5,
+  "series": [
+   "D11",
+   "D110",
+   "D101",
+   "H1",
+   "H1S"
+  ]
+ },
+ {
+  "widthMm": 14,
+  "lengthMm": 28,
+  "type": 5,
+  "series": [
+   "D11",
+   "D110",
+   "D101",
+   "H1",
+   "H1S"
+  ],
+  "note": "round labels, 13 mm",
+  "barcodes": [
+   "6975746633710"
+  ]
+ },
+ {
+  "widthMm": 14,
+  "lengthMm": 50,
+  "type": 1,
+  "series": [
+   "D11",
+   "D110",
+   "D101",
+   "H1",
+   "H1S"
+  ]
+ },
+ {
+  "widthMm": 20,
+  "lengthMm": 20,
+  "type": 5,
+  "shape": "round",
+  "series": [
+   "M2",
+   "M3"
+  ]
+ },
+ {
+  "widthMm": 22,
+  "lengthMm": 22,
+  "type": 1,
+  "shape": "round",
+  "series": [
+   "M2",
+   "M3"
+  ]
+ },
+ {
+  "widthMm": 28,
+  "lengthMm": 14,
+  "type": 1,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "round labels"
+ },
+ {
+  "widthMm": 28,
+  "lengthMm": 14,
+  "type": 5,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "round labels"
+ },
+ {
+  "widthMm": 31,
+  "lengthMm": 14,
+  "type": 5,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "round labels"
+ },
+ {
+  "widthMm": 32,
+  "lengthMm": 32,
+  "type": 1,
+  "shape": "round",
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "hologram"
+ },
+ {
+  "widthMm": 25,
+  "lengthMm": 76,
+  "type": 1,
+  "series": [
+   "B21",
+   "B1",
+   "B2",
+   "B203",
+   "B3S",
+   "B31",
+   "B4"
+  ],
+  "note": "cable wrap, two 38 mm parts"
+ },
+ {
+  "widthMm": 41,
+  "lengthMm": 41,
+  "type": 5,
+  "series": [
+   "B21",
+   "B1",
+   "B2",
+   "B203",
+   "B3S",
+   "B31",
+   "K3"
+  ],
+  "note": "seasonal design"
+ },
+ {
+  "widthMm": 47,
+  "lengthMm": 47,
+  "type": 1,
+  "series": [
+   "B21",
+   "B1",
+   "B2",
+   "B203",
+   "B3S",
+   "B31",
+   "K3"
+  ],
+  "note": "seasonal design"
+ },
+ {
+  "widthMm": 49,
+  "lengthMm": 49,
+  "type": 1,
+  "series": [
+   "B21",
+   "B1",
+   "B2",
+   "B203",
+   "B3S",
+   "B31",
+   "K3"
+  ],
+  "note": "seasonal design"
+ },
+ {
+  "widthMm": 34,
+  "lengthMm": 25,
+  "type": 1,
+  "noPrintMm": {
+   "headStart": 21
+  },
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "self-laminating wrap",
+  "barcodes": [
+   "072026180"
+  ]
+ },
+ {
+  "widthMm": 42,
+  "lengthMm": 30,
+  "type": 1,
+  "noPrintMm": {
+   "headStart": 27
+  },
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "self-laminating wrap"
+ },
+ {
+  "widthMm": 42,
+  "lengthMm": 30,
+  "type": 1,
+  "noPrintMm": {
+   "headStart": 27
+  },
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "self-laminating wrap, yellow"
+ },
+ {
+  "widthMm": 24,
+  "lengthMm": 20,
+  "type": 1,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "self-laminating wrap"
+ },
+ {
+  "widthMm": 30,
+  "lengthMm": 15,
+  "type": 1,
+  "series": [
+   "M2",
+   "M3"
+  ]
+ },
+ {
+  "widthMm": 30,
+  "lengthMm": 60,
+  "type": 1,
+  "series": [
+   "M2",
+   "M3"
+  ]
+ },
+ {
+  "widthMm": 31,
+  "lengthMm": 16,
+  "type": 5,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "gold glitter"
+ },
+ {
+  "widthMm": 31,
+  "lengthMm": 57,
+  "type": 1,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "shelf tag"
+ },
+ {
+  "widthMm": 50,
+  "lengthMm": 25,
+  "type": 1,
+  "series": [
+   "M2",
+   "M3"
+  ],
+  "note": "matte silver"
+ },
+ {
+  "widthMm": 12,
+  "lengthMm": 24,
+  "type": 5,
+  "series": [
+   "D11",
+   "D110",
+   "D101",
+   "H1",
+   "H1S"
+  ]
+ },
+ {
+  "widthMm": 12,
+  "lengthMm": 25,
+  "type": 1,
+  "series": [
+   "B18 & N1"
+  ]
+ },
+ {
+  "widthMm": 14,
+  "lengthMm": 40,
+  "type": 1,
+  "series": [
+   "D11",
+   "D110",
+   "D101",
+   "H1",
+   "H1S"
+  ]
+ },
+ {
+  "widthMm": 30,
+  "lengthMm": 20,
+  "type": 1,
+  "series": [
+   "K2",
+   "K3"
+  ],
+  "note": "2600 labels"
+ },
+ {
+  "widthMm": 31,
+  "lengthMm": 40,
+  "type": 1,
+  "series": [
+   "B21",
+   "B1",
+   "B2",
+   "B203",
+   "B3S",
+   "B31"
+  ],
+  "note": "index tags"
+ },
+ {
+  "widthMm": 41,
+  "lengthMm": 41,
+  "type": 1,
+  "shape": "round",
+  "series": [
+   "B21",
+   "B1",
+   "B2",
+   "B203",
+   "B3S",
+   "B31",
+   "B21 Pro",
+   "B1 Pro",
+   "B2 Pro"
+  ],
+  "note": "multicolour"
+ },
+ {
+  "widthMm": 50,
+  "lengthMm": 90,
+  "type": 1,
+  "series": [
+   "B21 Pro",
+   "B1 Pro",
+   "B2 Pro"
   ]
  }
 ]

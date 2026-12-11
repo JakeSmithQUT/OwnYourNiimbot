@@ -1,8 +1,10 @@
 import { api } from '../api';
 import { createStore } from './store';
 import { printer, activeModel } from './printer';
-import { appStore, applyLabelSize, isTemplateBlank, toast } from './app';
-import { editorSize, findLabelByBarcode, labelName, rollSizeOk } from '../../printer/labels';
+import { appStore, applyLabelSize, isTemplateBlank, toast, updateSettings } from './app';
+import { noPrintEdges, editorSize, findLabelByBarcode, findNoPrintLabel, labelName, physicalSize, reportedLength, rollNoPrint, rollSizeOk, type RollNoPrint } from '../../printer/labels';
+import type { NoPrintEdges } from '../../printer/printArea';
+import { turnedModel, type PrinterModel } from '../../printer/models';
 import { t } from '../i18n';
 
 /** Where the size of the loaded roll comes from. */
@@ -89,7 +91,8 @@ function resolve(): LoadedRoll | undefined {
     source: 'unknown',
   };
   if (paper) {
-    return { ...base, widthMm: paper.widthMm, lengthMm: paper.lengthMm, gapMm: paper.gapMm, tailMm: paper.tailMm || undefined, source: 'printer' };
+    const lengthMm = reportedLength(paper.widthMm, paper.lengthMm, paper.gapMm, activeModel());
+    return { ...base, widthMm: paper.widthMm, lengthMm, gapMm: paper.gapMm, tailMm: paper.tailMm || undefined, source: 'printer' };
   }
   const saved = base.barcode ? rollStore.get().remembered[base.barcode] : undefined;
   if (saved) return { ...base, widthMm: saved.widthMm, lengthMm: saved.lengthMm, labelType: saved.labelType ?? base.labelType, source: 'remembered' };
@@ -111,10 +114,18 @@ function update(): void {
   if (next?.widthMm && next.lengthMm) onRollDetected(next);
 }
 
-/** Editor size of a roll for the active printer model. */
-export function rollEditorSize(r: LoadedRoll): { widthMm: number; heightMm: number } | undefined {
+/**
+ * The model for the layout of the open label: the active printer model, turned
+ * when the label has "Turn the design 90°".
+ */
+export function openLabelModel(): PrinterModel {
+  return turnedModel(activeModel(), appStore.get().template.turned);
+}
+
+/** Editor size of a roll, for the active printer model or the model of a label (see openLabelModel). */
+export function rollEditorSize(r: LoadedRoll, model: PrinterModel = activeModel()): { widthMm: number; heightMm: number } | undefined {
   if (!r.widthMm || !r.lengthMm) return undefined;
-  return editorSize(r.widthMm, r.lengthMm, activeModel());
+  return editorSize(r.widthMm, r.lengthMm, model);
 }
 
 export function rollLabel(r: LoadedRoll): string {
@@ -122,11 +133,66 @@ export function rollLabel(r: LoadedRoll): string {
   return labelName({ widthMm: r.widthMm, lengthMm: r.lengthMm, tailMm: r.tailMm, shape: r.tailMm ? 'cable' : undefined });
 }
 
+/** The edges of the loaded roll that do not print, on screen: saved by the user for its size, else from the roll list. */
+export function rollNoPrintEdges(r: LoadedRoll | undefined, model: PrinterModel = activeModel()): NoPrintEdges | undefined {
+  if (!r?.widthMm || !r.lengthMm) return undefined;
+  return physicalNoPrintEdges(r.widthMm, r.lengthMm, model, r.barcode);
+}
+
+/** The key of a physical roll size in the saved parts that do not print. */
+function noPrintKey(widthMm: number, lengthMm: number): string {
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  return `${r2(widthMm)}x${r2(lengthMm)}`;
+}
+
+function physicalNoPrintEdges(widthMm: number, lengthMm: number, model: PrinterModel, barcode?: string): NoPrintEdges | undefined {
+  const saved = appStore.get().settings.noPrintBySize?.[noPrintKey(widthMm, lengthMm)];
+  if (saved) return noPrintEdges({ noPrintMm: saved }, model);
+  const known = findNoPrintLabel(widthMm, lengthMm, barcode);
+  return known ? noPrintEdges(known, model) : undefined;
+}
+
+/**
+ * The edges that do not print for a label of this size on screen, as a new
+ * label of that size gets them: saved by the user, else from the roll list.
+ */
+export function defaultNoPrintEdges(editorWidthMm: number, editorHeightMm: number, model: PrinterModel = activeModel()): NoPrintEdges | undefined {
+  const p = physicalSize(editorWidthMm, editorHeightMm, model);
+  const roll = rollStore.get().roll;
+  const isRoll = roll?.widthMm !== undefined && Math.abs(roll.widthMm - p.widthMm) < 0.3 && Math.abs((roll.lengthMm ?? 0) - p.lengthMm) < 0.3;
+  return physicalNoPrintEdges(p.widthMm, p.lengthMm, model, isRoll ? roll?.barcode : undefined);
+}
+
+/**
+ * Saves the edges as the default for labels of this size. Edges that are the
+ * same as the roll list gives remove the saved default.
+ */
+export function saveNoPrintForSize(editorWidthMm: number, editorHeightMm: number, edges: NoPrintEdges | undefined, model: PrinterModel = activeModel()): void {
+  const p = physicalSize(editorWidthMm, editorHeightMm, model);
+  const key = noPrintKey(p.widthMm, p.lengthMm);
+  const parts = rollNoPrint(edges, model);
+  const known = findNoPrintLabel(p.widthMm, p.lengthMm);
+  const saved = { ...appStore.get().settings.noPrintBySize };
+  if (sameParts(parts, known?.noPrintMm ?? {})) delete saved[key];
+  else saved[key] = parts;
+  updateSettings({ noPrintBySize: saved });
+}
+
+function sameParts(a: RollNoPrint, b: RollNoPrint): boolean {
+  return (['headStart', 'headEnd', 'front', 'back'] as const).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+}
+
+/** True when two sets of edges are the same. */
+export function sameNoPrintEdges(a: NoPrintEdges | undefined, b: NoPrintEdges | undefined): boolean {
+  return (['top', 'right', 'bottom', 'left'] as const).every((k) => (a?.[k] ?? 0) === (b?.[k] ?? 0));
+}
+
 /** `changed`: false when the app gives a new, empty label the roll size by itself, so that the label still counts as unchanged. */
 export function applyRollSize(r: LoadedRoll, changed = true): void {
-  const size = rollEditorSize(r);
+  const model = openLabelModel();
+  const size = rollEditorSize(r, model);
   if (!size) return;
-  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed);
+  applyLabelSize(size.widthMm, size.heightMm, r.labelType, changed, rollNoPrintEdges(r, model));
   rollStore.set({ suggestion: undefined });
 }
 
@@ -141,7 +207,7 @@ function onRollDetected(r: LoadedRoll): void {
     const saved = rollStore.get().remembered[r.barcode];
     if (!saved || saved.widthMm !== r.widthMm || saved.lengthMm !== r.lengthMm) void rememberRoll(r.barcode, r.widthMm, r.lengthMm, r.labelType);
   }
-  const size = rollEditorSize(r);
+  const size = rollEditorSize(r, openLabelModel());
   if (!size) return;
   const { template, settings, dirty } = appStore.get();
   const same = Math.abs(template.widthMm - size.widthMm) < 0.5 && Math.abs(template.heightMm - size.heightMm) < 0.5;

@@ -3,6 +3,11 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.15.0.noPrint': 'Labels can have edges that do not print, such as the clear film of a self-laminating wrap label. Known rolls set them by themselves, and "Modify non-printable area" in the Label panel changes them for any label.',
+  'changelog.1.15.0.turned': '"Turn the design 90°" in the Label panel shows the label turned on screen and turns the print back, for example to write along a cable on a wrap label.',
+  'changelog.1.15.0.rolls': 'The roll list has 29 more rolls, among them the self-laminating wrap labels for the M2 and M3. The M2 H now shows the right size for these rolls.',
+  'changelog.1.15.0.support': 'The Printer page can save a support bundle to add to an issue report. It leaves out the content of labels, label names, serial numbers and other private details.',
+  'changelog.1.15.0.log': 'The app keeps a troubleshooting log of events, errors, crashes and the printer communication, also over restarts. The support bundle includes it.',
   'changelog.1.14.5.templates': 'Three new templates: a chimney or flue sweep record, an air conditioner service record and a safety harness inspection record.',
   'changelog.1.14.5.electron': 'The app uses Electron 45.6.1, which has the latest security fixes.',
   'changelog.1.14.4.bluetoothRetry': 'Printing over Bluetooth asks the printer again when it is slow to accept a label, and waits longer on slow Bluetooth links. The M2_H and similar printers no longer stop with a "No response" error.',

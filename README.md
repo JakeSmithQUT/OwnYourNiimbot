@@ -17,7 +17,7 @@ A free desktop app to design and print labels on NIIMBOT label printers. It runs
 | Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
 | Serial numbers and dates | Numbers that count up on each label. Dates in 17 formats or your own, with the time and a time zone, that update when the label prints or show a date from the calendar. Best-before and expiry dates that the app calculates. |
 | Automatic label size | The app reads the roll in the printer and gives a new label the same size. |
-| Print area | The editor shades the parts of the label that the print head cannot reach, and can fit the design inside. |
+| Print area | The editor shades the parts of the label that do not print, such as parts the print head cannot reach or the clear film of a wrap label, and can fit the design inside. |
 | Exact preview | The print preview shows the dots that the printer receives. |
 | Photos and logos | Conversion to black and white with dithering, threshold, brightness and contrast. |
 | Saved labels and print history | Labels saved on your computer, label files to share, and a list of your prints to print again. |
@@ -132,6 +132,10 @@ The right panel changes the page, the scale and the black and white mode. **Auto
 
 On some printers the print head is narrower than the roll. For example, the H1S prints 12 mm across a 15 mm roll. The editor shades the parts that do not print. If an element goes outside the print area, the right panel shows a warning: click **Fit into the print area** to move and shrink the design to fit.
 
+Some labels have a part that does not take print, such as the clear film of a self-laminating wrap label. Known rolls set it by themselves. For any other label, tick **Modify non-printable area** in the Label panel and enter the size of each edge in mm. **Save for** makes those edges the default for new labels of that size, and **Reset** goes back to the default.
+
+To design a label turned by 90°, tick **Turn the design 90°** in the Label panel. The label shows turned on screen and the print turns it back, so it prints the same way round. For example, on a wrap label the white part shows at the top, and text reads along the cable. A new label takes the setting of the last label.
+
 ## Batch printing from a spreadsheet
 
 Print one label for each row of a spreadsheet, for example name badges, asset tags or server labels.
@@ -193,6 +197,14 @@ The installed app checks the [Releases](https://github.com/JakeSmithQUT/OwnYourN
 ## Privacy
 
 The app has no account, no analytics and no cloud service. The update check is its only internet connection: it asks GitHub for the latest release, and GitHub gets the app version and your IP address. Labels, open tabs, history and settings stay in the app data folder (**Settings**, **Open data folder**).
+
+## Report a problem
+
+To report a problem, open an issue on GitHub and add a support bundle. Go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it.
+
+The bundle is a JSON file that you can read before you send it. It holds the settings, the state of the app and the printer, the layout of your labels (sizes, positions, fonts and element types) and the troubleshooting log. It leaves out the content of labels (text, codes, images, PDF files and data), label names, the print history, the serial numbers of the printer and the roll, the Bluetooth address, the assistant token, and your user name, computer name and home folder.
+
+The troubleshooting log keeps app events, errors, crashes and the communication with the printer, also over restarts. The app writes it to the `logs` folder in its data folder and keeps up to 4 MB. Each line is cleaned before it is written: file paths outside the app, web addresses, e-mail and network addresses, serial numbers, long numbers and IDs, and text in quotes are replaced. The log never holds the image data that is sent to the printer. To delete the log, click **Clear log** on the **Printer** page.
 
 ## Move to another computer
 

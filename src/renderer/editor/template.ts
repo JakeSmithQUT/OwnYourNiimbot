@@ -1,4 +1,5 @@
 import { LabelType } from '../../printer/protocol';
+import type { NoPrintEdges } from '../../printer/printArea';
 import { t } from '../i18n';
 
 export interface Dataset {
@@ -15,6 +16,13 @@ export interface LabelTemplate {
   cornerRadiusMm: number;
   labelType: number;
   modelName?: string;
+  /** Edges of the label that do not print, such as the clear film of a wrap label (see NoPrintEdges). */
+  noPrintMm?: NoPrintEdges;
+  /**
+   * The design shows turned by 90° on screen and the print turns it back (see
+   * turnedModel). For example, to write along a cable on a wrap label.
+   */
+  turned?: boolean;
   /** Fabric.js canvas JSON. */
   canvas: { objects?: unknown[]; [key: string]: unknown };
   dataset?: Dataset;

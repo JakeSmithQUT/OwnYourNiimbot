@@ -5,10 +5,13 @@
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
 import { createTranslator, type Catalog, type MessageKey, type PluralKey, type Translator, type Vars } from '../i18n/translate';
 import { checkLanguage, DEFAULT_LANGUAGE, type LanguageCode } from '../i18n/languages';
+import { en } from '../i18n/en';
 
 const loaders = import.meta.glob<Catalog>('../i18n/locales/*.json', { import: 'default' });
 
 let current: Translator = createTranslator(DEFAULT_LANGUAGE, {});
+let currentCatalog: Catalog = {};
+let patterns: [string, RegExp][] | undefined;
 const listeners = new Set<() => void>();
 
 /** The text for a key in the current language. */
@@ -19,6 +22,22 @@ export function t(key: MessageKey, vars?: Vars): string {
 /** The text with the plural form for `count`, for example tn('history.labels', 3). */
 export function tn(key: PluralKey, count: number, vars?: Vars): string {
   return current.tn(key, count, vars);
+}
+
+/**
+ * The key of a text that the app showed, in the current language or in
+ * English, or undefined for a text that is not from the catalogue (such as an
+ * error message from a file). The troubleshooting log keeps the key and not
+ * the text, so that values such as names and file content stay out of it.
+ */
+export function messageKey(text: string): string | undefined {
+  const literal = (part: string) => part.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
+  // Each {value} matches any text, the rest must be the same.
+  patterns ??= [...Object.entries(currentCatalog), ...Object.entries(en as Record<string, string>)].map(([key, value]) => [
+    key.replace(/_(zero|one|two|few|many|other)$/, ''),
+    new RegExp('^' + (value ?? '').split(/\{\w+\}/).map(literal).join('[\\s\\S]*?') + '$'),
+  ]);
+  return patterns.find(([, re]) => re.test(text))?.[0];
 }
 
 /** The current language code. */
@@ -35,6 +54,8 @@ export async function setLanguage(code: unknown): Promise<void> {
     if (load) catalog = await load().catch(() => ({}));
   }
   current = createTranslator(language, catalog);
+  currentCatalog = catalog;
+  patterns = undefined;
   document.documentElement.lang = language;
   for (const fn of listeners) fn();
 }

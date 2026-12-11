@@ -8,7 +8,7 @@ import type { BackupFile } from '../../main/preload';
 import { isPreview, validateTemplate } from '../editor/validate';
 import type { LabelTemplate } from '../editor/template';
 import { MODELS, PRINT_VARIANTS } from '../../printer/models';
-import { rollSizeOk } from '../../printer/labels';
+import { cleanRollNoPrint, rollSizeOk, type RollNoPrint } from '../../printer/labels';
 import { isLanguage } from '../../i18n/languages';
 import type { Settings } from './app';
 
@@ -64,6 +64,14 @@ export function cleanSettings(v: unknown): Partial<Settings> | undefined {
     out.densityByModel = { ...density };
   }
   if (isLanguage(v.language)) out.language = v.language;
+  if (isObject(v.noPrintBySize)) {
+    const saved: Record<string, RollNoPrint> = Object.create(null) as Record<string, RollNoPrint>;
+    for (const [key, value] of Object.entries(v.noPrintBySize).slice(0, 500)) {
+      const parts = cleanRollNoPrint(value);
+      if (/^\d{1,3}(\.\d{1,2})?x\d{1,3}(\.\d{1,2})?$/.test(key) && parts) saved[key] = parts;
+    }
+    out.noPrintBySize = { ...saved };
+  }
   return out;
 }
 

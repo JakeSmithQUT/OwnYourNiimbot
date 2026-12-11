@@ -4,6 +4,7 @@
 // copy with only the parts that the editor uses.
 
 import type { LabelTemplate } from './template';
+import { cleanNoPrintEdges } from '../../printer/printArea';
 import { imageSize } from './imageSize';
 import { isValidTimeZone, stampToParts } from './placeholders';
 import { cleanPdfFields } from './pdfData';
@@ -274,6 +275,8 @@ export function validateTemplate(input: unknown): LabelTemplate {
     cornerRadiusMm: radius,
     labelType,
     modelName: typeof raw.modelName === 'string' ? raw.modelName.slice(0, 50) : undefined,
+    noPrintMm: cleanNoPrintEdges(raw.noPrintMm, widthMm, heightMm),
+    turned: raw.turned === true ? true : undefined,
     // Only the object list is kept. Canvas-level images and overlays are dropped.
     canvas: { version: typeof canvas.version === 'string' ? canvas.version.slice(0, 20) : '6', objects: canvas.objects },
     dataset: validDataset(raw.dataset),

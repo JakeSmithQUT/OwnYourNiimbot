@@ -162,6 +162,32 @@ export function isRotated(model: PrinterModel): boolean {
   return model.printDirection === 90 || model.printDirection === 270;
 }
 
+/** The clockwise turn of the screen image before it goes to the print head: 0, 90, 180 or 270. */
+export function printRotation(model: PrinterModel): 0 | 90 | 180 | 270 {
+  const d = ((model.printDirection % 360) + 360) % 360;
+  return d === 90 || d === 180 || d === 270 ? d : 0;
+}
+
+const turnedModels = new WeakMap<PrinterModel, PrinterModel>();
+
+/**
+ * The model for a label that is designed turned by 90° ("Turn the design 90°").
+ * The screen image turns 90° more before it prints, which is the same as a
+ * printer that feeds the label 90° further round. So the sizes, the print area,
+ * the edges that do not print and the print image all follow from the print
+ * direction, with no other code. Only the print direction changes: use the
+ * model itself for everything that is not about the layout.
+ */
+export function turnedModel(model: PrinterModel, turned: boolean | undefined): PrinterModel {
+  if (!turned) return model;
+  let m = turnedModels.get(model);
+  if (!m) {
+    m = { ...model, printDirection: (printRotation(model) + 90) % 360 };
+    turnedModels.set(model, m);
+  }
+  return m;
+}
+
 /** Bluetooth name prefixes of known models, longest first. */
 export const KNOWN_NAME_PREFIXES = [...new Set(MODELS.map((m) => m.name.replace(/\s/g, '').toUpperCase()))]
   .sort((a, b) => b.length - a.length);
