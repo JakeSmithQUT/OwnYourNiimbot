@@ -20,15 +20,14 @@ export const NIIMBOT_SERVICE = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
 export const NIIMBOT_CHARACTERISTIC = 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f';
 
 /**
- * Services that NIIMBOT printers have used. They are only the services that the
- * device picker may open; the link itself looks for the channel, because the
- * service and characteristic UUIDs differ between firmware versions.
+ * The NIIMBOT services that the device picker may open, because the service and
+ * characteristic UUIDs differ between firmware versions. Only NIIMBOT's own
+ * UUIDs: generic ones such as ffe0 are used by many devices that are not
+ * printers, which would then receive the content of the label.
  */
 export const NIIMBOT_SERVICES = [
   NIIMBOT_SERVICE,
   '0000e0ff-3c17-d293-8e48-14fe2e4da212',
-  '0000ffe0-0000-1000-8000-00805f9b34fb',
-  '0000ff00-0000-1000-8000-00805f9b34fb',
 ];
 
 /**
