@@ -1,0 +1,42 @@
+name: Report a problem
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Short answers are fine.
+
+        A support bundle helps the most. In the app, go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it.
+
+        The bundle leaves out the content of your labels, label names, serial numbers, the Bluetooth address and your user name. It is a text file, so you can open it and read it before you post it. This page is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer
+      description: The model, for example D110 or B1. The firmware version is on the Printer page.
+      placeholder: B1, firmware 5.14
+  - type: input
+    id: labels
+    attributes:
+      label: Labels
+      description: The label size and type, if the problem is with a print.
+      placeholder: 50 x 30 mm, gap labels
+  - type: input
+    id: version
+    attributes:
+      label: App version and computer
+      description: The app version is in Settings, About.
+      placeholder: 1.15.1 on Windows 11
+  - type: textarea
+    id: bundle
+    attributes:
+      label: Support bundle
+      description: Drag the support bundle file (.json) into this box. Screenshots or photos of a print are welcome too.

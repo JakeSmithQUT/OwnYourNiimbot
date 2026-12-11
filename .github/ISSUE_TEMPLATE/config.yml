@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/JakeSmithQUT/OwnYourNiimbot/discussions/categories/q-a
+    about: How to do something, or whether your printer or labels work. Ask in Discussions.
+  - name: Suggest an idea
+    url: https://github.com/JakeSmithQUT/OwnYourNiimbot/discussions/categories/ideas
+    about: New features and changes. Others can vote for ideas there.
