@@ -166,9 +166,10 @@ describe('model table', () => {
   });
 
   it('picks a print variant for every model', () => {
-    for (const m of MODELS) expect(['legacy', 'd110', 'modern']).toContain(defaultVariant(m));
+    for (const m of MODELS) expect(['legacy', 'd110', 'b21s', 'modern']).toContain(defaultVariant(m));
     expect(defaultVariant(findModelByName('B1'))).toBe('modern');
     expect(defaultVariant(findModelByName('D11'))).toBe('legacy');
     expect(defaultVariant(findModelByName('D110'))).toBe('d110');
+    expect(defaultVariant(findModelByName('B21S'))).toBe('b21s');
   });
 });

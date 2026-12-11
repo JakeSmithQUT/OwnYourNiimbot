@@ -131,7 +131,9 @@ export const system = {
   'device.variant.legacy': 'Legacy (D11, B21, B3S)',
   'device.variant.legacyHint': 'Older D11, B21 and B3S firmware',
   'device.variant.d110': 'D110 family',
-  'device.variant.d110Hint': 'D110, B21S, B18 and similar',
+  'device.variant.d110Hint': 'D110, B18 and similar',
+  'device.variant.b21s': 'B21S (one label for each page)',
+  'device.variant.b21sHint': 'B21S firmware 102.x, which feeds an extra gap without the page count',
   'device.variant.modern': 'Modern (B1 and newer)',
   'device.variant.modernHint': 'B1, B2, B31, B32, K3, M2, M3, P1 and newer models',
 

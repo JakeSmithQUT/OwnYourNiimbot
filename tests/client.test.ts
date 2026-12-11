@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_LABELS_PER_JOB, NiimbotClient, parsePaperInfo } from '../src/printer/client';
 import { rgbaToMono, getPixel, type MonoImage } from '../src/printer/encoder';
-import { encodePacket, PacketParser, readU16, Req } from '../src/printer/protocol';
+import { encodePacket, PacketParser, readU16, Req, toHex } from '../src/printer/protocol';
 import type { Transport } from '../src/printer/transports';
 import { defaultVariant, findModelByName, guessModelFromDeviceName, type PrintVariant } from '../src/printer/models';
 
@@ -14,6 +14,8 @@ class FakePrinter implements Transport {
   onClose?: () => void;
 
   commands: number[] = [];
+  /** Every packet of the job as the printer saw it, for the byte-level checks. */
+  packets: { command: number; data: number[] }[] = [];
   pages: { rows: number; cols: number; copies: number; pixels: Set<string> }[] = [];
   printed = 0;
   private parser = new PacketParser();
@@ -28,6 +30,9 @@ class FakePrinter implements Transport {
    * a feed progress of 0.
    */
   repeatsUntilEnd = false;
+  /** Number of status answers that still change before the status settles. */
+  statusChanges = 0;
+  statusPolls = 0;
   /** Delay before the Page end answer, like a Bluetooth link that still sends queued rows. */
   pageEndDelayMs = 1;
   /**
@@ -49,6 +54,7 @@ class FakePrinter implements Transport {
     for (const p of this.parser.push(data)) {
       this.commands.push(p.command);
       const d = p.data;
+      this.packets.push({ command: p.command, data: Array.from(d) });
       switch (p.command) {
         case Req.Connect: this.reply(0xc2, [1]); break;
         case Req.PrinterInfo: {
@@ -99,10 +105,14 @@ class FakePrinter implements Transport {
           if (this.pageEndNeedsNudge && this.pageEndCount === 2) this.reply(0xe4, [1], this.pageEndDelayMs);
           this.reply(0xe4, [1], this.pageEndDelayMs);
           break;
-        case Req.PrintStatus:
+        case Req.PrintStatus: {
+          this.statusPolls++;
           if (this.running) this.printed++;
-          this.reply(0xb3, [this.printed >> 8, this.printed & 0xff, 100, this.repeatsUntilEnd ? 0 : 100]);
+          // A printer that still works through the feed answers with another progress each time.
+          const feed = this.statusPolls <= this.statusChanges ? Math.min(99, 39 + this.statusPolls) : 100;
+          this.reply(0xb3, [this.printed >> 8, this.printed & 0xff, feed, this.repeatsUntilEnd ? 0 : 100]);
           break;
+        }
         case Req.PrintEnd:
           this.running = false;
           this.reply(0xf4, [1]);
@@ -204,6 +214,100 @@ describe('print job against a simulated printer', () => {
     expect(guessModelFromDeviceName('B21S-C2B-9')?.name).toBe('B21S');
     expect(guessModelFromDeviceName('M-1234')).toBeUndefined();
     expect(guessModelFromDeviceName('M2-1234')).toBeUndefined();
+  });
+
+  describe('B21S command set', () => {
+    /** A 50 × 30 mm label at 203 dpi: 384 dots across and 240 rows along the feed. */
+    function label50x30(): MonoImage {
+      const w = 384;
+      const h = 240;
+      const rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+      const black = (x: number, y: number) => {
+        const i = (y * w + x) * 4;
+        rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
+      };
+      for (let x = 0; x < w; x++) {
+        black(x, 0);
+        black(x, h - 1);
+      }
+      for (let y = 0; y < h; y++) {
+        black(0, y);
+        black(w - 1, y);
+      }
+      return rgbaToMono(rgba, w, h);
+    }
+
+    async function runB21s(pages: { copies: number }[], statusChanges = 0) {
+      const fake = new FakePrinter(777);
+      fake.statusChanges = statusChanges;
+      const client = new NiimbotClient();
+      await client.connect(fake);
+      // Only the print job is checked, not the requests that the connection makes.
+      fake.packets.length = 0;
+      fake.commands.length = 0;
+      const image = label50x30();
+      await client.print({
+        pages: pages.map((p) => ({ image, copies: p.copies })),
+        density: 3,
+        labelType: 1,
+        variant: 'b21s',
+        headDots: 384,
+      });
+      await client.disconnect();
+      return { fake, client, image };
+    }
+
+    it('sends the sequence that the printer was measured with', async () => {
+      const { fake, image } = await runB21s([{ copies: 1 }]);
+      const hex = fake.packets.slice(0, 6).map((p) => `${toHex([p.command, p.data.length, ...p.data])}`);
+      expect(hex).toEqual([
+        'da 01 01', // Cancel print, clears the error state of an earlier job
+        '21 01 03', // Set density 3
+        '23 01 01', // Set label type, gap labels
+        '01 02 00 01', // Print start with the page count, two bytes
+        '03 01 01', // Page start
+        '13 06 00 f0 01 80 00 01', // Page size: 240 rows, 384 columns, 1 label
+      ]);
+      expect(fake.commands.includes(Req.PrintClear)).toBe(false);
+      expect(fake.commands.includes(Req.PrintQuantity)).toBe(false);
+      expect(fake.pages).toHaveLength(1);
+      expect(fake.pages[0].rows).toBe(image.rows);
+      expect(fake.pages[0].cols).toBe(image.cols);
+      // The rows are the label: a sample of the frame and the white inside it.
+      for (const [x, y] of [[0, 0], [383, 0], [0, 239], [383, 239], [3, 120], [4, 120], [200, 100]]) {
+        expect(fake.pages[0].pixels.has(`${x},${y}`), `${x},${y}`).toBe(getPixel(image, x, y));
+      }
+      expect(fake.commands[fake.commands.length - 1]).toBe(Req.PrintEnd);
+    });
+
+    it('sends one page for each copy and counts them in Print start', async () => {
+      const { fake } = await runB21s([{ copies: 2 }, { copies: 1 }]);
+      const start = fake.packets.find((p) => p.command === Req.PrintStart);
+      expect(start?.data).toEqual([0, 3]);
+      expect(fake.commands.filter((c) => c === Req.PageStart)).toHaveLength(3);
+      const sizes = fake.packets.filter((p) => p.command === Req.SetPageSize);
+      expect(sizes).toHaveLength(3);
+      for (const size of sizes) expect(size.data).toEqual([0x00, 0xf0, 0x01, 0x80, 0x00, 0x01]);
+      expect(fake.pages).toHaveLength(3);
+    });
+
+    it('sends Print end only after the status stops changing', async () => {
+      const { fake } = await runB21s([{ copies: 1 }], 9);
+      const statusAnswers = fake.packets.filter((p) => p.command === Req.PrintStatus).length;
+      expect(statusAnswers).toBeGreaterThanOrEqual(5);
+      // The last three answers are the same, and Print end comes after them.
+      const statuses = fake.commands.filter((c) => c === Req.PrintStatus);
+      expect(statuses.length).toBe(statusAnswers);
+      expect(fake.commands[fake.commands.length - 1]).toBe(Req.PrintEnd);
+      expect(fake.commands.filter((c) => c === Req.PrintEnd)).toHaveLength(1);
+    });
+
+    it('does not stop at the page count of the status', async () => {
+      // The page counter reaches 1 long before the feed ends. The job must still wait for the status
+      // to settle, so the printer answers Print end only after several status reads.
+      const { client } = await runB21s([{ copies: 1 }], 0);
+      expect(client.log.some((e) => e.text.startsWith('Print status settled'))).toBe(true);
+    });
   });
 
   it('ends the job at the label count on a printer that repeats the page', async () => {

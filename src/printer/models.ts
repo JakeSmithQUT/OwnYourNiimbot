@@ -40,9 +40,12 @@ export interface PrinterModel {
  *
  * - legacy: PrintStart(1 byte), SetPageSize(rows, cols), PrintQuantity
  * - d110:   as legacy, with PrintClear before each page
+ * - b21s:   PrintStart(2 bytes with the page count), SetPageSize(rows, cols, 1),
+ *           one page for each copy, and Print end only after the print status
+ *           stops changing
  * - modern: PrintStart(7 bytes with total count), SetPageSize(rows, cols, copies)
  */
-export type PrintVariant = 'legacy' | 'd110' | 'modern';
+export type PrintVariant = 'legacy' | 'd110' | 'b21s' | 'modern';
 
 /**
  * `label` and `hint` are English, for scripts/printer-table.mjs. The windows
@@ -57,7 +60,14 @@ export const PRINT_VARIANTS: { value: PrintVariant; label: string; hint: string;
     labelKey: 'device.variant.legacy',
     hintKey: 'device.variant.legacyHint',
   },
-  { value: 'd110', label: 'D110 family', hint: 'D110, B21S, B18 and similar', labelKey: 'device.variant.d110', hintKey: 'device.variant.d110Hint' },
+  { value: 'd110', label: 'D110 family', hint: 'D110, B18 and similar', labelKey: 'device.variant.d110', hintKey: 'device.variant.d110Hint' },
+  {
+    value: 'b21s',
+    label: 'B21S (one label for each page)',
+    hint: 'B21S firmware 102.x, which feeds an extra gap without the page count',
+    labelKey: 'device.variant.b21s',
+    hintKey: 'device.variant.b21sHint',
+  },
   {
     value: 'modern',
     label: 'Modern (B1 and newer)',
@@ -78,9 +88,12 @@ const LEGACY = new Set([
 // The H1S (model ID 4352) uses the modern sequence. With the D110 sequence it
 // ignores the copy count, and the first job after a connection does not print.
 const D110 = new Set([
-  'D110', 'Hi-D110', 'B21S', 'B21S-C2B', 'D11 H', 'D11 Pro',
+  'D110', 'Hi-D110', 'B21S-C2B', 'D11 H', 'D11 Pro',
   'B18', 'B18S', 'N1', 'B203', 'A20', 'A203',
 ]);
+
+/** The B21S feeds an extra label with the D110 sequence. See docs/protocol.md. */
+const B21S = new Set(['B21S']);
 
 /** Newer models with low model IDs that still use the modern sequence. */
 const MODERN = new Set([
@@ -122,6 +135,7 @@ function nameWithSuffix(deviceName: string): PrinterModel | undefined {
 export function defaultVariant(model: PrinterModel | undefined): PrintVariant {
   if (!model) return 'modern';
   if (LEGACY.has(model.name)) return 'legacy';
+  if (B21S.has(model.name)) return 'b21s';
   if (D110.has(model.name)) return 'd110';
   if (MODERN.has(model.name)) return 'modern';
   const id = model.ids[0] ?? 0;

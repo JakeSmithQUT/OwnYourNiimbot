@@ -12,7 +12,11 @@ This document describes the protocol that the app uses to communicate with NIIMB
 
 The app uses Web Bluetooth and Web Serial in Electron. The main process shows the device lists in the app window. Refer to `src/main/main.ts`.
 
-On Bluetooth, the app waits 10 ms between packets. One notification can contain part of a packet or more than one packet. `PacketParser` joins the bytes and returns complete packets.
+The service and characteristic UUIDs above are the common ones, but they differ between firmware versions, so the app tries them first and then scans every service of the device for the first characteristic that notifies and takes writes. The picker asks for the services in `NIIMBOT_SERVICES`.
+
+On Bluetooth, the app waits 10 ms between packets. The B21S command set sends the rows at the speed that the printer reports about itself, 20 ms between packets with a 15 ms pause after every 40 packets.
+
+One notification can contain part of a packet or more than one packet. `PacketParser` joins the bytes and returns complete packets.
 
 ## Packet format
 
@@ -94,7 +98,7 @@ These values are the same as the paper type codes in the printer list of the off
 
 ## Print sequence
 
-The three command sets use the same sequence with small differences.
+The four command sets use the same sequence with small differences.
 
 1. Send Set density (`21`).
 2. Send Set label type (`23`).
@@ -108,13 +112,24 @@ The three command sets use the same sequence with small differences.
 10. Send Page end (`E3`) until the printer returns `01`. Then poll Print status (`A3`) until the printer reports that the copies are printed.
 11. Send Print end (`F3`) until the printer returns `01`.
 
-| Step | Legacy | D110 | Modern |
-|---|---|---|---|
-| Print start data | `01` | `01` | total labels (u16), `00 00 00 00`, page colour (`00`) |
-| Print clear | No | Yes | No |
-| Set page size data | rows, columns | rows, columns | rows, columns, copies |
-| Print quantity | Yes | Yes | No |
+| Step | Legacy | D110 | B21S | Modern |
+|---|---|---|---|---|
+| First command | Set density | Set density | Cancel print (`DA`) | Set density |
+| Print start data | `01` | `01` | pages (u16) | total labels (u16), `00 00 00 00`, page colour (`00`) |
+| Print clear | No | Yes | No | No |
+| Set page size data | rows, columns | rows, columns | rows, columns, `00 01` | rows, columns, copies |
+| Print quantity | Yes | Yes | No | No |
+| Status before Print end | label count | label count | three equal answers | label count |
 
+### B21S
+
+The B21S with firmware 102.x needs three things that the D110 family sequence does not do. It was measured on a B21S at 203 dpi with 50 × 30 mm gap labels: model ID 777, firmware 102.79.
+
+1. Print start takes two bytes: the number of pages. With the one-byte form the printer does not know how long the job is and feeds the next label after the last page. Each copy is a page of its own and the page size keeps the label count `1`. For two copies the app sends `01 02 00 02` and then, for each page, `03 01 01` and `13 06 <rows> <columns> 00 01`.
+2. After Page end the head keeps feeding for about two seconds. The page counter of the status reaches the number of pages about 300 ms before the feed ends, so Print end sent at that moment stops the feed in the middle of the label: one full label and a part of the next one leave the printer. The app polls the status every 150 ms and sends Print end only after three answers in a row are the same. Measured settles: 2014 ms, 2160 ms and 2369 ms.
+3. Print clear (`20`) blocks this firmware until the printer is switched off and on again, so the job starts with Cancel print (`DA`) instead, which clears the error state of an earlier job.
+
+The status walks through `00 00 → 00 → 11 → 27 → 39 → 50 → 64 38 → 01 64 64` and stays there, which is why stopping at the first answer or at the page count leaves the label half fed. The safety limit for the wait is 20 seconds.
 The Print status response contains the printed label count (u16), the print progress (%) and the feed progress (%). Some firmware counts labels for the whole job. Other firmware counts labels for the current page. The app accepts both.
 
 ## Image rows

@@ -33,7 +33,7 @@ These 69 models use the NIIMBOT command set. The last column shows the command s
 | B21 Pro | 785 | 300 | 50 mm | 1–5 (3) | gap, black mark, continuous, transparent | Modern (B1 and newer) |
 | B21-C2B | 771, 775 | 203 | 48 mm | 1–5 (3) | gap, black mark, continuous, transparent | Legacy (D11, B21, B3S) |
 | B21-L2B | 769 | 203 | 48 mm | 1–5 (3) | gap, black mark, transparent | Legacy (D11, B21, B3S) |
-| B21S | 777 | 203 | 48 mm | 1–5 (3) | gap, black mark, continuous, transparent | D110 family |
+| B21S | 777 | 203 | 48 mm | 1–5 (3) | gap, black mark, continuous, transparent | B21S (one label for each page) |
 | B21S-C2B | 776 | 203 | 48 mm | 1–5 (3) | gap, black mark, transparent | D110 family |
 | B31 | 5632 | 203 | 75 mm | 1–5 (3) | gap, black mark, transparent | Modern (B1 and newer) |
 | B32 | 2049 | 300 | 72 mm | 1–15 (10) | gap, transparent | Modern (B1 and newer) |

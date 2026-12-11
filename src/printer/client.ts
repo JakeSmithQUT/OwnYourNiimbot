@@ -73,6 +73,9 @@ export const MAX_LABELS_PER_JOB = 10000;
 /** Longest wait for Page end. A 500 mm label at 300 dpi takes about a minute to send over Bluetooth. */
 const MAX_PAGE_END_MS = 90000;
 
+/** Longest wait for the print status to stop changing after the last page. Measured: about 2.4 s. */
+const MAX_SETTLE_MS = 20000;
+
 /** Largest roll size that the app accepts from the printer. The same limits apply to label files. */
 const MAX_ROLL_MM = { width: 300, length: 500 };
 
@@ -455,12 +458,20 @@ export class NiimbotClient {
       if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
     };
 
+    const oneLabelPerPage = job.variant === 'b21s';
+
     try {
       report(0, 0, t('device.progress.preparing'));
+      // The B21S keeps the error state of a job that failed and then rejects every command with 06.
+      if (oneLabelPerPage) await this.request(Req.CancelPrint, [1], [Res.CancelPrint], 1000).catch(() => undefined);
       await this.request(Req.SetDensity, [job.density], [Res.SetDensity]);
       await this.request(Req.SetLabelType, [job.labelType], [Res.SetLabelType]);
       if (job.variant === 'modern') {
         await this.request(Req.PrintStart, [...u16(total), 0, 0, 0, 0, 0], [Res.PrintStart]);
+      } else if (oneLabelPerPage) {
+        // Two bytes hold the number of pages. With the one-byte form the printer does not know how
+        // many pages the job has and feeds the next label after the last page.
+        await this.request(Req.PrintStart, u16(total), [Res.PrintStart]);
       } else {
         await this.request(Req.PrintStart, [1], [Res.PrintStart]);
       }
@@ -475,59 +486,28 @@ export class NiimbotClient {
         checkAbort();
         report(i + 1, done, t('device.progress.sending', { page: i + 1, total: job.pages.length }));
 
-        if (job.variant === 'd110') {
-          await this.request(Req.PrintClear, [1], [Res.PrintClear]).catch(() => undefined);
-        }
-        await this.request(Req.PageStart, [1], [Res.PageStart]);
-        if (job.variant === 'modern') {
-          await this.request(Req.SetPageSize, [...u16(image.rows), ...u16(image.cols), ...u16(copies)], [Res.SetPageSize]);
-        } else {
-          await this.request(Req.SetPageSize, [...u16(image.rows), ...u16(image.cols)], [Res.SetPageSize]);
-          await this.request(Req.PrintQuantity, u16(copies), [Res.PrintQuantity]);
-        }
-
-        const rows = imageToRowPackets(image, job.headDots);
-        await this.sendRaw(rows, signal);
-
-        // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
-        // answers Page end only when it has all the rows. A link sends about one packet per connection
-        // event, which can be 30 ms or more, so allow time for each row. The deadline is for all the
-        // attempts together, and Cancel stops the wait.
-        const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, MAX_PAGE_END_MS);
-        // One wait covers the whole deadline, so that a late answer always finds it. Page end is also
-        // sent again every second over Bluetooth: the printer can answer only after a further packet.
-        // The queue is held by the wait, so these packets go straight to the link, one at a time, and the
-        // last one finishes before the next request writes.
-        let nudging: Promise<void> = Promise.resolve();
-        const nudge = this.transport?.kind === 'bluetooth'
-          ? setInterval(() => {
-            if (!this.transport) return;
-            nudging = nudging.then(() => {
-              this.addLog('tx', `${Req.PageEnd.toString(16)} [01]`);
-              return this.write(encodePacket(Req.PageEnd, [1]));
-            }).catch(() => undefined);
-          }, 1000)
-          : undefined;
-        let pageEnded = false;
-        try {
-          while (!pageEnded) {
+        if (oneLabelPerPage) {
+          // This firmware ignores the copy field of the page size, so every copy is a page of its own.
+          for (let copy = 0; copy < copies; copy++) {
             checkAbort();
-            const remaining = pageEndDeadline - Date.now();
-            if (remaining <= 0) break;
-            const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], remaining, false, signal);
-            pageEnded = r.data[0] === 1;
-            if (!pageEnded) await sleep(50);
+            await this.sendPage(image, job, 1, checkAbort, signal);
+            done++;
           }
-        } finally {
-          clearInterval(nudge);
-          await nudging;
+          report(i + 1, done, t('device.progress.printing', { page: i + 1, total: job.pages.length }));
+          continue;
         }
-        if (!pageEnded) throw new Error(t('errors.printer.pageNotAccepted'));
+        await this.sendPage(image, job, copies, checkAbort, signal);
 
         done += copies;
         await this.waitForPrinted(done, copies, (printed) => report(i + 1, printed, t('device.progress.printing', { page: i + 1, total: job.pages.length })), signal);
       }
 
+      if (oneLabelPerPage) {
+        // The head keeps feeding for about two seconds after the last page and the page counter
+        // reaches its value before the feed ends. Print end sent in that time stops the feed in the
+        // middle of the label, so wait until the status stops changing.
+        await this.waitForSettled(signal);
+      }
       report(job.pages.length, total, t('device.progress.finishing'));
       for (let attempt = 0; attempt < 30; attempt++) {
         const r = await this.request(Req.PrintEnd, [1], [Res.PrintEnd]);
@@ -548,15 +528,86 @@ export class NiimbotClient {
     }
   }
 
-  /** Sends packets that have no response, such as image rows. */
-  private async sendRaw(packets: Uint8Array[], signal?: AbortSignal): Promise<void> {
-    const interval = this.transport?.packetIntervalMs ?? 0;
+  /**
+   * Sends one page: Page start, the page size, the image rows and Page end.
+   * `copies` is the number of labels of this page. The B21S prints one page for
+   * each copy, so it is called with 1 for every copy and the copy count stays out
+   * of the page size.
+   */
+  private async sendPage(
+    image: MonoImage,
+    job: PrintJob,
+    copies: number,
+    checkAbort: () => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (job.variant === 'd110') {
+      await this.request(Req.PrintClear, [1], [Res.PrintClear]).catch(() => undefined);
+    }
+    await this.request(Req.PageStart, [1], [Res.PageStart]);
+    if (job.variant === 'modern') {
+      await this.request(Req.SetPageSize, [...u16(image.rows), ...u16(image.cols), ...u16(copies)], [Res.SetPageSize]);
+    } else if (job.variant === 'b21s') {
+      // Six bytes, with the label count of this page, which is always 1.
+      await this.request(Req.SetPageSize, [...u16(image.rows), ...u16(image.cols), 0, 1], [Res.SetPageSize]);
+    } else {
+      await this.request(Req.SetPageSize, [...u16(image.rows), ...u16(image.cols)], [Res.SetPageSize]);
+      await this.request(Req.PrintQuantity, u16(copies), [Res.PrintQuantity]);
+    }
+
+    const rows = imageToRowPackets(image, job.headDots);
+    await this.sendRaw(rows, signal, job.variant === 'b21s');
+
+    // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
+    // answers Page end only when it has all the rows. A link sends about one packet per connection
+    // event, which can be 30 ms or more, so allow time for each row. The deadline is for all the
+    // attempts together, and Cancel stops the wait.
+    const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, MAX_PAGE_END_MS);
+    // One wait covers the whole deadline, so that a late answer always finds it. Page end is also
+    // sent again every second over Bluetooth: the printer can answer only after a further packet.
+    // The queue is held by the wait, so these packets go straight to the link, one at a time, and the
+    // last one finishes before the next request writes.
+    let nudging: Promise<void> = Promise.resolve();
+    const nudge = this.transport?.kind === 'bluetooth'
+      ? setInterval(() => {
+        if (!this.transport) return;
+        nudging = nudging.then(() => {
+          this.addLog('tx', `${Req.PageEnd.toString(16)} [01]`);
+          return this.write(encodePacket(Req.PageEnd, [1]));
+        }).catch(() => undefined);
+      }, 1000)
+      : undefined;
+    let pageEnded = false;
+    try {
+      while (!pageEnded) {
+        checkAbort();
+        const remaining = pageEndDeadline - Date.now();
+        if (remaining <= 0) break;
+        const r = await this.request(Req.PageEnd, [1], [Res.PageEnd], remaining, false, signal);
+        pageEnded = r.data[0] === 1;
+        if (!pageEnded) await sleep(50);
+      }
+    } finally {
+      clearInterval(nudge);
+      await nudging;
+    }
+    if (!pageEnded) throw new Error(t('errors.printer.pageNotAccepted'));
+  }
+
+  /**
+   * Sends packets that have no response, such as image rows.
+   * `paced` uses the speed that the B21S reports in its status data itself: 20 ms between packets
+   * and a 15 ms pause after every 40 packets.
+   */
+  private async sendRaw(packets: Uint8Array[], signal?: AbortSignal, paced = false): Promise<void> {
+    const interval = paced ? Math.max(20, this.transport?.packetIntervalMs ?? 0) : (this.transport?.packetIntervalMs ?? 0);
     const run = async () => {
-      for (const p of packets) {
+      for (let i = 0; i < packets.length; i++) {
         if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
         if (this.lastPrintError) throw this.lastPrintError;
-        await this.write(p);
+        await this.write(packets[i]);
         if (interval) await sleep(interval);
+        if (paced && (i + 1) % 40 === 0) await sleep(15);
       }
     };
     const result = this.queue.then(run, run);
@@ -591,6 +642,45 @@ export class NiimbotClient {
       await sleep(300);
     }
     this.addLog('info', 'The printer did not report the label count in time. Continuing.');
+  }
+
+  /**
+   * Polls the print status until three answers in a row are the same, which is when the printer has
+   * finished feeding the labels of the job, and returns the page count that it reported.
+   * The page count reaches the number of pages about 300 ms before the feed ends, so Print end sent
+   * at that moment leaves a label half fed. The B21S needs this rule; see docs/protocol.md.
+   */
+  private async waitForSettled(signal?: AbortSignal): Promise<number> {
+    const deadline = Date.now() + MAX_SETTLE_MS;
+    let last = '';
+    let same = 0;
+    let pages = 0;
+    const started = Date.now();
+    while (Date.now() < deadline) {
+      if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
+      if (this.lastPrintError) throw this.lastPrintError;
+      const p = await this.request(Req.PrintStatus, [1], [Res.PrintStatus], 1500).catch((e) => {
+        if (e instanceof PrintError) throw e;
+        return undefined;
+      });
+      if (p) {
+        pages = p.data.length >= 2 ? readU16(p.data) : pages;
+        const answer = toHex(p.data);
+        if (answer === last) {
+          same++;
+          if (same >= 2) {
+            this.addLog('info', `Print status settled after ${Date.now() - started} ms, ${pages} page(s) counted by the printer`);
+            return pages;
+          }
+        } else {
+          last = answer;
+          same = 0;
+        }
+      }
+      await sleep(150);
+    }
+    this.addLog('info', 'The print status did not settle in time. Continuing.');
+    return pages;
   }
 }
 
