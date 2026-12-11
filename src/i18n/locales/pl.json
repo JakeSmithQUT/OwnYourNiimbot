@@ -822,7 +822,6 @@
   "state.roll.unknownSize": "Nieznany rozmiar",
   "state.roll.sizeSet": "Ustawiono rozmiar etykiety {width} × {height} mm na podstawie włożonej rolki",
   "changelog.1.15.1.b21s": "B21S ma teraz własny zestaw poleceń, więc wydruk nie wysuwa już części następnej etykiety. Dziękujemy użytkownikowi KornelJablonsky za znalezienie przyczyny i przetestowanie poprawki.",
-  "changelog.1.15.1.bluetooth": "Aplikacja znajduje teraz kanał Bluetooth także w drukarkach, których oprogramowanie używa innych numerów usług.",
   "changelog.1.15.0.noPrint": "Etykiety mogą mieć krawędzie, które nie są drukowane, na przykład przezroczystą folię samolaminującej etykiety owijanej. Znane rolki ustawiają je automatycznie, a „Zmień obszar niedrukowalny” w panelu Etykieta zmienia je dla dowolnej etykiety.",
   "changelog.1.15.0.turned": "„Obróć projekt o 90°” w panelu Etykieta pokazuje etykietę obróconą na ekranie i obraca wydruk z powrotem, na przykład aby pisać wzdłuż kabla na etykiecie owijanej.",
   "changelog.1.15.0.rolls": "Lista rolek ma teraz o 29 rolek więcej, w tym samolaminujące etykiety owijane do M2 i M3. M2 H pokazuje teraz właściwy rozmiar tych rolek.",

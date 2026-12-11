@@ -4,7 +4,6 @@
 // version on its GitHub release.
 export const changelog = {
   'changelog.1.15.1.b21s': 'The B21S has a command set of its own, so a print no longer feeds part of the next label. Thanks to KornelJablonsky for finding the cause and testing the fix.',
-  'changelog.1.15.1.bluetooth': 'The app also finds the Bluetooth channel of printers whose firmware uses other service numbers.',
   'changelog.1.15.0.noPrint': 'Labels can have edges that do not print, such as the clear film of a self-laminating wrap label. Known rolls set them by themselves, and "Modify non-printable area" in the Label panel changes them for any label.',
   'changelog.1.15.0.turned': '"Turn the design 90°" in the Label panel shows the label turned on screen and turns the print back, for example to write along a cable on a wrap label.',
   'changelog.1.15.0.rolls': 'The roll list has 29 more rolls, among them the self-laminating wrap labels for the M2 and M3. The M2 H now shows the right size for these rolls.',

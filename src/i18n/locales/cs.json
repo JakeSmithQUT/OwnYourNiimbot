@@ -822,7 +822,6 @@
   "state.roll.unknownSize": "Neznámá velikost",
   "state.roll.sizeSet": "Velikost štítku byla podle vložené role nastavena na {width} × {height} mm",
   "changelog.1.15.1.b21s": "B21S má vlastní sadu příkazů, takže tisk už nepodává část dalšího štítku. Děkujeme KornelJablonsky za nalezení příčiny a otestování opravy.",
-  "changelog.1.15.1.bluetooth": "Aplikace najde kanál Bluetooth i u tiskáren, jejichž firmware používá jiná čísla služeb.",
   "changelog.1.15.0.noPrint": "Štítky mohou mít okraje, které se netisknou, například průhlednou fólii samolaminovacího ovinovacího štítku. Známé role je nastaví samy a „Upravit netisknutelnou oblast“ v panelu Štítek je změní u jakéhokoli štítku.",
   "changelog.1.15.0.turned": "„Otočit návrh o 90°“ v panelu Štítek zobrazí štítek na obrazovce otočený a tisk otočí zpět, například pro psaní podél kabelu na ovinovacím štítku.",
   "changelog.1.15.0.rolls": "Seznam rolí obsahuje 29 dalších rolí, mezi nimi samolaminovací ovinovací štítky pro M2 a M3. M2 H nyní pro tyto role zobrazuje správnou velikost.",

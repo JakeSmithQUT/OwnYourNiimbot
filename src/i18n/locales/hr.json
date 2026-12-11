@@ -801,7 +801,6 @@
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
   "changelog.1.15.1.b21s": "B21S ima vlastiti skup naredbi, pa ispis više ne uvlači dio sljedeće naljepnice. Hvala korisniku KornelJablonsky koji je pronašao uzrok i testirao ispravak.",
-  "changelog.1.15.1.bluetooth": "Aplikacija također pronalazi Bluetooth kanal i kod pisača čiji firmver koristi druge brojeve usluga.",
   "changelog.1.15.0.noPrint": "Naljepnice mogu imati rubove koji se ne ispisuju, primjerice prozirnu foliju samolaminirajuće omotne naljepnice. Poznate role ih postavljaju same, a „Uredi neispisivo područje“ na ploči Naljepnica mijenja ih za bilo koju naljepnicu.",
   "changelog.1.15.0.turned": "„Zakreni dizajn za 90°“ na ploči Naljepnica prikazuje naljepnicu zakrenutu na zaslonu i vraća ispis natrag, primjerice za pisanje duž kabela na omotnoj naljepnici.",
   "changelog.1.15.0.rolls": "Popis rola sadrži još 29 rola, među njima samolaminirajuće omotne naljepnice za M2 i M3. M2 H sada prikazuje ispravnu veličinu za te role.",

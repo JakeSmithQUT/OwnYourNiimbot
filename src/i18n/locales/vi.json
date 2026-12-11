@@ -759,7 +759,6 @@
   "state.roll.unknownSize": "Không rõ kích thước",
   "state.roll.sizeSet": "Đã đặt kích thước nhãn thành {width} × {height} mm theo cuộn nhãn đang lắp",
   "changelog.1.15.1.b21s": "B21S nay có bộ lệnh riêng, nên khi in sẽ không còn đẩy ra một phần của nhãn tiếp theo. Cảm ơn KornelJablonsky đã tìm ra nguyên nhân và kiểm thử bản vá.",
-  "changelog.1.15.1.bluetooth": "Ứng dụng nay cũng tìm thấy kênh Bluetooth của các máy in có firmware dùng mã dịch vụ khác.",
   "changelog.1.15.0.noPrint": "Nhãn có thể có các cạnh không in được, ví dụ lớp màng trong suốt của nhãn quấn cáp tự cán màng. Các cuộn nhãn đã biết tự đặt các cạnh này, và \"Sửa vùng không in được\" trong bảng Nhãn cho phép thay đổi chúng cho mọi nhãn.",
   "changelog.1.15.0.turned": "\"Xoay thiết kế 90°\" trong bảng Nhãn hiển thị nhãn xoay trên màn hình và xoay bản in trở lại, ví dụ để viết dọc theo dây cáp trên nhãn quấn cáp.",
   "changelog.1.15.0.rolls": "Danh sách cuộn nhãn có thêm 29 cuộn, trong đó có nhãn quấn cáp tự cán màng cho M2 và M3. M2 H nay hiển thị đúng kích thước cho các cuộn này.",

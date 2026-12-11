@@ -780,7 +780,6 @@
   "state.roll.unknownSize": "Unbekannte Größe",
   "state.roll.sizeSet": "Etikettengröße anhand der eingelegten Rolle auf {width} × {height} mm festgelegt",
   "changelog.1.15.1.b21s": "Der B21S hat einen eigenen Befehlssatz, sodass ein Druck nicht mehr einen Teil des nächsten Etiketts vorschiebt. Danke an KornelJablonsky, der die Ursache gefunden und die Korrektur getestet hat.",
-  "changelog.1.15.1.bluetooth": "Die App findet den Bluetooth-Kanal jetzt auch bei Druckern, deren Firmware andere Service-IDs verwendet.",
   "changelog.1.15.0.noPrint": "Etiketten können Ränder haben, die nicht gedruckt werden, etwa die transparente Folie eines selbstlaminierenden Wickeletiketts. Bekannte Rollen legen sie selbst fest, und „Nicht druckbaren Bereich ändern“ im Bereich „Etikett“ ändert sie für jedes Etikett.",
   "changelog.1.15.0.turned": "„Entwurf um 90° drehen“ im Bereich „Etikett“ zeigt das Etikett auf dem Bildschirm gedreht und dreht den Druck zurück, zum Beispiel um auf einem Wickeletikett entlang eines Kabels zu schreiben.",
   "changelog.1.15.0.rolls": "Die Rollenliste enthält 29 weitere Rollen, darunter die selbstlaminierenden Wickeletiketten für den M2 und den M3. Der M2 H zeigt jetzt die richtige Größe für diese Rollen.",

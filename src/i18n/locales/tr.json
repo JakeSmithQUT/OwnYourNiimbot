@@ -780,7 +780,6 @@
   "state.roll.unknownSize": "Bilinmeyen boyut",
   "state.roll.sizeSet": "Etiket boyutu, takılı ruloya göre {width} × {height} mm olarak ayarlandı",
   "changelog.1.15.1.b21s": "B21S'nin kendi komut kümesi var, bu yüzden bir yazdırma artık bir sonraki etiketin bir kısmını beslemiyor. Nedeni bulduğu ve düzeltmeyi test ettiği için KornelJablonsky'ye teşekkürler.",
-  "changelog.1.15.1.bluetooth": "Uygulama, donanım yazılımı başka hizmet numaraları kullanan yazıcıların Bluetooth kanalını da buluyor.",
   "changelog.1.15.0.noPrint": "Etiketlerin, kendinden lamineli sarma etiketinin şeffaf filmi gibi yazdırılamayan kenarları olabilir. Bilinen rulolar bunları kendiliğinden ayarlar, etiket panelindeki \"Yazdırılamayan alanı değiştir\" ile herhangi bir etiket için değiştirilebilirler.",
   "changelog.1.15.0.turned": "Etiket panelindeki \"Tasarımı 90° döndür\", etiketi ekranda döndürülmüş gösterir ve baskıyı geri döndürür, örneğin sarma etikette kablo boyunca yazmak için.",
   "changelog.1.15.0.rolls": "Rulo listesinde, M2 ve M3 için kendinden lamineli sarma etiketleri dahil 29 rulo daha var. M2 H artık bu rulolar için doğru boyutu gösteriyor.",

@@ -801,7 +801,6 @@
   "state.roll.unknownSize": "Taille inconnue",
   "state.roll.sizeSet": "Taille de l’étiquette définie sur {width} × {height} mm d’après le rouleau chargé",
   "changelog.1.15.1.b21s": "La B21S a son propre jeu de commandes : une impression n’entraîne plus une partie de l’étiquette suivante. Merci à KornelJablonsky d’avoir trouvé la cause et testé le correctif.",
-  "changelog.1.15.1.bluetooth": "L’application trouve également le canal Bluetooth des imprimantes dont le micrologiciel utilise d’autres numéros de service.",
   "changelog.1.15.0.noPrint": "Les étiquettes peuvent avoir des bords qui ne s’impriment pas, comme le film transparent d’une étiquette enroulable autoplastifiante. Les rouleaux connus les définissent d’eux-mêmes, et « Modifier la zone non imprimable » dans le panneau Étiquette les change pour n’importe quelle étiquette.",
   "changelog.1.15.0.turned": "« Faire pivoter le design de 90° » dans le panneau Étiquette affiche l’étiquette pivotée à l’écran et fait pivoter l’impression en sens inverse, par exemple pour écrire le long d’un câble sur une étiquette enroulable.",
   "changelog.1.15.0.rolls": "La liste des rouleaux compte 29 rouleaux de plus, dont les étiquettes enroulables autoplastifiantes pour les M2 et M3. La M2 H affiche maintenant la bonne taille pour ces rouleaux.",

@@ -780,7 +780,6 @@
   "state.roll.unknownSize": "Ismeretlen méret",
   "state.roll.sizeSet": "Címkeméret beállítva a behelyezett tekercs alapján: {width} × {height} mm",
   "changelog.1.15.1.b21s": "A B21S saját parancskészlettel rendelkezik, így a nyomtatás már nem lépteti elő a következő címke egy részét. Köszönjük KornelJablonskynek, hogy megtalálta az okot és tesztelte a javítást.",
-  "changelog.1.15.1.bluetooth": "Az alkalmazás azoknak a nyomtatóknak a Bluetooth-csatornáját is megtalálja, amelyeknél a firmware más szolgáltatásszámokat használ.",
   "changelog.1.15.0.noPrint": "A címkéknek lehetnek nem nyomtatható szélei, például egy önlamináló, körbetekerhető kábelcímke átlátszó fóliája. Az ismert tekercseknél ezeket az alkalmazás magától beállítja, a Címke panel „Nem nyomtatható terület módosítása” lehetőségével pedig bármely címkénél módosíthatók.",
   "changelog.1.15.0.turned": "A Címke panel „A terv elforgatása 90°-kal” lehetősége elforgatva mutatja a címkét a képernyőn, a nyomatot pedig visszaforgatja, például hogy egy körbetekerhető kábelcímkén a kábel mentén írhasson.",
   "changelog.1.15.0.rolls": "A tekercslista 29 további tekerccsel bővült, köztük az M2 és az M3 önlamináló, körbetekerhető kábelcímkéivel. Az M2 H mostantól a helyes méretet mutatja ezekhez a tekercsekhez.",

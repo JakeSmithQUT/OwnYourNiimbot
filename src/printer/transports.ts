@@ -19,36 +19,6 @@ export interface Transport {
 export const NIIMBOT_SERVICE = 'e7810a71-73ae-499d-8c15-faa9aef0c3f2';
 export const NIIMBOT_CHARACTERISTIC = 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f';
 
-/**
- * The NIIMBOT services that the device picker may open, because the service and
- * characteristic UUIDs differ between firmware versions. Only NIIMBOT's own
- * UUIDs: generic ones such as ffe0 are used by many devices that are not
- * printers, which would then receive the content of the label.
- */
-export const NIIMBOT_SERVICES = [
-  NIIMBOT_SERVICE,
-  '0000e0ff-3c17-d293-8e48-14fe2e4da212',
-];
-
-/**
- * The channel of the printer: in the known services, in the order above, the
- * known characteristic or else the first characteristic that sends
- * notifications and takes writes. Only these services are searched, so another
- * service of the device, or a device that is not a printer, is never used.
- */
-async function findChannel(server: BluetoothRemoteGATTServer): Promise<BluetoothRemoteGATTCharacteristic | undefined> {
-  const usable = (c: BluetoothRemoteGATTCharacteristic) =>
-    (c.properties.notify || c.properties.indicate) && (c.properties.write || c.properties.writeWithoutResponse);
-  for (const uuid of NIIMBOT_SERVICES) {
-    const service = await server.getPrimaryService(uuid).catch(() => undefined);
-    if (!service) continue;
-    const characteristics = await service.getCharacteristics().catch(() => [] as BluetoothRemoteGATTCharacteristic[]);
-    const channel = characteristics.find((c) => c.uuid === NIIMBOT_CHARACTERISTIC && usable(c)) ?? characteristics.find(usable);
-    if (channel) return channel;
-  }
-  return undefined;
-}
-
 export class BluetoothTransport implements Transport {
   readonly kind = 'bluetooth' as const;
   readonly packetIntervalMs = 10;
@@ -72,7 +42,7 @@ export class BluetoothTransport implements Transport {
     if (!navigator.bluetooth) throw new Error(t('errors.bluetooth.notAvailable'));
     const device = await navigator.bluetooth.requestDevice({
       acceptAllDevices: true,
-      optionalServices: NIIMBOT_SERVICES,
+      optionalServices: [NIIMBOT_SERVICE],
     });
     return BluetoothTransport.open(device);
   }
@@ -82,7 +52,13 @@ export class BluetoothTransport implements Transport {
     const server = await device.gatt.connect();
     let characteristic: BluetoothRemoteGATTCharacteristic | undefined;
     try {
-      characteristic = await findChannel(server);
+      const service = await server.getPrimaryService(NIIMBOT_SERVICE);
+      try {
+        characteristic = await service.getCharacteristic(NIIMBOT_CHARACTERISTIC);
+      } catch {
+        const all = await service.getCharacteristics();
+        characteristic = all.find((c) => c.properties.notify && c.properties.writeWithoutResponse);
+      }
     } catch (err) {
       server.disconnect();
       throw new Error(t('errors.bluetooth.noService', { error: (err as Error).message }));

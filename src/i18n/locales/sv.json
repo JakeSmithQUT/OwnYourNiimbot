@@ -780,7 +780,6 @@
   "state.roll.unknownSize": "Okänd storlek",
   "state.roll.sizeSet": "Etikettstorleken har ställts in på {width} × {height} mm från den isatta rullen",
   "changelog.1.15.1.b21s": "B21S har en egen kommandouppsättning, så en utskrift matar inte längre fram en del av nästa etikett. Tack till KornelJablonsky som hittade orsaken och testade rättelsen.",
-  "changelog.1.15.1.bluetooth": "Appen hittar nu även Bluetooth-kanalen hos skrivare vars firmware använder andra tjänstnummer.",
   "changelog.1.15.0.noPrint": "Etiketter kan ha kanter som inte skrivs ut, till exempel den genomskinliga filmen på en självlaminerande kabeletikett. Kända rullar ställer in dem automatiskt, och med ”Ändra ej utskrivbart område” i panelen Etikett kan du ändra dem för alla etiketter.",
   "changelog.1.15.0.turned": "”Vrid designen 90°” i panelen Etikett visar etiketten vriden på skärmen och vrider tillbaka utskriften, till exempel för att skriva längs en kabel på en kabeletikett.",
   "changelog.1.15.0.rolls": "Rullistan har 29 nya rullar, bland dem de självlaminerande kabeletiketterna för M2 och M3. M2 H visar nu rätt storlek för de här rullarna.",
