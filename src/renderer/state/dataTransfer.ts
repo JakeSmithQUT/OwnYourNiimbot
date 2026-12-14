@@ -75,6 +75,40 @@ export function cleanSettings(v: unknown): Partial<Settings> | undefined {
   return out;
 }
 
+/** Settings that hold one value for each model or size. A value that is left out of one entry must not remove the others. */
+const SETTING_MAPS = new Set(['densityByModel', 'noPrintBySize']);
+
+/**
+ * The values of the settings file that `cleanSettings` leaves out: values from
+ * a newer version, or written by hand, that this version does not accept. The
+ * app does not use them, but writes them back unchanged, so that a downgrade
+ * or a hand edit does not lose a value that the user set.
+ */
+export function droppedSettings(raw: unknown, clean: Partial<Settings> | undefined): Record<string, unknown> {
+  if (!isObject(raw)) return {};
+  const kept = clean as Record<string, unknown> | undefined;
+  const dropped: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const used = kept?.[key];
+    if (used === undefined) dropped[key] = value;
+    else if (SETTING_MAPS.has(key) && isObject(value) && isObject(used)) {
+      const entries = Object.entries(value).filter(([k]) => !(k in used));
+      if (entries.length) dropped[key] = Object.fromEntries(entries);
+    }
+  }
+  return dropped;
+}
+
+/** The settings to write to the file: the values of the app, with the dropped values of the file kept. */
+export function settingsToSave(settings: Settings, dropped: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...settings };
+  for (const [key, value] of Object.entries(dropped)) {
+    const current = out[key];
+    out[key] = SETTING_MAPS.has(key) && isObject(value) && isObject(current) ? { ...value, ...current } : value;
+  }
+  return out;
+}
+
 /** A saved label with the ID of its store file. */
 function cleanLabel(v: unknown, id: string): LabelTemplate {
   return { ...validateTemplate(v), id };
@@ -101,7 +135,7 @@ function cleanRoll(v: unknown, id: string): Record<string, unknown> {
   if (!isObject(v) || typeof v.barcode !== 'string' || !v.barcode || v.barcode.length > 200 || rollId(v.barcode) !== id) throw new Error('not a roll');
   if (!rollSizeOk(v.widthMm, v.lengthMm)) throw new Error('roll size');
   const labelType = typeof v.labelType === 'number' && Number.isInteger(v.labelType) && v.labelType >= 0 && v.labelType <= 255 ? v.labelType : undefined;
-  return { barcode: v.barcode, widthMm: v.widthMm, lengthMm: v.lengthMm, labelType, updatedAt: isNumberIn(v.updatedAt, 0, 8.64e15) ? v.updatedAt : Date.now() };
+  return { barcode: v.barcode, widthMm: v.widthMm, lengthMm: v.lengthMm, labelType, updatedAt: isNumberIn(v.updatedAt, 0, 8.64e15) ? v.updatedAt : Date.now(), ...(v.fromPrinter === true ? { fromPrinter: true } : {}) };
 }
 
 /**

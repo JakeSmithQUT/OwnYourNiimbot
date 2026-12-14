@@ -4,13 +4,15 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-const saved: { value: unknown } = { value: undefined };
+const saved: { value: unknown; written?: Record<string, unknown> } = { value: undefined };
 
 vi.mock('../src/renderer/api', () => ({
   api: {
     store: {
       get: async () => saved.value,
-      put: async () => undefined,
+      put: async (_c: string, _id: string, value: Record<string, unknown>) => {
+        saved.written = value;
+      },
       list: async () => [],
       delete: async () => undefined,
     },
@@ -19,7 +21,7 @@ vi.mock('../src/renderer/api', () => ({
   newId: () => `id${Math.random().toString(36).slice(2)}`,
 }));
 
-import { appStore, DEFAULT_SETTINGS, loadSettings } from '../src/renderer/state/app';
+import { appStore, DEFAULT_SETTINGS, loadSettings, updateSettings } from '../src/renderer/state/app';
 
 describe('the settings file at start-up', () => {
   it('keeps the values of this version', async () => {
@@ -68,5 +70,17 @@ describe('the settings file at start-up', () => {
     saved.value = 'not the settings';
     await loadSettings();
     expect(appStore.get().settings).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe('saving settings after start-up', () => {
+  it('writes back the values that this version does not use, until the user changes that setting', async () => {
+    saved.value = { variant: 'future', threshold: 300, newerSetting: 'x', densityByModel: { B1: 3, 'Z9 Future': 5 }, theme: 'light' };
+    await loadSettings();
+    expect(appStore.get().settings.variant).toBe(DEFAULT_SETTINGS.variant);
+    updateSettings({ theme: 'dark' });
+    expect(saved.written).toMatchObject({ theme: 'dark', variant: 'future', threshold: 300, newerSetting: 'x', densityByModel: { B1: 3, 'Z9 Future': 5 } });
+    updateSettings({ threshold: 120, densityByModel: { B1: 4 } });
+    expect(saved.written).toMatchObject({ threshold: 120, variant: 'future', densityByModel: { B1: 4, 'Z9 Future': 5 } });
   });
 });

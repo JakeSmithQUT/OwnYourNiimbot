@@ -31,6 +31,8 @@ export interface RememberedRoll {
   lengthMm: number;
   labelType?: number;
   updatedAt: number;
+  /** Saved from the size that a printer reported. Only such an entry may be replaced by a printer. */
+  fromPrinter?: boolean;
 }
 
 interface RollState {
@@ -60,8 +62,8 @@ export async function loadRememberedRolls(): Promise<void> {
 }
 
 /** Saves the size of a roll so that it is found the next time the roll is loaded. */
-export async function rememberRoll(barcode: string, widthMm: number, lengthMm: number, labelType?: number): Promise<void> {
-  const entry: RememberedRoll = { barcode, widthMm, lengthMm, labelType, updatedAt: Date.now() };
+export async function rememberRoll(barcode: string, widthMm: number, lengthMm: number, labelType?: number, fromPrinter = false): Promise<void> {
+  const entry: RememberedRoll = { barcode, widthMm, lengthMm, labelType, updatedAt: Date.now(), ...(fromPrinter ? { fromPrinter: true } : {}) };
   await api.store.put('rolls', storeId(barcode), entry);
   const remembered = rollMap(rollStore.get().remembered);
   remembered[barcode] = entry;
@@ -203,9 +205,11 @@ export function applyRollSize(r: LoadedRoll, changed = true): void {
  */
 function onRollDetected(r: LoadedRoll): void {
   // A printer that reports its size also remembers it for the barcode, for later use without that command.
+  // It never replaces a size that the user saved, or an entry from before 1.15.3, which can be one.
   if (r.source === 'printer' && r.barcode && r.widthMm && r.lengthMm) {
     const saved = rollStore.get().remembered[r.barcode];
-    if (!saved || saved.widthMm !== r.widthMm || saved.lengthMm !== r.lengthMm) void rememberRoll(r.barcode, r.widthMm, r.lengthMm, r.labelType);
+    const differs = !saved || saved.widthMm !== r.widthMm || saved.lengthMm !== r.lengthMm;
+    if (differs && (!saved || saved.fromPrinter)) void rememberRoll(r.barcode, r.widthMm, r.lengthMm, r.labelType, true);
   }
   const size = rollEditorSize(r, openLabelModel());
   if (!size) return;
