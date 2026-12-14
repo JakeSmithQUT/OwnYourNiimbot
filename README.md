@@ -192,6 +192,8 @@ An AI assistant on the same computer can make labels, look at a preview and prin
 | Claude Desktop | Add the JSON to `claude_desktop_config.json`, then restart Claude Desktop. |
 | Other MCP clients, for example Mistral Vibe, Gemini CLI, Codex, Cursor or a client that runs GLM | Use `http://127.0.0.1:47821/mcp` with the header `Authorization: Bearer <token>`. |
 
+The port stays the same from one start to the next. If another program uses it, the app waits 5 seconds for it and then uses the next free port until the app closes. Settings shows the address in use, and the Claude Code and Claude Desktop setups find it by themselves.
+
 The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. A label from an assistant can have text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, PDF pages, dates, serial numbers and tables, and the assistant can turn elements and make single words bold, italic, underlined or struck through. It gets the print area of each label. A label that an assistant opens in the app opens in a new tab, and your open labels stay as they are. The server accepts connections from this computer only and needs the token. By default, the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
 
 ## Updates

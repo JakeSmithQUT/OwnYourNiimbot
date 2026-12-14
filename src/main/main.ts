@@ -687,9 +687,13 @@ async function applyMcpConfig(): Promise<void> {
   }
   const port = await startMcp(config, toolBridge, app.getVersion());
   log('info', `Assistant access is on, port ${port}, ask before print ${config.confirmPrint ? 'on' : 'off'}`);
-  if (port !== config.port) {
-    // Keep the port that is in use, so that the stdio bridge finds the server.
-    config.port = port;
+  // The port setting never changes here. A port that is busy for a moment, for
+  // example while an update closes the old version, must not move the server
+  // for good: integrations have the port written in.
+  const activePort = port !== config.port ? port : undefined;
+  if (config.activePort !== activePort) {
+    if (activePort === undefined) delete config.activePort;
+    else config.activePort = activePort;
     await saveConfig(config);
   }
 }

@@ -18,8 +18,18 @@ export interface McpConfig {
   enabled: boolean;
   /** Bearer token that clients must send. */
   token: string;
-  /** First port to try. The server tries the next nine if it is in use. */
+  /**
+   * The port that the user set, or the default. The server tries the next nine
+   * if it is in use, but the app never saves another port here: integrations
+   * that have this port written in must keep working after a restart.
+   */
   port: number;
+  /**
+   * The port in use when it is not `port`, so that the stdio bridge finds the
+   * server. Not a setting: the app writes it at each start and removes it when
+   * the server gets `port`.
+   */
+  activePort?: number;
   /** Ask the user before an assistant prints. */
   confirmPrint: boolean;
 }
@@ -81,6 +91,8 @@ export function configFrom(raw: Partial<Record<keyof McpConfig, unknown>>, defau
     port: isValidPort(raw.port) ? raw.port : defaultPort,
     confirmPrint: raw.confirmPrint !== false,
   };
+  // Kept so that a start that gets the set port removes it again.
+  if (isValidPort(raw.activePort)) config.activePort = raw.activePort;
   return { config, changed: config.token !== raw.token };
 }
 

@@ -20,6 +20,9 @@ class HttpError extends Error {
 
 let http: Server | undefined;
 let activePort: number | undefined;
+/** How long to wait for the set port before the next ports are tried: 10 x 500 ms. */
+const PORT_WAIT_TRIES = 10;
+const PORT_WAIT_MS = 500;
 
 export function mcpStatus(): { running: boolean; port?: number } {
   return { running: Boolean(http), port: activePort };
@@ -143,7 +146,20 @@ export async function startMcp(config: McpConfig, bridge: ToolBridge, version: s
   server.keepAliveTimeout = 5 * 1000;
   server.on('clientError', (_err, socket) => socket.destroy());
 
-  for (let attempt = 0; attempt < 10; attempt++) {
+  // The port can be busy for a moment, for example while an update closes the
+  // old version. Wait for it before the next ports are tried.
+  for (let wait = 0; wait < PORT_WAIT_TRIES; wait++) {
+    try {
+      await listen(server, config.port);
+      http = server;
+      activePort = port;
+      return port;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err;
+      if (wait < PORT_WAIT_TRIES - 1) await new Promise((r) => setTimeout(r, PORT_WAIT_MS));
+    }
+  }
+  for (let attempt = 1; attempt < 10; attempt++) {
     try {
       await listen(server, config.port + attempt);
       port = config.port + attempt;

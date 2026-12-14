@@ -27,8 +27,8 @@ const configPath = configArg(process.argv.slice(2)) ?? '';
 
 function loadConfig(): BridgeConfig {
   try {
-    const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Partial<BridgeConfig>;
-    return { enabled: raw.enabled === true, token: String(raw.token ?? ''), port: Number(raw.port) || 47821 };
+    const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Partial<BridgeConfig> & { activePort?: unknown };
+    return { enabled: raw.enabled === true, token: String(raw.token ?? ''), port: Number(raw.activePort) || Number(raw.port) || 47821 };
   } catch {
     return { enabled: false, token: '', port: 47821 };
   }

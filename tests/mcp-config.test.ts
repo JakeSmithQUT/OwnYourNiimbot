@@ -28,6 +28,14 @@ describe('AI assistant settings file', () => {
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(saved);
   });
 
+  it('keeps the port in use apart from the port setting', async () => {
+    const withActive: McpConfig = { ...saved, activePort: 47823 };
+    await writeMcpConfig(file, withActive);
+    const config = await loadMcpConfig(file);
+    expect(config.port).toBe(47822);
+    expect(config.activePort).toBe(47823);
+  });
+
   it('starts with access off and a new token when there is no file', async () => {
     const config = await loadMcpConfig(file);
     expect(config.enabled).toBe(false);
