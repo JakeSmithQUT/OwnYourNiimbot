@@ -3,6 +3,8 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.15.2.templates': 'Three new templates: a fire extinguisher check record, a sourdough starter feed label and a jigsaw puzzle box label.',
+  'changelog.1.15.2.electron': 'The app uses Electron 45.7.0, which has the latest security fixes.',
   'changelog.1.15.1.b21s': 'The B21S has a command set of its own, so a print no longer feeds part of the next label. Thanks to KornelJablonsky for finding the cause and testing the fix.',
   'changelog.1.15.0.noPrint': 'Labels can have edges that do not print, such as the clear film of a self-laminating wrap label. Known rolls set them by themselves, and "Modify non-printable area" in the Label panel changes them for any label.',
   'changelog.1.15.0.turned': '"Turn the design 90°" in the Label panel shows the label turned on screen and turns the print back, for example to write along a cable on a wrap label.',

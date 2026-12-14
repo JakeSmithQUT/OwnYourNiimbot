@@ -758,6 +758,8 @@
   "state.dataName": "数据",
   "state.roll.unknownSize": "尺寸未知",
   "state.roll.sizeSet": "已根据装入的标签卷将标签尺寸设为 {width} × {height} mm",
+  "changelog.1.15.2.templates": "新增三个模板：灭火器检查记录、酸面团酵种喂养标签和拼图盒标签。",
+  "changelog.1.15.2.electron": "应用使用 Electron 45.7.0，该版本包含最新的安全修复。",
   "changelog.1.15.1.b21s": "B21S 现在有自己的命令集，打印时不再多送出下一张标签的一部分。感谢 KornelJablonsky 找到原因并测试了修复。",
   "changelog.1.15.0.noPrint": "标签可以有不打印的边缘，例如自覆膜缠绕标签的透明膜。已知的标签卷会自动设置这些边缘，也可以使用“标签”面板中的“修改不可打印区域”为任意标签更改。",
   "changelog.1.15.0.turned": "“标签”面板中的“将设计旋转 90°”会在屏幕上旋转显示标签，并在打印时转回来，例如可用于在缠绕标签上沿电缆方向书写。",

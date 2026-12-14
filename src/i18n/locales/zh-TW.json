@@ -758,6 +758,8 @@
   "state.dataName": "資料",
   "state.roll.unknownSize": "尺寸不明",
   "state.roll.sizeSet": "已依據裝入的標籤捲將標籤尺寸設為 {width} × {height} mm",
+  "changelog.1.15.2.templates": "新增三個範本：滅火器檢查記錄、酸種酵頭餵養標籤和拼圖盒標籤。",
+  "changelog.1.15.2.electron": "應用程式使用 Electron 45.7.0，包含最新的安全性修正。",
   "changelog.1.15.1.b21s": "B21S 現在有自己的指令集，列印時不再多送出下一張標籤的一部分。感謝 KornelJablonsky 找出原因並測試修正。",
   "changelog.1.15.0.noPrint": "標籤可以有不會列印的邊緣，例如自覆膜纏繞標籤的透明膜。已知的標籤捲會自動設定這些邊緣，也可以使用「標籤」面板中的「修改不可列印區域」為任何標籤變更。",
   "changelog.1.15.0.turned": "「標籤」面板中的「將設計旋轉 90°」會在螢幕上旋轉顯示標籤，並在列印時轉回來，例如可用於在纏繞標籤上沿著線材方向書寫。",

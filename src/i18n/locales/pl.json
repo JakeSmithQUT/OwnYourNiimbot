@@ -821,6 +821,8 @@
   "state.dataName": "Dane",
   "state.roll.unknownSize": "Nieznany rozmiar",
   "state.roll.sizeSet": "Ustawiono rozmiar etykiety {width} × {height} mm na podstawie włożonej rolki",
+  "changelog.1.15.2.templates": "Trzy nowe szablony: karta kontroli gaśnicy, etykieta dokarmiania zakwasu i etykieta na pudełko puzzli.",
+  "changelog.1.15.2.electron": "Aplikacja używa Electron 45.7.0 z najnowszymi poprawkami zabezpieczeń.",
   "changelog.1.15.1.b21s": "B21S ma teraz własny zestaw poleceń, więc wydruk nie wysuwa już części następnej etykiety. Dziękujemy użytkownikowi KornelJablonsky za znalezienie przyczyny i przetestowanie poprawki.",
   "changelog.1.15.0.noPrint": "Etykiety mogą mieć krawędzie, które nie są drukowane, na przykład przezroczystą folię samolaminującej etykiety owijanej. Znane rolki ustawiają je automatycznie, a „Zmień obszar niedrukowalny” w panelu Etykieta zmienia je dla dowolnej etykiety.",
   "changelog.1.15.0.turned": "„Obróć projekt o 90°” w panelu Etykieta pokazuje etykietę obróconą na ekranie i obraca wydruk z powrotem, na przykład aby pisać wzdłuż kabla na etykiecie owijanej.",

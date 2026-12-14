@@ -800,6 +800,8 @@
   "state.dataName": "Podaci",
   "state.roll.unknownSize": "Nepoznata veličina",
   "state.roll.sizeSet": "Veličina naljepnice postavljena je na {width} × {height} mm prema umetnutoj roli",
+  "changelog.1.15.2.templates": "Tri nova predloška: zapis o pregledu vatrogasnog aparata, naljepnica o hranjenju kiselog tijesta i naljepnica za kutiju slagalice.",
+  "changelog.1.15.2.electron": "Aplikacija koristi Electron 45.7.0 s najnovijim sigurnosnim ispravcima.",
   "changelog.1.15.1.b21s": "B21S ima vlastiti skup naredbi, pa ispis više ne uvlači dio sljedeće naljepnice. Hvala korisniku KornelJablonsky koji je pronašao uzrok i testirao ispravak.",
   "changelog.1.15.0.noPrint": "Naljepnice mogu imati rubove koji se ne ispisuju, primjerice prozirnu foliju samolaminirajuće omotne naljepnice. Poznate role ih postavljaju same, a „Uredi neispisivo područje“ na ploči Naljepnica mijenja ih za bilo koju naljepnicu.",
   "changelog.1.15.0.turned": "„Zakreni dizajn za 90°“ na ploči Naljepnica prikazuje naljepnicu zakrenutu na zaslonu i vraća ispis natrag, primjerice za pisanje duž kabela na omotnoj naljepnici.",

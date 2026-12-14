@@ -779,6 +779,8 @@
   "state.dataName": "Veriler",
   "state.roll.unknownSize": "Bilinmeyen boyut",
   "state.roll.sizeSet": "Etiket boyutu, takılı ruloya göre {width} × {height} mm olarak ayarlandı",
+  "changelog.1.15.2.templates": "Üç yeni şablon: yangın söndürücü kontrol kaydı, ekşi maya besleme etiketi ve yapboz kutusu etiketi.",
+  "changelog.1.15.2.electron": "Uygulama, en son güvenlik düzeltmelerini içeren Electron 45.7.0 sürümünü kullanır.",
   "changelog.1.15.1.b21s": "B21S'nin kendi komut kümesi var, bu yüzden bir yazdırma artık bir sonraki etiketin bir kısmını beslemiyor. Nedeni bulduğu ve düzeltmeyi test ettiği için KornelJablonsky'ye teşekkürler.",
   "changelog.1.15.0.noPrint": "Etiketlerin, kendinden lamineli sarma etiketinin şeffaf filmi gibi yazdırılamayan kenarları olabilir. Bilinen rulolar bunları kendiliğinden ayarlar, etiket panelindeki \"Yazdırılamayan alanı değiştir\" ile herhangi bir etiket için değiştirilebilirler.",
   "changelog.1.15.0.turned": "Etiket panelindeki \"Tasarımı 90° döndür\", etiketi ekranda döndürülmüş gösterir ve baskıyı geri döndürür, örneğin sarma etikette kablo boyunca yazmak için.",
