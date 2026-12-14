@@ -179,6 +179,10 @@ const FOOD: TemplateDesign[] = [
   }),
   d('defrosted', 'Defrosted', 'Food and hospitality', 'Date and time that food left the freezer and the date to use it by.', CARD,
     card('DEFROSTED', [['Out of freezer', { date: 'DD/MM HH:mm' }], ['Use by', { date: 'ddd DD/MM', offset: 2 }], ['By', '']])),
+  d('sourdough-starter', 'Sourdough starter', 'Food and hospitality', 'Day and time that the starter was last fed, with the feed ratio.', WIDE, {
+    base: { side: { icon: 'jar' }, rows: [{ t: 'Starter', bold: true, weight: 1.3 }, { kv: ['Fed', { date: 'ddd HH:mm' }] }, { kv: ['Ratio', '1:1:1'] }] },
+    small: { side: { icon: 'jar' }, rows: [{ t: 'Starter', bold: true, weight: 1.2 }, { kv: ['Fed', { date: 'ddd HH:mm' }] }] },
+  }),
   d('fridge-temp', 'Fridge temperature check', 'Food and hospitality', 'Date of the check, a line for the temperature and initials.', CARD,
     card('TEMPERATURE', [['Checked', { date: 'DD/MM HH:mm' }], ['Reading °C', ''], ['By', '']])),
   d('allergen-ticks', 'Allergen boxes', 'Food and hospitality', 'Dish name with boxes to tick for the common allergens.', [[50, 30], [60, 40], [70, 40], [50, 50]], {
@@ -318,6 +322,10 @@ const SHIPPING: TemplateDesign[] = [
 const WORKSHOP: TemplateDesign[] = [
   d('test-tag', 'Appliance test record', 'Electrical and workshop', 'Date of the test, the next test date (12 months later), the tester and the plant number. Obey the test rules for your region.', CARD,
     card('TESTED', [['Tested', today], ['Next test', inDays(365)], ['Tester', ''], ['Plant no.', 'P-0142']])),
+  d('extinguisher-check', 'Fire extinguisher check', 'Electrical and workshop', 'Date of the last check of a fire extinguisher and the next check, six months later. Obey the rules for your region.', WIDE, {
+    base: { side: { icon: 'fire extinguisher' }, rows: [{ t: 'Extinguisher', bold: true, weight: 1.3 }, { kv: ['Checked', today] }, { kv: ['Next check', inDays(182)] }] },
+    small: { side: { icon: 'fire extinguisher' }, rows: [{ t: 'Extinguisher', bold: true, weight: 1.2 }, { kv: ['Next check', inDays(182)] }] },
+  }),
   d('lock-out', 'Lock-out tag', 'Electrical and workshop', 'Do not operate, with lines for the name and the date.', [[50, 30], [60, 40], [70, 40], ...TALL], {
     base: { bands: 'stripes', align: 'left', rows: [{ t: 'DO NOT OPERATE', bold: true, align: 'center', weight: 1.5 }, { kv: ['Locked by', ''] }, { kv: ['Date', today] }] },
     tall: { bands: 'stripes', align: 'left', rows: [{ icon: 'lock', weight: 2 }, { t: 'DO NOT\nOPERATE', bold: true, align: 'center', weight: 2.4 }, { kv: ['Locked by', ''] }, { kv: ['Date', today] }] },
@@ -527,6 +535,10 @@ const HOBBY: TemplateDesign[] = [
   d('game-box', 'Board game box', 'Hobbies and collections', 'Player count, play time and boxes to tick after a check of the parts.', CARD, {
     base: { align: 'left', rows: [{ t: '2–4 players · 45 min', bold: true }, { kv: ['Checked', today] }, { ticks: ['Complete', 'Parts missing'] }] },
     small: { align: 'left', rows: [{ t: '2–4 players · 45 min', bold: true }, { ticks: ['Complete', 'Parts missing'] }] },
+  }),
+  d('puzzle-box', 'Jigsaw puzzle box', 'Hobbies and collections', 'Piece count, the pieces that are missing and the month that the puzzle was finished.', WIDE, {
+    base: { side: { icon: 'puzzle' }, rows: [{ t: '1000 pieces', bold: true, weight: 1.3 }, { kv: ['Missing', 'None'] }, { kv: ['Done', { date: 'MMM YYYY' }] }] },
+    small: { side: { icon: 'puzzle' }, rows: [{ t: '1000 pieces', bold: true, weight: 1.2 }, { kv: ['Missing', 'None'] }] },
   }),
   d('coin-holder', 'Coin or stamp holder', 'Hobbies and collections', 'Country, year, denomination and grade.', [...SMALL, [40, 30], [30, 20]], lines('Australia 1966', '50 cents · round', 'Grade: EF')),
   d('collection-specimen', 'Collection specimen', 'Hobbies and collections', 'Species, the place, the date and the collector, for shells, rocks, insects and plants.', CARD, card('No. 0142', [['Species', 'Quartz, smoky'], ['Place', 'Mount Example'], ['Date', today], ['Collector', 'A. Morgan']])),
