@@ -4,6 +4,10 @@
 
 A free desktop app to design and print labels on NIIMBOT label printers. It runs on Windows, macOS and Linux, and connects to the printer over Bluetooth or a USB cable. No account, no cloud and no internet connection are needed.
 
+[![The demo video. The design view shows a coffee label with a cup symbol, the title Morning Blend in a script font, a small-caps line and a rounded border. A Watch the demo (4 min) button is at the lower right.](docs/images/demo-video.webp)](https://ownyourniimbot.com/assets/video/ownyourniimbot-demo.mp4)
+
+The [demo video](https://ownyourniimbot.com/#demo) (4 minutes, no sound) shows a coffee label with bundled fonts, an asset tag with data from an Excel file, printing, the Printer page and the settings.
+
 ![The design view with three labels open in tabs and a 50 × 30 mm server label with a hostname, IP addresses, a serial number and a QR code in the active tab. The insert tools and symbols are on the left. The roll, the label size and the label type are on the right.](docs/images/editor.png)
 
 ## Features
