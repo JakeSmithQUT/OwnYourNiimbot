@@ -84,3 +84,13 @@ describe('saving settings after start-up', () => {
     expect(saved.written).toMatchObject({ threshold: 120, variant: 'future', densityByModel: { B1: 4, 'Z9 Future': 5 } });
   });
 });
+
+describe('settings map keys with the names of object properties', () => {
+  it('writes back a map key such as constructor that this version does not use', async () => {
+    saved.value = { densityByModel: { B1: 3, constructor: 2 } };
+    await loadSettings();
+    updateSettings({ theme: 'dark' });
+    expect(Object.prototype.hasOwnProperty.call(saved.written?.densityByModel, 'constructor')).toBe(true);
+    expect((saved.written?.densityByModel as Record<string, unknown>).constructor).toBe(2);
+  });
+});

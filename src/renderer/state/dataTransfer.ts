@@ -92,7 +92,7 @@ export function droppedSettings(raw: unknown, clean: Partial<Settings> | undefin
     const used = kept?.[key];
     if (used === undefined) dropped[key] = value;
     else if (SETTING_MAPS.has(key) && isObject(value) && isObject(used)) {
-      const entries = Object.entries(value).filter(([k]) => !(k in used));
+      const entries = Object.entries(value).filter(([k]) => !Object.prototype.hasOwnProperty.call(used, k));
       if (entries.length) dropped[key] = Object.fromEntries(entries);
     }
   }
