@@ -3,6 +3,10 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.15.3.assistantPort': 'The AI assistant port no longer changes when another program uses it for a moment at start-up.',
+  'changelog.1.15.3.settings': 'Settings from a newer version of the app stay as they are until you change them.',
+  'changelog.1.15.3.rollSize': 'A roll size that you saved is no longer replaced by the size that the printer reports.',
+  'changelog.1.15.3.electron': 'The app uses Electron 45.8.2, which has the latest security fixes.',
   'changelog.1.15.2.templates': 'Three new templates: a fire extinguisher check record, a sourdough starter feed label and a jigsaw puzzle box label.',
   'changelog.1.15.2.electron': 'The app uses Electron 45.7.0, which has the latest security fixes.',
   'changelog.1.15.1.b21s': 'The B21S has a command set of its own, so a print no longer feeds part of the next label. Thanks to KornelJablonsky for finding the cause and testing the fix.',
