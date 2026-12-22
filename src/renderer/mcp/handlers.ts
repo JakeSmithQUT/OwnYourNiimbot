@@ -24,6 +24,7 @@ import { util, type FabricObject } from 'fabric';
 import { outsideArea, printArea, type NoPrintEdges, type PrintArea } from '../../printer/printArea';
 import { UNITS_PER_MM } from '../editor/units';
 import { logEvent } from '../state/diagnostics';
+import { supportBundleForSave } from '../state/support';
 
 interface Result {
   data?: unknown;
@@ -314,6 +315,10 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
     const saved: LabelTemplate = { ...t, id, name: String(args.name ?? t.name).slice(0, 120), createdAt: Date.now(), updatedAt: Date.now() };
     await api.store.put('templates', id, saved);
     return { data: { saved: true, label_id: id, name: saved.name } };
+  },
+
+  async support_bundle() {
+    return { data: await supportBundleForSave() };
   },
 
   async print_summary(args) {

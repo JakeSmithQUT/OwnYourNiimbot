@@ -15,6 +15,8 @@ export interface ToolBridge {
   /** Asks the user. Resolves true if the user accepts. */
   confirm(message: string, detail: string): Promise<boolean>;
   confirmPrint(): boolean;
+  /** Saves a support bundle that the app window made. Resolves with where the file went. */
+  saveSupportBundle(bundle: unknown): Promise<{ path: string; bytes: number }>;
 }
 
 /**
@@ -41,7 +43,9 @@ Print area: the print head can be narrower than the label, most often on printer
 
 Sizes are in millimetres. Width and height are the label as the user sees it on screen. Prefer the loaded roll size (use_loaded_roll) when a roll is detected. Text that does not set size_pt is sized automatically to fill its box. Thermal labels print black only, so avoid tiny text (under 5 pt) and thin lines (under 0.3 mm).
 
-PDF files: to print a PDF, for example a shipping label, call create_label with an element of type "pdf" that has the file as base64. A box the size of the label (or of print_area_mm) fits the page to the label. Use crop_mm or trim to show part of the page, and page for another page. Then check the preview.`;
+PDF files: to print a PDF, for example a shipping label, call create_label with an element of type "pdf" that has the file as base64. A box the size of the label (or of print_area_mm) fits the page to the label. Use crop_mm or trim to show part of the page, and page for another page. Then check the preview.
+
+Problems: if printing fails or the printer acts oddly, call save_support_bundle. It saves a troubleshooting file in the user's Downloads folder, with personal details removed, that the user can attach to a GitHub issue.`;
 
 const mm = z.number().min(-50).max(500);
 const size = z.number().positive().max(500);
@@ -360,6 +364,23 @@ export function registerTools(server: McpServer, bridge: ToolBridge): void {
           if (!ok) throw new Error('The user did not allow this print.');
         }
         return bridge.call('print_label', args, 10 * 60 * 1000);
+      }),
+  );
+
+  server.registerTool(
+    'save_support_bundle',
+    {
+      title: 'Save a support bundle',
+      description:
+        'Saves a troubleshooting file in the user\'s Downloads folder: the app and printer details, the settings, and the recent printer log, with personal details removed. The user can attach it to a GitHub issue. Returns the file path, not the content.',
+      inputSchema: {},
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    () =>
+      run(async () => {
+        const bundle = (await bridge.call('support_bundle', {})).data;
+        const saved = await bridge.saveSupportBundle(bundle);
+        return { data: { saved: true, path: saved.path, size_kb: Math.max(1, Math.round(saved.bytes / 1024)) } };
       }),
   );
 }

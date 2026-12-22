@@ -194,7 +194,7 @@ An AI assistant on the same computer can make labels, look at a preview and prin
 
 The port stays the same from one start to the next. If another program uses it, the app waits 5 seconds for it and then uses the next free port until the app closes. Settings shows the address in use, and the Claude Code and Claude Desktop setups find it by themselves.
 
-The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. A label from an assistant can have text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, PDF pages, dates, serial numbers and tables, and the assistant can turn elements and make single words bold, italic, underlined or struck through. It gets the print area of each label. A label that an assistant opens in the app opens in a new tab, and your open labels stay as they are. The server accepts connections from this computer only and needs the token. By default, the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
+The assistant can list rolls and templates, create and edit labels, preview them as the printer prints them, save them and print them. It can also save a support bundle to your Downloads folder. A label from an assistant can have text, barcodes, QR, Data Matrix, Aztec and PDF417 codes, shapes, lines, symbols, pictures, PDF pages, dates, serial numbers and tables, and the assistant can turn elements and make single words bold, italic, underlined or struck through. It gets the print area of each label. A label that an assistant opens in the app opens in a new tab, and your open labels stay as they are. The server accepts connections from this computer only and needs the token. By default, the app asks you before an assistant prints. After an app update, reconnect the assistant (for example, run `/mcp` in Claude Code).
 
 ## Updates
 
@@ -206,7 +206,7 @@ The app has no account, no analytics and no cloud service. The update check is i
 
 ## Report a problem
 
-To report a problem, open an issue on GitHub and add a support bundle. Go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it.
+To report a problem, open an issue on GitHub and add a support bundle. Go to the **Printer** page and click **Save support bundle**. If the problem is with a print, try the print first, so that the bundle has the printer log of it. An AI assistant that is connected to the app can also save the bundle for you.
 
 The bundle is a JSON file that you can read before you send it. It holds the settings, the state of the app and the printer, the layout of your labels (sizes, positions, fonts and element types) and the troubleshooting log. It leaves out the content of labels (text, codes, images, PDF files and data), label names, the print history, the serial numbers of the printer and the roll, the Bluetooth address, the assistant token, and your user name, computer name and home folder.
 

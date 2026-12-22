@@ -553,21 +553,9 @@ function registerIpc(): void {
   handle('support:save', async (_event, json: unknown) => {
     if (!mainWindow) return false;
     if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > MAX_OPEN_BYTES) throw new Error(tm('main.support.tooLarge'));
-    const bundle = JSON.parse(json) as unknown;
-    if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) throw new Error(tm('main.support.tooLarge'));
-    let system: Record<string, unknown>;
-    try {
-      system = systemDetails();
-    } catch (err) {
-      system = { error: (err as Error).message };
-    }
-    // The log lines are scrubbed when they are written. The rest is scrubbed here.
-    const logLines = await readLog();
-    const text = JSON.stringify({ ...scrubValue({ ...(bundle as Record<string, unknown>), system }, systemNames()), log: logLines }, null, 2);
-    const now = new Date();
-    const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+    const text = await supportText(JSON.parse(json) as unknown);
     const result = await dialog.showSaveDialog(mainWindow, {
-      defaultPath: safeFileName(`OwnYourNiimbot support ${stamp}.json`, 'OwnYourNiimbot support.json'),
+      defaultPath: supportFileName(),
       filters: [{ name: tm('main.support.fileType'), extensions: ['json'] }],
     });
     if (result.canceled || !result.filePath) return false;
@@ -647,6 +635,49 @@ function resetWindowReady(): void {
 }
 resetWindowReady();
 
+/** The support bundle file as text: the window's part, the system details and the log, with personal details removed. */
+async function supportText(bundle: unknown): Promise<string> {
+  if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) throw new Error(tm('main.support.tooLarge'));
+  let system: Record<string, unknown>;
+  try {
+    system = systemDetails();
+  } catch (err) {
+    system = { error: (err as Error).message };
+  }
+  // The log lines are scrubbed when they are written. The rest is scrubbed here.
+  const logLines = await readLog();
+  return JSON.stringify({ ...scrubValue({ ...(bundle as Record<string, unknown>), system }, systemNames()), log: logLines }, null, 2);
+}
+
+function supportFileName(seconds = false): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}${two(now.getMinutes())}${seconds ? two(now.getSeconds()) : ''}`;
+  return safeFileName(`OwnYourNiimbot support ${stamp}.json`, 'OwnYourNiimbot support.json');
+}
+
+/** Saves a support bundle for an assistant in the Downloads folder. A file that is there already is never replaced. */
+async function saveSupportForAssistant(bundle: unknown): Promise<{ path: string; bytes: number }> {
+  if (Buffer.byteLength(JSON.stringify(bundle ?? null), 'utf8') > MAX_OPEN_BYTES) throw new Error(tm('main.support.tooLarge'));
+  const text = await supportText(bundle);
+  const folder = app.getPath('downloads');
+  await mkdir(folder, { recursive: true });
+  const name = supportFileName(true).replace(/\.json$/, '');
+  for (let n = 1; n <= 20; n++) {
+    const path = join(folder, n === 1 ? `${name}.json` : `${name} (${n}).json`);
+    try {
+      await writeFile(path, text, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      throw err;
+    }
+    if (process.platform !== 'win32') await chmod(path, 0o600).catch(() => undefined);
+    log('info', 'Support bundle saved for an assistant');
+    return { path, bytes: Buffer.byteLength(text, 'utf8') };
+  }
+  throw new Error('Could not find a free file name in the Downloads folder.');
+}
+
 const toolBridge: ToolBridge = {
   async call(tool, args, timeoutMs = 60_000) {
     if (!mainWindow) throw new Error('The OwnYourNiimbot window is closed. Open the app and try again.');
@@ -676,6 +707,7 @@ const toolBridge: ToolBridge = {
     return r.response === 0;
   },
   confirmPrint: () => mcpConfig?.confirmPrint !== false,
+  saveSupportBundle: saveSupportForAssistant,
 };
 
 async function applyMcpConfig(): Promise<void> {

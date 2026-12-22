@@ -120,10 +120,15 @@ export async function buildSupportBundle(): Promise<Record<string, unknown>> {
 
 /** Builds the bundle and asks the main process to save it. False when the user cancels. */
 export async function saveSupportBundle(): Promise<boolean> {
+  return api.support.save(JSON.stringify(await supportBundleForSave()));
+}
+
+/** Builds the bundle for the main process to save. */
+export async function supportBundleForSave(): Promise<Record<string, unknown>> {
   const bundle = await buildSupportBundle();
   // The main process adds the troubleshooting log, which has the printer log and the errors. Send what waits first.
   flushLog();
-  return api.support.save(JSON.stringify(bundle));
+  return bundle;
 }
 
 /** Deletes the troubleshooting log files. The printer log on the page stays. */
