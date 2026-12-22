@@ -646,7 +646,9 @@ async function supportText(bundle: unknown): Promise<string> {
   }
   // The log lines are scrubbed when they are written. The rest is scrubbed here.
   const logLines = await readLog();
-  return JSON.stringify({ ...scrubValue({ ...(bundle as Record<string, unknown>), system }, systemNames()), log: logLines }, null, 2);
+  const text = JSON.stringify({ ...scrubValue({ ...(bundle as Record<string, unknown>), system }, systemNames()), log: logLines }, null, 2);
+  if (Buffer.byteLength(text, 'utf8') > MAX_OPEN_BYTES) throw new Error(tm('main.support.tooLarge'));
+  return text;
 }
 
 function supportFileName(seconds = false): string {
@@ -656,9 +658,19 @@ function supportFileName(seconds = false): string {
   return safeFileName(`OwnYourNiimbot support ${stamp}.json`, 'OwnYourNiimbot support.json');
 }
 
+// An assistant can save a few bundles, not fill the Downloads folder.
+const ASSISTANT_BUNDLE_GAP_MS = 30_000;
+const ASSISTANT_BUNDLE_LIMIT = 10;
+let assistantBundles = 0;
+let lastAssistantBundle = 0;
+
 /** Saves a support bundle for an assistant in the Downloads folder. A file that is there already is never replaced. */
 async function saveSupportForAssistant(bundle: unknown): Promise<{ path: string; bytes: number }> {
-  if (Buffer.byteLength(JSON.stringify(bundle ?? null), 'utf8') > MAX_OPEN_BYTES) throw new Error(tm('main.support.tooLarge'));
+  const now = Date.now();
+  if (assistantBundles >= ASSISTANT_BUNDLE_LIMIT) throw new Error(`An assistant can save up to ${ASSISTANT_BUNDLE_LIMIT} support bundles each time the app runs. Use the Save support bundle button on the Printer page.`);
+  if (now - lastAssistantBundle < ASSISTANT_BUNDLE_GAP_MS) throw new Error('A support bundle was saved a moment ago. Use that file, or wait 30 seconds.');
+  lastAssistantBundle = now;
+  assistantBundles++;
   const text = await supportText(bundle);
   const folder = app.getPath('downloads');
   await mkdir(folder, { recursive: true });
