@@ -860,5 +860,10 @@
   "changelog.1.2.0.replace": "Klicken Sie mit der rechten Maustaste auf ein Element, um es in einen anderen Typ zu ändern.",
   "changelog.1.1.0.templates": "Eine Vorlagenbibliothek mit Layouts für jede Rollengröße.",
   "changelog.1.1.0.rolls": "Die App liest die Größe der eingelegten Rolle und zeigt die Rollen, die zu Ihrem Drucker passen.",
-  "changelog.1.0.0.first": "Erste Version: ein Etiketteneditor mit Text, Barcodes, QR-Codes, Tabellen und Bildern, Druck über Bluetooth und USB sowie eine Etikettenbibliothek."
+  "changelog.1.0.0.first": "Erste Version: ein Etiketteneditor mit Text, Barcodes, QR-Codes, Tabellen und Bildern, Druck über Bluetooth und USB sowie eine Etikettenbibliothek.",
+  "errors.printer.jobRefused": "Der Drucker hat den Druckauftrag nicht gestartet. Prüfen Sie die Rolle und die Abdeckung und versuchen Sie es dann erneut.",
+  "changelog.1.15.4.b21Pro": "Der B21 Pro druckt über Bluetooth. Bisher brach der Druck mit dem Fehler „Keine Antwort auf Befehl 0x3“ ab. Danke an Martin-Lucan für den Bericht und die Protokolle.",
+  "changelog.1.15.4.printStart": "Wenn der Drucker einen Druckauftrag nicht startet, versucht es die App noch einmal und bittet Sie dann, die Rolle und die Abdeckung zu prüfen.",
+  "changelog.1.15.4.rfidLog": "Das Fehlerbehebungsprotokoll zeigt weniger der Rollendaten, die der Drucker sendet.",
+  "changelog.1.15.4.assistantBundle": "KI-Assistenten können ein Supportpaket in Ihrem Downloads-Ordner speichern."
 }

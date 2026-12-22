@@ -3,6 +3,10 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.15.4.b21Pro': 'The B21 Pro prints over Bluetooth. Before, it stopped with a "No response to command 0x3" error. Thanks to Martin-Lucan for the report and the logs.',
+  'changelog.1.15.4.printStart': 'When the printer does not start a print job, the app tries once more, then tells you to check the roll and the cover.',
+  'changelog.1.15.4.rfidLog': 'The troubleshooting log shows less of the roll data that the printer sends.',
+  'changelog.1.15.4.assistantBundle': 'AI assistants can save a support bundle in your Downloads folder.',
   'changelog.1.15.3.assistantPort': 'The AI assistant port no longer changes when another program uses it for a moment at start-up.',
   'changelog.1.15.3.settings': 'Settings from a newer version of the app stay as they are until you change them.',
   'changelog.1.15.3.rollSize': 'A roll size that you saved is no longer replaced by the size that the printer reports.',

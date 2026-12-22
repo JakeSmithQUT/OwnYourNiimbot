@@ -860,5 +860,10 @@
   "changelog.1.2.0.replace": "Högerklicka på ett element för att byta det till en annan typ.",
   "changelog.1.1.0.templates": "Ett mallbibliotek med layouter för varje rullstorlek.",
   "changelog.1.1.0.rolls": "Appen läser storleken på den isatta rullen och visar de rullar som passar din skrivare.",
-  "changelog.1.0.0.first": "Första versionen: en etikettredigerare med text, streckkoder, QR-koder, tabeller och bilder, utskrift via Bluetooth och USB och ett etikettbibliotek."
+  "changelog.1.0.0.first": "Första versionen: en etikettredigerare med text, streckkoder, QR-koder, tabeller och bilder, utskrift via Bluetooth och USB och ett etikettbibliotek.",
+  "errors.printer.jobRefused": "Skrivaren startade inte utskriftsjobbet. Kontrollera rullen och locket och försök sedan igen.",
+  "changelog.1.15.4.b21Pro": "B21 Pro skriver ut via Bluetooth. Tidigare avbröts utskriften med felet ”Inget svar på kommandot 0x3”. Tack till Martin-Lucan för rapporten och loggarna.",
+  "changelog.1.15.4.printStart": "När skrivaren inte startar ett utskriftsjobb försöker appen en gång till och ber dig sedan kontrollera rullen och locket.",
+  "changelog.1.15.4.rfidLog": "Felsökningsloggen visar mindre av rulldatan som skrivaren skickar.",
+  "changelog.1.15.4.assistantBundle": "AI-assistenter kan spara ett supportpaket i mappen Hämtade filer."
 }

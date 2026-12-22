@@ -881,5 +881,10 @@
   "changelog.1.2.0.replace": "Faites un clic droit sur un élément pour le changer en un autre type.",
   "changelog.1.1.0.templates": "Une bibliothèque de modèles avec des mises en page pour chaque taille de rouleau.",
   "changelog.1.1.0.rolls": "L’application lit la taille du rouleau chargé et affiche les rouleaux adaptés à votre imprimante.",
-  "changelog.1.0.0.first": "Première version : un éditeur d’étiquettes avec du texte, des codes-barres, des codes QR, des tableaux et des images, l’impression par Bluetooth et USB, et une bibliothèque d’étiquettes."
+  "changelog.1.0.0.first": "Première version : un éditeur d’étiquettes avec du texte, des codes-barres, des codes QR, des tableaux et des images, l’impression par Bluetooth et USB, et une bibliothèque d’étiquettes.",
+  "errors.printer.jobRefused": "L’imprimante n’a pas démarré la tâche d’impression. Vérifiez le rouleau et le capot, puis réessayez.",
+  "changelog.1.15.4.b21Pro": "La B21 Pro imprime par Bluetooth. Avant, l’impression s’arrêtait avec l’erreur « Aucune réponse à la commande 0x3 ». Merci à Martin-Lucan pour le rapport et les journaux.",
+  "changelog.1.15.4.printStart": "Quand l’imprimante ne démarre pas une tâche d’impression, l’application essaie une fois de plus, puis vous demande de vérifier le rouleau et le capot.",
+  "changelog.1.15.4.rfidLog": "Le journal de dépannage affiche moins de données du rouleau envoyées par l’imprimante.",
+  "changelog.1.15.4.assistantBundle": "Les assistants IA peuvent enregistrer un pack d’assistance dans votre dossier Téléchargements."
 }

@@ -839,5 +839,10 @@
   "changelog.1.2.0.replace": "Nhấp chuột phải vào một phần tử để đổi nó sang loại khác.",
   "changelog.1.1.0.templates": "Thư viện mẫu với bố cục cho từng kích thước cuộn nhãn.",
   "changelog.1.1.0.rolls": "Ứng dụng đọc kích thước cuộn nhãn đang lắp và hiển thị các cuộn nhãn phù hợp với máy in của bạn.",
-  "changelog.1.0.0.first": "Phiên bản đầu tiên: trình chỉnh sửa nhãn với chữ, mã vạch, mã QR, bảng và hình ảnh, in qua Bluetooth và USB, và thư viện nhãn."
+  "changelog.1.0.0.first": "Phiên bản đầu tiên: trình chỉnh sửa nhãn với chữ, mã vạch, mã QR, bảng và hình ảnh, in qua Bluetooth và USB, và thư viện nhãn.",
+  "errors.printer.jobRefused": "Máy in không bắt đầu lệnh in. Hãy kiểm tra cuộn nhãn và nắp máy, rồi thử lại.",
+  "changelog.1.15.4.b21Pro": "B21 Pro in được qua Bluetooth. Trước đây, việc in dừng lại và báo lỗi \"Không có phản hồi cho lệnh 0x3\". Cảm ơn Martin-Lucan đã gửi báo cáo và nhật ký.",
+  "changelog.1.15.4.printStart": "Khi máy in không bắt đầu lệnh in, ứng dụng sẽ thử thêm một lần, rồi nhắc bạn kiểm tra cuộn nhãn và nắp máy.",
+  "changelog.1.15.4.rfidLog": "Nhật ký khắc phục sự cố hiển thị ít dữ liệu cuộn nhãn hơn mà máy in gửi.",
+  "changelog.1.15.4.assistantBundle": "Trợ lý AI có thể lưu gói hỗ trợ vào thư mục Tải xuống của bạn."
 }

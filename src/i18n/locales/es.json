@@ -881,5 +881,10 @@
   "changelog.1.2.0.replace": "Haz clic derecho en un elemento para cambiarlo a otro tipo.",
   "changelog.1.1.0.templates": "Una biblioteca de plantillas con diseños para cada tamaño de rollo.",
   "changelog.1.1.0.rolls": "La aplicación lee el tamaño del rollo cargado y muestra los rollos que caben en tu impresora.",
-  "changelog.1.0.0.first": "Primera versión: un editor de etiquetas con texto, códigos de barras, códigos QR, tablas e imágenes, impresión por Bluetooth y USB, y una biblioteca de etiquetas."
+  "changelog.1.0.0.first": "Primera versión: un editor de etiquetas con texto, códigos de barras, códigos QR, tablas e imágenes, impresión por Bluetooth y USB, y una biblioteca de etiquetas.",
+  "errors.printer.jobRefused": "La impresora no inició el trabajo de impresión. Revisa el rollo y la tapa y vuelve a intentarlo.",
+  "changelog.1.15.4.b21Pro": "La B21 Pro imprime por Bluetooth. Antes, la impresión se detenía con el error «No hay respuesta al comando 0x3». Gracias a Martin-Lucan por el informe y los registros.",
+  "changelog.1.15.4.printStart": "Cuando la impresora no inicia un trabajo de impresión, la aplicación lo intenta una vez más y luego te indica que revises el rollo y la tapa.",
+  "changelog.1.15.4.rfidLog": "El registro de diagnóstico muestra menos de los datos del rollo que envía la impresora.",
+  "changelog.1.15.4.assistantBundle": "Los asistentes de IA pueden guardar un paquete de soporte en tu carpeta Descargas."
 }

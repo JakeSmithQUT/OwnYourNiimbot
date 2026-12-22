@@ -902,5 +902,10 @@
   "changelog.1.2.0.replace": "Kliknij element prawym przyciskiem myszy, aby zmienić go na inny typ.",
   "changelog.1.1.0.templates": "Biblioteka szablonów z układami dla każdego rozmiaru rolki.",
   "changelog.1.1.0.rolls": "Aplikacja odczytuje rozmiar włożonej rolki i pokazuje rolki pasujące do drukarki.",
-  "changelog.1.0.0.first": "Pierwsze wydanie: edytor etykiet z tekstem, kodami kreskowymi, kodami QR, tabelami i obrazami, drukowanie przez Bluetooth i USB oraz biblioteka etykiet."
+  "changelog.1.0.0.first": "Pierwsze wydanie: edytor etykiet z tekstem, kodami kreskowymi, kodami QR, tabelami i obrazami, drukowanie przez Bluetooth i USB oraz biblioteka etykiet.",
+  "errors.printer.jobRefused": "Drukarka nie rozpoczęła zadania drukowania. Sprawdź rolkę i pokrywę, a następnie spróbuj ponownie.",
+  "changelog.1.15.4.b21Pro": "B21 Pro drukuje przez Bluetooth. Wcześniej drukowanie zatrzymywało się z błędem „Brak odpowiedzi na polecenie 0x3”. Dziękujemy użytkownikowi Martin-Lucan za zgłoszenie i dzienniki.",
+  "changelog.1.15.4.printStart": "Gdy drukarka nie rozpocznie zadania drukowania, aplikacja próbuje jeszcze raz, a potem prosi o sprawdzenie rolki i pokrywy.",
+  "changelog.1.15.4.rfidLog": "Dziennik diagnostyczny pokazuje mniej danych rolki, które wysyła drukarka.",
+  "changelog.1.15.4.assistantBundle": "Asystenci AI mogą zapisać pakiet diagnostyczny w folderze Pobrane."
 }

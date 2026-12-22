@@ -902,5 +902,10 @@
   "changelog.1.2.0.replace": "Klikněte pravým tlačítkem na prvek a změňte ho na jiný typ.",
   "changelog.1.1.0.templates": "Knihovna šablon s rozvržením pro každou velikost role.",
   "changelog.1.1.0.rolls": "Aplikace přečte velikost vložené role a zobrazí role, které se hodí k vaší tiskárně.",
-  "changelog.1.0.0.first": "První verze: editor štítků s textem, čárovými kódy, QR kódy, tabulkami a obrázky, tisk přes Bluetooth a USB a knihovna štítků."
+  "changelog.1.0.0.first": "První verze: editor štítků s textem, čárovými kódy, QR kódy, tabulkami a obrázky, tisk přes Bluetooth a USB a knihovna štítků.",
+  "errors.printer.jobRefused": "Tiskárna nezahájila tiskovou úlohu. Zkontrolujte roli a kryt a zkuste to znovu.",
+  "changelog.1.15.4.b21Pro": "B21 Pro tiskne přes Bluetooth. Dříve se tisk zastavil s chybou „Žádná odpověď na příkaz 0x3“. Děkujeme uživateli Martin-Lucan za hlášení a protokoly.",
+  "changelog.1.15.4.printStart": "Když tiskárna nezahájí tiskovou úlohu, aplikace to zkusí ještě jednou a pak vám řekne, ať zkontrolujete roli a kryt.",
+  "changelog.1.15.4.rfidLog": "Protokol pro řešení potíží ukazuje méně dat o roli, která tiskárna posílá.",
+  "changelog.1.15.4.assistantBundle": "AI asistenti mohou uložit balíček podpory do složky Stažené soubory."
 }

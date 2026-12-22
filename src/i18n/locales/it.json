@@ -881,5 +881,10 @@
   "changelog.1.2.0.replace": "Fai clic con il tasto destro su un elemento per cambiarlo in un altro tipo.",
   "changelog.1.1.0.templates": "Una libreria di modelli con layout per ogni dimensione di rotolo.",
   "changelog.1.1.0.rolls": "L'app legge la dimensione del rotolo caricato e mostra i rotoli adatti alla tua stampante.",
-  "changelog.1.0.0.first": "Prima versione: un editor di etichette con testo, codici a barre, codici QR, tabelle e immagini, stampa via Bluetooth e USB, e una libreria di etichette."
+  "changelog.1.0.0.first": "Prima versione: un editor di etichette con testo, codici a barre, codici QR, tabelle e immagini, stampa via Bluetooth e USB, e una libreria di etichette.",
+  "errors.printer.jobRefused": "La stampante non ha avviato il lavoro di stampa. Controlla il rotolo e il coperchio, poi riprova.",
+  "changelog.1.15.4.b21Pro": "La B21 Pro stampa via Bluetooth. Prima la stampa si interrompeva con l’errore «Nessuna risposta al comando 0x3». Grazie a Martin-Lucan per la segnalazione e i registri.",
+  "changelog.1.15.4.printStart": "Quando la stampante non avvia un lavoro di stampa, l’app riprova una volta, poi ti invita a controllare il rotolo e il coperchio.",
+  "changelog.1.15.4.rfidLog": "Il registro di diagnostica mostra meno dati del rotolo inviati dalla stampante.",
+  "changelog.1.15.4.assistantBundle": "Gli assistenti IA possono salvare un pacchetto di supporto nella cartella Download."
 }

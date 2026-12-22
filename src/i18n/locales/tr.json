@@ -860,5 +860,10 @@
   "changelog.1.2.0.replace": "Bir öğeyi farklı bir türe dönüştürmek için sağ tıklayın.",
   "changelog.1.1.0.templates": "Her rulo boyutu için düzenler içeren bir şablon kitaplığı.",
   "changelog.1.1.0.rolls": "Uygulama takılı rulonun boyutunu okur ve yazıcınıza uyan ruloları gösterir.",
-  "changelog.1.0.0.first": "İlk sürüm: metin, barkod, QR kodu, tablo ve resim içeren bir etiket düzenleyicisi, Bluetooth ve USB ile yazdırma ve bir etiket kitaplığı."
+  "changelog.1.0.0.first": "İlk sürüm: metin, barkod, QR kodu, tablo ve resim içeren bir etiket düzenleyicisi, Bluetooth ve USB ile yazdırma ve bir etiket kitaplığı.",
+  "errors.printer.jobRefused": "Yazıcı yazdırma işini başlatmadı. Ruloyu ve kapağı kontrol ettikten sonra yeniden deneyin.",
+  "changelog.1.15.4.b21Pro": "B21 Pro artık Bluetooth ile yazdırıyor. Önceden yazdırma \"0x3 komutuna yanıt yok\" hatasıyla duruyordu. Rapor ve günlükler için Martin-Lucan'a teşekkürler.",
+  "changelog.1.15.4.printStart": "Yazıcı bir yazdırma işini başlatmazsa uygulama bir kez daha dener, ardından ruloyu ve kapağı kontrol etmenizi söyler.",
+  "changelog.1.15.4.rfidLog": "Sorun giderme günlüğü, yazıcının gönderdiği rulo verilerinin daha az kısmını gösterir.",
+  "changelog.1.15.4.assistantBundle": "Yapay zekâ asistanları, İndirilenler klasörünüze bir destek paketi kaydedebilir."
 }

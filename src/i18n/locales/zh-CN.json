@@ -839,5 +839,10 @@
   "changelog.1.2.0.replace": "右键单击元素，可将其更改为其他类型。",
   "changelog.1.1.0.templates": "模板库，为每种标签卷尺寸提供布局。",
   "changelog.1.1.0.rolls": "应用会读取已装入标签卷的尺寸，并显示适合你打印机的标签卷。",
-  "changelog.1.0.0.first": "首个版本：标签编辑器（支持文字、条形码、QR 码、表格和图片）、通过蓝牙和 USB 打印，以及标签库。"
+  "changelog.1.0.0.first": "首个版本：标签编辑器（支持文字、条形码、QR 码、表格和图片）、通过蓝牙和 USB 打印，以及标签库。",
+  "errors.printer.jobRefused": "打印机没有开始打印任务。请检查标签卷和机盖，然后重试。",
+  "changelog.1.15.4.b21Pro": "B21 Pro 现在可以通过蓝牙打印。以前打印会因“命令 0x3 无响应”错误而停止。感谢 Martin-Lucan 提交报告和日志。",
+  "changelog.1.15.4.printStart": "打印机没有开始打印任务时，应用会再试一次，然后提示你检查标签卷和机盖。",
+  "changelog.1.15.4.rfidLog": "故障排除日志显示打印机发送的标签卷数据更少了。",
+  "changelog.1.15.4.assistantBundle": "AI 助手可以将支持包保存到你的“下载”文件夹。"
 }
