@@ -23,6 +23,11 @@ describe('printer log for a support bundle', () => {
     expect(out).not.toContain('50 5a 31 49');
     // A short or empty answer stays readable.
     expect(redactLogText('rx', '1b [00]')).toBe('1b [00]');
+    // The B21 Pro repeats the tag ID after the type.
+    const tagId = RFID_HEX.split(' ').slice(0, 8).join(' ');
+    const b21pro = redactLogText('rx', `1b [${RFID_HEX} ${tagId}]`);
+    expect(b21pro).toBe('1b [tag ID hidden, 09 30 34 32 32 32 35 30 30 35, serial number hidden, 01 0e 00 07 01, 8 more bytes hidden]');
+    expect(b21pro).not.toContain(tagId);
     expect(redactLogText('rx', '1b [88 1d b8 6e 2b 20 10 80 09 30]')).not.toContain('88 1d');
   });
 

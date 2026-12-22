@@ -40,6 +40,8 @@ class FakePrinter implements Transport {
    * printer whose answer waits for the next write on the link.
    */
   pageEndNeedsNudge = false;
+  /** Answers to Print start, one for each request. 0 means that the printer did not start the job. Then 1. */
+  printStartAnswers: number[] = [];
   private pageEndCount = 0;
   private running = false;
 
@@ -67,7 +69,7 @@ class FakePrinter implements Transport {
         case Req.RfidInfo: this.reply(0x1b, [0]); break;
         case Req.SetDensity: this.reply(0x31, [1]); break;
         case Req.SetLabelType: this.reply(0x33, [1]); break;
-        case Req.PrintStart: this.reply(0x02, [1]); break;
+        case Req.PrintStart: this.reply(0x02, [this.printStartAnswers.shift() ?? 1]); break;
         case Req.PrintClear: this.reply(0x30, [1]); break;
         case Req.PageStart: this.reply(0x04, [1]); break;
         case Req.SetPageSize:
@@ -508,3 +510,58 @@ describe('label size from the printer', () => {
     await client.disconnect();
   });
 });
+
+describe('print start and the B21 Pro over Bluetooth (issue #9)', () => {
+  const job = (image: MonoImage) => ({ pages: [{ image, copies: 1 }], density: 3, labelType: 1, variant: 'modern' as const, headDots: 384 });
+
+  it('cancels and tries Print start again when the printer does not start the job', async () => {
+    const fake = new FakePrinter();
+    fake.printStartAnswers = [0];
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print(job(testImage()));
+    const start = fake.commands.indexOf(Req.PrintStart);
+    expect(fake.commands.slice(start, start + 3)).toEqual([Req.PrintStart, Req.CancelPrint, Req.PrintStart]);
+    expect(fake.pages).toHaveLength(1);
+    await client.disconnect();
+  });
+
+  it('stops with an error when the printer does not start the job twice', async () => {
+    const fake = new FakePrinter();
+    fake.printStartAnswers = [0, 0];
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await expect(client.print(job(testImage()))).rejects.toThrow('did not start the print job');
+    expect(fake.commands).not.toContain(Req.PageStart);
+    await client.disconnect();
+  });
+
+  it('sends a status packet with no wait after Print start and Print end on a B21 Pro over Bluetooth', async () => {
+    const fake = new FakePrinter(785);
+    fake.kind = 'bluetooth';
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    expect(client.info.model?.name).toBe('B21 Pro');
+    await client.print(job(testImage()));
+    const start = fake.commands.indexOf(Req.PrintStart);
+    expect(fake.commands[start + 1]).toBe(Req.PrintStatus);
+    expect(fake.commands[start + 2]).toBe(Req.PageStart);
+    const end = fake.commands.lastIndexOf(Req.PrintEnd);
+    expect(fake.commands[end + 1]).toBe(Req.PrintStatus);
+    await client.disconnect();
+  });
+
+  it('does not change the sequence over USB or for other printers', async () => {
+    for (const [modelId, kind] of [[785, 'serial'], [4096, 'bluetooth']] as const) {
+      const fake = new FakePrinter(modelId);
+      fake.kind = kind;
+      const client = new NiimbotClient();
+      await client.connect(fake);
+      await client.print(job(testImage()));
+      const start = fake.commands.indexOf(Req.PrintStart);
+      expect(fake.commands[start + 1]).toBe(Req.PageStart);
+      await client.disconnect();
+    }
+  });
+});
+

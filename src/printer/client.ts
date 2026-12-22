@@ -73,6 +73,9 @@ export const MAX_LABELS_PER_JOB = 10000;
 /** Longest wait for Page end. A 500 mm label at 300 dpi takes about a minute to send over Bluetooth. */
 const MAX_PAGE_END_MS = 90000;
 
+/** Models that ignore the first packet after Print start and Print end over Bluetooth. See sendDroppedPacket. */
+const DROPS_PACKET_AFTER_PRINT = new Set(['B21 Pro']);
+
 /** Longest wait for the print status to stop changing after the last page. Measured: about 2.4 s. */
 const MAX_SETTLE_MS = 20000;
 
@@ -478,15 +481,17 @@ export class NiimbotClient {
       if (oneLabelPerPage) await this.request(Req.CancelPrint, [1], [Res.CancelPrint], 1000).catch(() => undefined);
       await this.request(Req.SetDensity, [job.density], [Res.SetDensity]);
       await this.request(Req.SetLabelType, [job.labelType], [Res.SetLabelType]);
-      if (job.variant === 'modern') {
-        await this.request(Req.PrintStart, [...u16(total), 0, 0, 0, 0, 0], [Res.PrintStart]);
-      } else if (oneLabelPerPage) {
-        // Two bytes hold the number of pages. With the one-byte form the printer does not know how
-        // many pages the job has and feeds the next label after the last page.
-        await this.request(Req.PrintStart, u16(total), [Res.PrintStart]);
-      } else {
-        await this.request(Req.PrintStart, [1], [Res.PrintStart]);
+      // Two bytes for the B21S hold the number of pages. With the one-byte form the printer does not
+      // know how many pages the job has and feeds the next label after the last page.
+      const startData = job.variant === 'modern' ? [...u16(total), 0, 0, 0, 0, 0] : oneLabelPerPage ? u16(total) : [1];
+      // 00 means that the printer did not start the job. Earlier versions went on and reported a job
+      // that printed nothing as finished. Cancel print clears the state of an earlier job, then try once more.
+      if ((await this.request(Req.PrintStart, startData, [Res.PrintStart])).data[0] === 0) {
+        this.addLog('info', 'The printer did not start the job. Cancelling and trying again.');
+        await this.request(Req.CancelPrint, [1], [Res.CancelPrint], 1000).catch(() => undefined);
+        if ((await this.request(Req.PrintStart, startData, [Res.PrintStart])).data[0] === 0) throw new Error(t('errors.printer.jobRefused'));
       }
+      await this.sendDroppedPacket();
 
       let done = 0;
       for (let i = 0; i < job.pages.length; i++) {
@@ -527,6 +532,7 @@ export class NiimbotClient {
         if (r.data[0] === 1) break;
         await sleep(100);
       }
+      await this.sendDroppedPacket();
       report(job.pages.length, total, t('device.progress.done'));
       this.addLog('info', `Print job finished in ${Date.now() - started} ms`);
     } catch (err) {
@@ -606,6 +612,23 @@ export class NiimbotClient {
       await nudging;
     }
     if (!pageEnded) throw new Error(t('errors.printer.pageNotAccepted'));
+  }
+
+  /**
+   * The B21 Pro over Bluetooth ignores the first packet after Print start and
+   * after Print end (found by niimbluelib, issue #9). A Print status request
+   * that needs no answer takes that place, so that Page start, or the next
+   * request after a print, is not lost. Other printers and USB are not changed.
+   */
+  private async sendDroppedPacket(): Promise<void> {
+    if (this.transport?.kind !== 'bluetooth' || !DROPS_PACKET_AFTER_PRINT.has(this.info.model?.name ?? '')) return;
+    const run = async () => {
+      this.addLog('tx', `${Req.PrintStatus.toString(16)} [01], no answer expected`);
+      await this.write(encodePacket(Req.PrintStatus, [1]));
+    };
+    const result = this.queue.then(run, run);
+    this.queue = result.catch(() => undefined);
+    return result;
   }
 
   /**

@@ -43,7 +43,8 @@ export function redactLogText(dir: string, text: string): string {
 /**
  * The RFID answer keeps the roll barcode (the product), the label count and
  * the type. The tag ID and the serial number of the roll are hidden. The
- * layout is the same as in parseRfid.
+ * layout is the same as in parseRfid. Bytes after the known fields are hidden
+ * too: on the B21 Pro they repeat the tag ID.
  */
 function redactRfid(hex: string): string {
   const b = hex.split(' ').filter(Boolean);
@@ -54,7 +55,11 @@ function redactRfid(hex: string): string {
   const serialLen = parseInt(b[serialAt], 16);
   const restAt = serialAt + 1 + serialLen;
   if (restAt > b.length) return `tag ID ${HIDDEN}, ${b.slice(8, serialAt).join(' ')} ...`;
-  return [`tag ID ${HIDDEN}`, b.slice(8, serialAt).join(' '), `serial number ${HIDDEN}`, b.slice(restAt).join(' ')].filter(Boolean).join(', ');
+  // Total labels (u16), used labels (u16) and the type: 5 bytes.
+  const known = b.slice(restAt, restAt + 5).join(' ');
+  const extra = b.length - restAt - 5;
+  const more = extra > 0 ? `${extra} more bytes ${HIDDEN}` : '';
+  return [`tag ID ${HIDDEN}`, b.slice(8, serialAt).join(' '), `serial number ${HIDDEN}`, known, more].filter(Boolean).join(', ');
 }
 
 /**

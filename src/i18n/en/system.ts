@@ -67,6 +67,7 @@ export const system = {
   'errors.printer.jobInProgress': 'A print job is already in progress',
   'errors.printer.tooManyLabels': 'One print job can have up to {max} labels.',
   'errors.printer.pageNotAccepted': 'The printer did not accept the label data',
+  'errors.printer.jobRefused': 'The printer did not start the print job. Check the roll and the cover, then try again.',
   'errors.printer.code': 'Printer error {code}',
 
   // Errors that the printer reports
