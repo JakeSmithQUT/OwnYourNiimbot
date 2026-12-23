@@ -868,8 +868,8 @@
   "changelog.1.15.4.assistantBundle": "AI-assistenter kan spara ett supportpaket i mappen Hämtade filer.",
   "templates.festive": "Högtider",
   "templates.festiveTitle": "Designer för högtider, grupperade efter högtid",
-  "changelog.1.16.0.festive": "Sidan Mallar har filtret Högtider. Det visar designerna för högtider i grupper, en grupp för varje högtid.",
-  "changelog.1.16.0.christmas": "Till jul finns 16 nya designer för paketlappar, runda sigill och smala remsor, med järnek, ljusslingor, polkagrisränder, stickade bårder, julgranskulor och post från Nordpolen.",
-  "changelog.1.16.0.chineseNewYear": "Till kinesiskt nyår finns 13 nya designer, med lyktor, plommonblom, smällare, lyckosigill, ett rött kuvert och Getens år.",
-  "changelog.1.16.0.assistant": "AI-assistenter kan lista mallarna för en högtid."
+  "changelog.1.15.5.festive": "Sidan Mallar har filtret Högtider. Det visar designerna för högtider i grupper, en grupp för varje högtid.",
+  "changelog.1.15.5.christmas": "Till jul finns 16 nya designer för paketlappar, runda sigill och smala remsor, med järnek, ljusslingor, polkagrisränder, stickade bårder, julgranskulor och post från Nordpolen.",
+  "changelog.1.15.5.chineseNewYear": "Till kinesiskt nyår finns 13 nya designer, med lyktor, plommonblom, smällare, lyckosigill, ett rött kuvert och Getens år.",
+  "changelog.1.15.5.assistant": "AI-assistenter kan lista mallarna för en högtid."
 }

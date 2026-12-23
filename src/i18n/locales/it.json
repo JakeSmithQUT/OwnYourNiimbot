@@ -889,8 +889,8 @@
   "changelog.1.15.4.assistantBundle": "Gli assistenti IA possono salvare un pacchetto di supporto nella cartella Download.",
   "templates.festive": "Festività",
   "templates.festiveTitle": "Modelli per le feste, raggruppati per festa",
-  "changelog.1.16.0.festive": "La pagina Modelli ha il filtro Festività. Mostra i modelli per le feste in gruppi, un gruppo per ogni festa.",
-  "changelog.1.16.0.christmas": "Natale ha 16 nuovi modelli per bigliettini regalo, sigilli rotondi e strisce strette, con agrifoglio, lucine, righe in stile bastoncino di zucchero, fasce a maglia, palline di Natale e posta dal Polo Nord.",
-  "changelog.1.16.0.chineseNewYear": "Il Capodanno cinese ha 13 nuovi modelli, con lanterne, fiori di pruno, petardi, sigilli portafortuna, una busta rossa e l’anno della Capra.",
-  "changelog.1.16.0.assistant": "Gli assistenti IA possono elencare i modelli di una festa."
+  "changelog.1.15.5.festive": "La pagina Modelli ha il filtro Festività. Mostra i modelli per le feste in gruppi, un gruppo per ogni festa.",
+  "changelog.1.15.5.christmas": "Natale ha 16 nuovi modelli per bigliettini regalo, sigilli rotondi e strisce strette, con agrifoglio, lucine, righe in stile bastoncino di zucchero, fasce a maglia, palline di Natale e posta dal Polo Nord.",
+  "changelog.1.15.5.chineseNewYear": "Il Capodanno cinese ha 13 nuovi modelli, con lanterne, fiori di pruno, petardi, sigilli portafortuna, una busta rossa e l’anno della Capra.",
+  "changelog.1.15.5.assistant": "Gli assistenti IA possono elencare i modelli di una festa."
 }

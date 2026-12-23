@@ -868,8 +868,8 @@
   "changelog.1.15.4.assistantBundle": "Az MI-asszisztensek támogatási csomagot menthetnek a Letöltések mappába.",
   "templates.festive": "Ünnepi",
   "templates.festiveTitle": "Ünnepi tervek, ünnepenként csoportosítva",
-  "changelog.1.16.0.festive": "A Sablonok oldalon van egy Ünnepi szűrő. Az ünnepi terveket csoportokban mutatja, minden ünnephez egy csoport tartozik.",
-  "changelog.1.16.0.christmas": "Karácsonyra 16 új terv készült ajándékkísérő kártyákhoz, kerek pecsétekhez és keskeny csíkokhoz, magyallal, fényfüzérrel, cukorpálca-csíkokkal, kötött szalagokkal, karácsonyfagömbökkel és az Északi-sarkról érkező postával.",
-  "changelog.1.16.0.chineseNewYear": "A kínai újévre 13 új terv készült, lampionokkal, szilvavirággal, petárdákkal, szerencsepecsétekkel, piros borítékkal és a Kecske évével.",
-  "changelog.1.16.0.assistant": "Az MI-asszisztensek fel tudják sorolni egy ünnep sablonjait."
+  "changelog.1.15.5.festive": "A Sablonok oldalon van egy Ünnepi szűrő. Az ünnepi terveket csoportokban mutatja, minden ünnephez egy csoport tartozik.",
+  "changelog.1.15.5.christmas": "Karácsonyra 16 új terv készült ajándékkísérő kártyákhoz, kerek pecsétekhez és keskeny csíkokhoz, magyallal, fényfüzérrel, cukorpálca-csíkokkal, kötött szalagokkal, karácsonyfagömbökkel és az Északi-sarkról érkező postával.",
+  "changelog.1.15.5.chineseNewYear": "A kínai újévre 13 új terv készült, lampionokkal, szilvavirággal, petárdákkal, szerencsepecsétekkel, piros borítékkal és a Kecske évével.",
+  "changelog.1.15.5.assistant": "Az MI-asszisztensek fel tudják sorolni egy ünnep sablonjait."
 }

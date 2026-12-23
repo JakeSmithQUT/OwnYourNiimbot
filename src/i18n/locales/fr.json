@@ -889,8 +889,8 @@
   "changelog.1.15.4.assistantBundle": "Les assistants IA peuvent enregistrer un pack d’assistance dans votre dossier Téléchargements.",
   "templates.festive": "Festif",
   "templates.festiveTitle": "Modèles pour les fêtes, regroupés par fête",
-  "changelog.1.16.0.festive": "La page Modèles a un filtre Festif. Il affiche les modèles pour les fêtes en groupes, un groupe par fête.",
-  "changelog.1.16.0.christmas": "Noël a 16 nouveaux modèles pour les étiquettes cadeau, les sceaux ronds et les bandes étroites, avec du houx, des guirlandes lumineuses, des rayures de sucre d’orge, des bandes tricotées, des boules de Noël et du courrier du pôle Nord.",
-  "changelog.1.16.0.chineseNewYear": "Le Nouvel An chinois a 13 nouveaux modèles, avec des lanternes, des fleurs de prunier, des pétards, des sceaux de bonne fortune, une enveloppe rouge et l’année de la Chèvre.",
-  "changelog.1.16.0.assistant": "Les assistants IA peuvent lister les modèles d’une fête."
+  "changelog.1.15.5.festive": "La page Modèles a un filtre Festif. Il affiche les modèles pour les fêtes en groupes, un groupe par fête.",
+  "changelog.1.15.5.christmas": "Noël a 16 nouveaux modèles pour les étiquettes cadeau, les sceaux ronds et les bandes étroites, avec du houx, des guirlandes lumineuses, des rayures de sucre d’orge, des bandes tricotées, des boules de Noël et du courrier du pôle Nord.",
+  "changelog.1.15.5.chineseNewYear": "Le Nouvel An chinois a 13 nouveaux modèles, avec des lanternes, des fleurs de prunier, des pétards, des sceaux de bonne fortune, une enveloppe rouge et l’année de la Chèvre.",
+  "changelog.1.15.5.assistant": "Les assistants IA peuvent lister les modèles d’une fête."
 }

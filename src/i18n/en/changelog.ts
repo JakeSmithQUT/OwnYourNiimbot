@@ -3,10 +3,10 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
-  'changelog.1.16.0.festive': 'The Templates page has a Festive filter. It shows the designs for holidays in groups, one group for each holiday.',
-  'changelog.1.16.0.christmas': 'Christmas has 16 new designs for gift tags, round seals and narrow strips, with holly, fairy lights, candy cane stripes, knitted bands, baubles and mail from the North Pole.',
-  'changelog.1.16.0.chineseNewYear': 'Chinese New Year has 13 new designs, with lanterns, plum blossom, firecrackers, good fortune seals, a red envelope and the Year of the Goat.',
-  'changelog.1.16.0.assistant': 'AI assistants can list the templates of one holiday.',
+  'changelog.1.15.5.festive': 'The Templates page has a Festive filter. It shows the designs for holidays in groups, one group for each holiday.',
+  'changelog.1.15.5.christmas': 'Christmas has 16 new designs for gift tags, round seals and narrow strips, with holly, fairy lights, candy cane stripes, knitted bands, baubles and mail from the North Pole.',
+  'changelog.1.15.5.chineseNewYear': 'Chinese New Year has 13 new designs, with lanterns, plum blossom, firecrackers, good fortune seals, a red envelope and the Year of the Goat.',
+  'changelog.1.15.5.assistant': 'AI assistants can list the templates of one holiday.',
   'changelog.1.15.4.b21Pro': 'The B21 Pro prints over Bluetooth. Before, it stopped with a "No response to command 0x3" error. Thanks to Martin-Lucan for the report and the logs.',
   'changelog.1.15.4.printStart': 'When the printer does not start a print job, the app tries once more, then tells you to check the roll and the cover.',
   'changelog.1.15.4.rfidLog': 'The troubleshooting log shows less of the roll data that the printer sends.',

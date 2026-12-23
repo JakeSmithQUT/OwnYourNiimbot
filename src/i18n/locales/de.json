@@ -868,8 +868,8 @@
   "changelog.1.15.4.assistantBundle": "KI-Assistenten können ein Supportpaket in Ihrem Downloads-Ordner speichern.",
   "templates.festive": "Festlich",
   "templates.festiveTitle": "Vorlagen für Feiertage, nach Feiertag gruppiert",
-  "changelog.1.16.0.festive": "Die Seite „Vorlagen“ hat den Filter „Festlich“. Er zeigt die Vorlagen für Feiertage in Gruppen, eine Gruppe für jeden Feiertag.",
-  "changelog.1.16.0.christmas": "Für Weihnachten gibt es 16 neue Vorlagen für Geschenkanhänger, runde Siegel und schmale Streifen, mit Stechpalme, Lichterketten, Zuckerstangenstreifen, Strickbändern, Christbaumkugeln und Post vom Nordpol.",
-  "changelog.1.16.0.chineseNewYear": "Für das chinesische Neujahrsfest gibt es 13 neue Vorlagen, mit Laternen, Pflaumenblüten, Böllern, Glückssiegeln, einem roten Umschlag und dem Jahr der Ziege.",
-  "changelog.1.16.0.assistant": "KI-Assistenten können die Vorlagen eines Feiertags auflisten."
+  "changelog.1.15.5.festive": "Die Seite „Vorlagen“ hat den Filter „Festlich“. Er zeigt die Vorlagen für Feiertage in Gruppen, eine Gruppe für jeden Feiertag.",
+  "changelog.1.15.5.christmas": "Für Weihnachten gibt es 16 neue Vorlagen für Geschenkanhänger, runde Siegel und schmale Streifen, mit Stechpalme, Lichterketten, Zuckerstangenstreifen, Strickbändern, Christbaumkugeln und Post vom Nordpol.",
+  "changelog.1.15.5.chineseNewYear": "Für das chinesische Neujahrsfest gibt es 13 neue Vorlagen, mit Laternen, Pflaumenblüten, Böllern, Glückssiegeln, einem roten Umschlag und dem Jahr der Ziege.",
+  "changelog.1.15.5.assistant": "KI-Assistenten können die Vorlagen eines Feiertags auflisten."
 }
