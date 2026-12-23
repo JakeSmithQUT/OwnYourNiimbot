@@ -886,5 +886,11 @@
   "changelog.1.15.4.b21Pro": "La B21 Pro stampa via Bluetooth. Prima la stampa si interrompeva con l’errore «Nessuna risposta al comando 0x3». Grazie a Martin-Lucan per la segnalazione e i registri.",
   "changelog.1.15.4.printStart": "Quando la stampante non avvia un lavoro di stampa, l’app riprova una volta, poi ti invita a controllare il rotolo e il coperchio.",
   "changelog.1.15.4.rfidLog": "Il registro di diagnostica mostra meno dati del rotolo inviati dalla stampante.",
-  "changelog.1.15.4.assistantBundle": "Gli assistenti IA possono salvare un pacchetto di supporto nella cartella Download."
+  "changelog.1.15.4.assistantBundle": "Gli assistenti IA possono salvare un pacchetto di supporto nella cartella Download.",
+  "templates.festive": "Festività",
+  "templates.festiveTitle": "Modelli per le feste, raggruppati per festa",
+  "changelog.1.16.0.festive": "La pagina Modelli ha il filtro Festività. Mostra i modelli per le feste in gruppi, un gruppo per ogni festa.",
+  "changelog.1.16.0.christmas": "Natale ha 16 nuovi modelli per bigliettini regalo, sigilli rotondi e strisce strette, con agrifoglio, lucine, righe in stile bastoncino di zucchero, fasce a maglia, palline di Natale e posta dal Polo Nord.",
+  "changelog.1.16.0.chineseNewYear": "Il Capodanno cinese ha 13 nuovi modelli, con lanterne, fiori di pruno, petardi, sigilli portafortuna, una busta rossa e l’anno della Capra.",
+  "changelog.1.16.0.assistant": "Gli assistenti IA possono elencare i modelli di una festa."
 }

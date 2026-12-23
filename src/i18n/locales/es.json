@@ -886,5 +886,11 @@
   "changelog.1.15.4.b21Pro": "La B21 Pro imprime por Bluetooth. Antes, la impresión se detenía con el error «No hay respuesta al comando 0x3». Gracias a Martin-Lucan por el informe y los registros.",
   "changelog.1.15.4.printStart": "Cuando la impresora no inicia un trabajo de impresión, la aplicación lo intenta una vez más y luego te indica que revises el rollo y la tapa.",
   "changelog.1.15.4.rfidLog": "El registro de diagnóstico muestra menos de los datos del rollo que envía la impresora.",
-  "changelog.1.15.4.assistantBundle": "Los asistentes de IA pueden guardar un paquete de soporte en tu carpeta Descargas."
+  "changelog.1.15.4.assistantBundle": "Los asistentes de IA pueden guardar un paquete de soporte en tu carpeta Descargas.",
+  "templates.festive": "Festivas",
+  "templates.festiveTitle": "Diseños para días festivos, agrupados por festividad",
+  "changelog.1.16.0.festive": "La página Plantillas tiene el filtro Festivas. Muestra los diseños para días festivos en grupos, un grupo para cada festividad.",
+  "changelog.1.16.0.christmas": "Navidad tiene 16 diseños nuevos para etiquetas para regalos, sellos redondos y tiras estrechas, con acebo, guirnaldas de luces, rayas de bastón de caramelo, cenefas de punto, bolas de Navidad y correo del Polo Norte.",
+  "changelog.1.16.0.chineseNewYear": "El Año Nuevo chino tiene 13 diseños nuevos, con farolillos, flores de ciruelo, petardos, sellos de la buena fortuna, un sobre rojo y el Año de la Cabra.",
+  "changelog.1.16.0.assistant": "Los asistentes de IA pueden mostrar una lista de las plantillas de una festividad."
 }

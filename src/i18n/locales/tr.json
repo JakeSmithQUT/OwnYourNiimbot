@@ -865,5 +865,11 @@
   "changelog.1.15.4.b21Pro": "B21 Pro artık Bluetooth ile yazdırıyor. Önceden yazdırma \"0x3 komutuna yanıt yok\" hatasıyla duruyordu. Rapor ve günlükler için Martin-Lucan'a teşekkürler.",
   "changelog.1.15.4.printStart": "Yazıcı bir yazdırma işini başlatmazsa uygulama bir kez daha dener, ardından ruloyu ve kapağı kontrol etmenizi söyler.",
   "changelog.1.15.4.rfidLog": "Sorun giderme günlüğü, yazıcının gönderdiği rulo verilerinin daha az kısmını gösterir.",
-  "changelog.1.15.4.assistantBundle": "Yapay zekâ asistanları, İndirilenler klasörünüze bir destek paketi kaydedebilir."
+  "changelog.1.15.4.assistantBundle": "Yapay zekâ asistanları, İndirilenler klasörünüze bir destek paketi kaydedebilir.",
+  "templates.festive": "Özel günler",
+  "templates.festiveTitle": "Özel günler için tasarımlar, her özel gün bir grup halinde",
+  "changelog.1.16.0.festive": "Şablonlar sayfasında Özel günler filtresi var. Özel günlere ait tasarımları gruplar halinde gösterir; her özel gün için bir grup.",
+  "changelog.1.16.0.christmas": "Noel için 16 yeni tasarım var: hediye etiketleri, yuvarlak mühürler ve dar şeritler. Tasarımlarda çobanpüskülü, ışık dizileri, baston şeker çizgileri, örgü şeritler, yılbaşı top süsleri ve Kuzey Kutbu'ndan gelen mektuplar bulunur.",
+  "changelog.1.16.0.chineseNewYear": "Çin Yeni Yılı için 13 yeni tasarım var. Tasarımlarda fenerler, erik çiçekleri, kestane fişekleri, uğur mühürleri, kırmızı zarf ve Keçi Yılı bulunur.",
+  "changelog.1.16.0.assistant": "Yapay zekâ asistanları bir özel günün şablonlarını listeleyebilir."
 }

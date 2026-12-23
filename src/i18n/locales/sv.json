@@ -865,5 +865,11 @@
   "changelog.1.15.4.b21Pro": "B21 Pro skriver ut via Bluetooth. Tidigare avbröts utskriften med felet ”Inget svar på kommandot 0x3”. Tack till Martin-Lucan för rapporten och loggarna.",
   "changelog.1.15.4.printStart": "När skrivaren inte startar ett utskriftsjobb försöker appen en gång till och ber dig sedan kontrollera rullen och locket.",
   "changelog.1.15.4.rfidLog": "Felsökningsloggen visar mindre av rulldatan som skrivaren skickar.",
-  "changelog.1.15.4.assistantBundle": "AI-assistenter kan spara ett supportpaket i mappen Hämtade filer."
+  "changelog.1.15.4.assistantBundle": "AI-assistenter kan spara ett supportpaket i mappen Hämtade filer.",
+  "templates.festive": "Högtider",
+  "templates.festiveTitle": "Designer för högtider, grupperade efter högtid",
+  "changelog.1.16.0.festive": "Sidan Mallar har filtret Högtider. Det visar designerna för högtider i grupper, en grupp för varje högtid.",
+  "changelog.1.16.0.christmas": "Till jul finns 16 nya designer för paketlappar, runda sigill och smala remsor, med järnek, ljusslingor, polkagrisränder, stickade bårder, julgranskulor och post från Nordpolen.",
+  "changelog.1.16.0.chineseNewYear": "Till kinesiskt nyår finns 13 nya designer, med lyktor, plommonblom, smällare, lyckosigill, ett rött kuvert och Getens år.",
+  "changelog.1.16.0.assistant": "AI-assistenter kan lista mallarna för en högtid."
 }

@@ -865,5 +865,11 @@
   "changelog.1.15.4.b21Pro": "Der B21 Pro druckt über Bluetooth. Bisher brach der Druck mit dem Fehler „Keine Antwort auf Befehl 0x3“ ab. Danke an Martin-Lucan für den Bericht und die Protokolle.",
   "changelog.1.15.4.printStart": "Wenn der Drucker einen Druckauftrag nicht startet, versucht es die App noch einmal und bittet Sie dann, die Rolle und die Abdeckung zu prüfen.",
   "changelog.1.15.4.rfidLog": "Das Fehlerbehebungsprotokoll zeigt weniger der Rollendaten, die der Drucker sendet.",
-  "changelog.1.15.4.assistantBundle": "KI-Assistenten können ein Supportpaket in Ihrem Downloads-Ordner speichern."
+  "changelog.1.15.4.assistantBundle": "KI-Assistenten können ein Supportpaket in Ihrem Downloads-Ordner speichern.",
+  "templates.festive": "Festlich",
+  "templates.festiveTitle": "Vorlagen für Feiertage, nach Feiertag gruppiert",
+  "changelog.1.16.0.festive": "Die Seite „Vorlagen“ hat den Filter „Festlich“. Er zeigt die Vorlagen für Feiertage in Gruppen, eine Gruppe für jeden Feiertag.",
+  "changelog.1.16.0.christmas": "Für Weihnachten gibt es 16 neue Vorlagen für Geschenkanhänger, runde Siegel und schmale Streifen, mit Stechpalme, Lichterketten, Zuckerstangenstreifen, Strickbändern, Christbaumkugeln und Post vom Nordpol.",
+  "changelog.1.16.0.chineseNewYear": "Für das chinesische Neujahrsfest gibt es 13 neue Vorlagen, mit Laternen, Pflaumenblüten, Böllern, Glückssiegeln, einem roten Umschlag und dem Jahr der Ziege.",
+  "changelog.1.16.0.assistant": "KI-Assistenten können die Vorlagen eines Feiertags auflisten."
 }

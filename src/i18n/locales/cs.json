@@ -907,5 +907,11 @@
   "changelog.1.15.4.b21Pro": "B21 Pro tiskne přes Bluetooth. Dříve se tisk zastavil s chybou „Žádná odpověď na příkaz 0x3“. Děkujeme uživateli Martin-Lucan za hlášení a protokoly.",
   "changelog.1.15.4.printStart": "Když tiskárna nezahájí tiskovou úlohu, aplikace to zkusí ještě jednou a pak vám řekne, ať zkontrolujete roli a kryt.",
   "changelog.1.15.4.rfidLog": "Protokol pro řešení potíží ukazuje méně dat o roli, která tiskárna posílá.",
-  "changelog.1.15.4.assistantBundle": "AI asistenti mohou uložit balíček podpory do složky Stažené soubory."
+  "changelog.1.15.4.assistantBundle": "AI asistenti mohou uložit balíček podpory do složky Stažené soubory.",
+  "templates.festive": "Sváteční",
+  "templates.festiveTitle": "Návrhy pro svátky, seskupené podle svátků",
+  "changelog.1.16.0.festive": "Stránka Šablony má filtr Sváteční. Zobrazuje návrhy pro svátky ve skupinách, pro každý svátek jednu.",
+  "changelog.1.16.0.christmas": "Pro Vánoce je tu 16 nových návrhů: dárkové jmenovky, kulaté pečeti a úzké pásky s cesmínou, světelnými řetězy, pruhy cukrové hůlky, pletenými vzory, vánočními baňkami a poštou ze Severního pólu.",
+  "changelog.1.16.0.chineseNewYear": "Pro čínský Nový rok je tu 13 nových návrhů: lampiony, květy slivoně, petardy, pečeti štěstí, červená obálka a rok Kozy.",
+  "changelog.1.16.0.assistant": "AI asistenti mohou vypsat šablony pro jeden svátek."
 }

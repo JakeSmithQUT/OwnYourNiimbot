@@ -844,5 +844,11 @@
   "changelog.1.15.4.b21Pro": "B21 Pro 現在可以透過藍牙列印。以前列印會因「指令 0x3 沒有回應」錯誤而停止。感謝 Martin-Lucan 提供回報和記錄。",
   "changelog.1.15.4.printStart": "印表機沒有開始列印工作時，應用程式會再試一次，然後提示您檢查標籤捲和機蓋。",
   "changelog.1.15.4.rfidLog": "疑難排解記錄現在顯示較少印表機傳送的標籤捲資料。",
-  "changelog.1.15.4.assistantBundle": "AI 助理可以將支援套件儲存到您的「下載」資料夾。"
+  "changelog.1.15.4.assistantBundle": "AI 助理可以將支援套件儲存到您的「下載」資料夾。",
+  "templates.festive": "節日",
+  "templates.festiveTitle": "節日設計，依節日分組",
+  "changelog.1.16.0.festive": "「範本」頁面新增「節日」篩選。它依節日分組顯示節日設計，每個節日一組。",
+  "changelog.1.16.0.christmas": "聖誕節新增 16 個設計，適用於禮物吊牌、圓形封口貼和窄條標籤，有冬青、小燈串、拐杖糖條紋、針織條紋、聖誕球和來自北極的郵件。",
+  "changelog.1.16.0.chineseNewYear": "農曆新年新增 13 個設計，有燈籠、梅花、鞭炮、「福」字封口貼、紅包和羊年。",
+  "changelog.1.16.0.assistant": "AI 助理可以列出某個節日的範本。"
 }

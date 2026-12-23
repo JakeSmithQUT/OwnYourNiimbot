@@ -844,5 +844,11 @@
   "changelog.1.15.4.b21Pro": "B21 Pro in được qua Bluetooth. Trước đây, việc in dừng lại và báo lỗi \"Không có phản hồi cho lệnh 0x3\". Cảm ơn Martin-Lucan đã gửi báo cáo và nhật ký.",
   "changelog.1.15.4.printStart": "Khi máy in không bắt đầu lệnh in, ứng dụng sẽ thử thêm một lần, rồi nhắc bạn kiểm tra cuộn nhãn và nắp máy.",
   "changelog.1.15.4.rfidLog": "Nhật ký khắc phục sự cố hiển thị ít dữ liệu cuộn nhãn hơn mà máy in gửi.",
-  "changelog.1.15.4.assistantBundle": "Trợ lý AI có thể lưu gói hỗ trợ vào thư mục Tải xuống của bạn."
+  "changelog.1.15.4.assistantBundle": "Trợ lý AI có thể lưu gói hỗ trợ vào thư mục Tải xuống của bạn.",
+  "templates.festive": "Lễ hội",
+  "templates.festiveTitle": "Thiết kế cho các dịp lễ, chia nhóm theo từng dịp",
+  "changelog.1.16.0.festive": "Trang Mẫu có bộ lọc Lễ hội. Bộ lọc này hiển thị các thiết kế cho dịp lễ theo nhóm, mỗi dịp lễ một nhóm.",
+  "changelog.1.16.0.christmas": "Giáng sinh có 16 thiết kế mới cho thẻ quà tặng, tem niêm phong tròn và dải nhãn hẹp, với lá nhựa ruồi, dây đèn nhấp nháy, sọc kẹo gậy, dải đan len, quả châu và thư từ Bắc Cực.",
+  "changelog.1.16.0.chineseNewYear": "Tết Trung Quốc có 13 thiết kế mới, với đèn lồng, hoa mận, pháo, tem may mắn, bao lì xì đỏ và năm Mùi.",
+  "changelog.1.16.0.assistant": "Trợ lý AI có thể liệt kê các mẫu của một dịp lễ."
 }
