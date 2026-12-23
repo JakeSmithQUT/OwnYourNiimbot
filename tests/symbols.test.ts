@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMON_ICONS, ICON_GROUPS, ICONS, iconSvg, searchIcons } from '../src/renderer/editor/icons';
 import * as ornaments from '../src/renderer/templates/ornaments';
 import * as motifs from '../src/renderer/templates/motifs';
+import * as festive from '../src/renderer/templates/festiveArt';
 
 describe('symbol library', () => {
   it('gives each symbol a different lower-case name', () => {
@@ -69,5 +70,58 @@ describe('template ornaments', () => {
 
   it('swaps black and white', () => {
     expect(motifs.flip('<a fill="#000"/><b stroke="#fff"/>')).toBe('<a fill="#fff"/><b stroke="#000"/>');
+  });
+});
+
+describe('festive art', () => {
+  const sizes: [number, number][] = [[50, 30], [22, 12], [20, 20], [50, 80], [75, 12], [3, 3]];
+  // These give a measurement for the layout of a template, not an image.
+  const measures = new Set(['stripeBorder', 'laceDepth', 'icingDepth', 'hatInset', 'hollyReach', 'giftWrapTag', 'tagCut', 'fretLine', 'fretDepth', 'notchSize']);
+  const all = Object.entries(festive).filter(([name, fn]) => typeof fn === 'function' && !measures.has(name)) as [string, (w: number, h: number, ...more: unknown[]) => string][];
+  const valid = (out: string) => {
+    expect(out.startsWith('<svg')).toBe(true);
+    expect(out).not.toMatch(/NaN|undefined|Infinity/);
+  };
+
+  it('has art to test', () => {
+    expect(all.length).toBeGreaterThan(45);
+  });
+
+  it.each(all)('%s gives a valid image at each size', (_name, fn) => {
+    for (const [w, h] of sizes) valid(fn(w, h));
+  });
+
+  it('draws each pattern, motif, picture and word', () => {
+    for (const [w, h] of sizes) {
+      for (const pattern of ['bands', 'stripes', 'dots', 'star', 'plain', 'label'] as const) {
+        valid(festive.bauble(w, h, pattern));
+        valid(festive.bauble(w, h, pattern, true));
+      }
+      for (const motif of ['star', 'tree', 'heart', 'mixed'] as const) valid(festive.knitBand(w, h, motif));
+      for (const picture of ['tree', 'reindeer', 'snowflake', 'holly'] as const) valid(festive.stamp(w, h, picture));
+      for (const word of ['fu', 'chun', 'ji', 'da'] as const) {
+        valid(festive.luckyDiamond(w, h, word, 0.5));
+        valid(festive.luckySeal(w, h, word));
+        valid(festive.luckyWord(w, h, word));
+      }
+      for (let style = 0; style < 6; style++) valid(festive.snowflake(w, h, style));
+      valid(festive.gingerbread(w, h, true));
+      valid(festive.fretBand(w, h, true));
+      for (const fn of [festive.plumBranch, festive.luckyCloud, festive.whiteCloud]) valid(fn(w, h, true));
+    }
+  });
+
+  it('gives measurements that fit on the label', () => {
+    for (const [w, h] of [[50, 30], [40, 20], [50, 80], [20, 20]] as [number, number][]) {
+      for (const depth of [festive.stripeBorder(w, h), festive.laceDepth(w, h), festive.icingDepth(w, h), festive.fretDepth(w, h), festive.hollyReach(w, h)]) {
+        expect(depth).toBeGreaterThan(0);
+        expect(depth).toBeLessThan(Math.min(w, h) / 2);
+      }
+      const [x, y, tw, th] = festive.giftWrapTag(w, h);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + tw).toBeLessThanOrEqual(w);
+      expect(y + th).toBeLessThanOrEqual(h);
+    }
   });
 });

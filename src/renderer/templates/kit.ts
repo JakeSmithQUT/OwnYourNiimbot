@@ -46,6 +46,10 @@ export const CATEGORIES: Category[] = [
   'Celebrations and seasons',
 ];
 
+/** Holidays of the Festive filter on the Templates page, in the order that the page shows them. */
+export const HOLIDAYS = ['Christmas', 'Chinese New Year'] as const;
+export type Holiday = (typeof HOLIDAYS)[number];
+
 export type Size = [number, number];
 
 export interface TemplateDesign {
@@ -54,6 +58,8 @@ export interface TemplateDesign {
   category: Category;
   description: string;
   sizes: Size[];
+  /** The holiday that the design is for. It shows in the Festive filter, under this holiday. */
+  holiday?: Holiday;
   /** Round labels keep their content inside the circle. */
   round?: boolean;
   /** Sizes that are round labels, for designs that also come in rectangles. */

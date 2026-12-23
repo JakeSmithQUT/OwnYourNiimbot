@@ -17,7 +17,7 @@ The [demo video](https://ownyourniimbot.com/#demo) (4 minutes, no sound) shows a
 | Label editor | Text, barcodes, QR codes, Data Matrix, PDF417, Aztec, images, PDF pages, shapes, lines, tables and 571 symbols. Right-click an element to replace it with a different type. Double-click an image to put a new picture in its place. |
 | PDF files | Print a page of a PDF, for example a shipping label from an online shop or a courier. Text and barcodes print solid black and grey areas are shaded. Crop the page, move it and change the page in the editor. |
 | Tabs | Several labels open at the same time, each in its own tab with its own undo steps, zoom and data. **Save all** saves every label that has changes. The open tabs come back after a restart or an update. |
-| Template library | 541 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events and more, filtered to the printer and the roll that you use. |
+| Template library | 570 ready-made designs for IT, cables, the kitchen, retail, shipping, the workshop, school, events, holidays and more, filtered to the printer and the roll that you use. |
 | Batch printing | One label for each row of an Excel, CSV or TSV file, or of a table that you paste. |
 | Serial numbers and dates | Numbers that count up on each label. Dates in 17 formats or your own, with the time and a time zone, that update when the label prints or show a date from the calendar. Best-before and expiry dates that the app calculates. |
 | Automatic label size | The app reads the roll in the printer and gives a new label the same size. |
@@ -121,6 +121,8 @@ Click **Date** in the Insert panel. The date shows as DD/MM/YYYY. Select a diffe
 ### Templates
 
 The **Templates** page shows each design in the sizes that suit it. The list at the top shows the sizes that match the loaded roll, the NIIMBOT rolls for your printer, or every size. Click a size to open the design, then change the text.
+
+The **Decorative** filter shows the designs that use the included fonts and ornaments. The **Festive** filter shows the designs for Christmas and Chinese New Year, in a group for each holiday.
 
 Some templates count up on each label (asset tags, cable markers, raffle tickets) or calculate a date (use-by, next test). The templates use 19 included fonts, so labels look the same on every computer.
 

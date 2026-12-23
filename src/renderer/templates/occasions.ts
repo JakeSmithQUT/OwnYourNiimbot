@@ -18,27 +18,27 @@ export const OCCASIONS: TemplateDesign[] = [
   d('xmas-tag', 'Christmas gift tag', C, 'Pine tree, a script greeting and lines for "to" and "from".', TAG_TALL, {
     base: { frame: 'double', side: { pic: 'pine' }, rows: [{ t: 'Merry Christmas', font: F.retro, weight: 1.5, align: 'center' }, to, from] },
     tall: { frame: 'double', rows: [{ pic: 'pine', weight: 2.2 }, { t: 'Merry Christmas', font: F.retro, weight: 1.3 }, to, from] },
-  }),
+  }, { holiday: 'Christmas' }),
   d('xmas-do-not-open', 'Do not open until Christmas', C, 'Perforated stamp frame with a heavy warning and the date in script.', [...MEDIUM, [50, 20], [40, 20]], {
     base: { frame: 'stamp', rows: [{ t: 'DO NOT OPEN', font: F.heavy, weight: 1.4 }, { t: 'until 25 December', font: F.script, bold: true }] },
     small: { bands: 'stripes', rows: [{ t: 'DO NOT OPEN', font: F.heavy, weight: 1.3 }, { t: 'until 25 December', font: F.script, bold: true }], gap: 0.2 },
-  }),
+  }, { holiday: 'Christmas' }),
   d('xmas-snow-seal', 'Snowflake seal', C, 'Round black seal with a white snowflake and a greeting, for envelopes and parcels.', ROUND_L, {
     base: { shape: 'disc', rows: [{ pic: 'snowflake', weight: 1.6 }, { t: "Season's", font: F.script, bold: true }, { t: 'GREETINGS', font: F.sans, bold: true, spacing: 120, weight: 0.7 }] },
-  }, { round: true }),
+  }, { round: true, holiday: 'Christmas' }),
   d('xmas-north-pole', 'Special delivery from the North Pole', C, 'A parcel label from the North Pole with the name of the child.', [[50, 30], [60, 40], [70, 40], [80, 50]], {
     base: { frame: 'stamp', rows: [{ t: 'SPECIAL DELIVERY', font: F.bebas, spacing: 160 }, { t: 'from the North Pole', font: F.script, bold: true, weight: 1.2 }, { band: 'stars', span: 0.5 }, { t: 'For Mia', font: F.round, bold: true, weight: 1.4 }] },
-  }),
+  }, { holiday: 'Christmas' }),
   d('xmas-baking', 'Christmas baking', C, 'Script heading, the name of the treat and a row of stars.', [...TAG, ...ROUND_L], {
     base: { frame: 'dots', rows: [{ t: 'homemade', font: F.script, bold: true }, { t: 'Gingerbread', font: F.fat, weight: 1.6 }, { band: 'stars', span: 0.5 }, { t: 'MERRY CHRISTMAS', font: F.sans, bold: true, spacing: 140, weight: 0.7 }] },
     round: { shape: 'sealOutline', rows: [{ t: 'homemade', font: F.script, bold: true }, { t: 'Gingerbread', font: F.fat, weight: 1.5 }, { band: 'stars', span: 0.6 }] },
-  }),
+  }, { holiday: 'Christmas' }),
   d('advent-number', 'Advent numbers', C, 'Round seals with a number that counts up. Print 24 labels for an advent calendar.', ROUND, {
     base: { shape: 'seal', rows: [{ serial: { digits: 1 }, font: F.fat }] },
-  }, { round: true }),
+  }, { round: true, holiday: 'Christmas' }),
   d('secret-santa', 'Secret Santa', C, 'Marker heading with a line for the name.', TAG, {
     base: { frame: 'dash', corners: 'snowflake', rows: [{ t: 'Secret Santa', font: F.marker, weight: 1.5 }, { kv: ['For', ''], font: F.hand }, { t: 'no peeking!', font: F.hand, bold: true }] },
-  }),
+  }, { holiday: 'Christmas' }),
   d('new-year', 'Happy New Year', C, 'Deco frame, a row of stars and the year in tall capitals.', [...TAG, ...ROUND], {
     base: { frame: 'deco', rows: [{ band: 'stars', span: 0.5 }, { t: 'Happy New Year', font: F.retro, weight: 1.5 }, { t: '2027', font: F.bebas, spacing: 300 }] },
     round: { shape: 'ring', rows: [{ t: 'Happy', font: F.retro }, { t: '2027', font: F.bebas, spacing: 200, weight: 1.5 }, { band: 'stars', span: 0.7 }] },
@@ -88,7 +88,7 @@ export const OCCASIONS: TemplateDesign[] = [
   }),
   d('lunar-new-year', 'Lunar New Year', C, 'Deco frame with classical capitals and an italic wish.', [[50, 30], [60, 40], [70, 40], [50, 50]], {
     base: { frame: 'deco', rows: [{ t: 'HAPPY LUNAR NEW YEAR', font: F.classic, bold: true, spacing: 40, weight: 1.2 }, { band: 'diamond', span: 0.6 }, { t: 'wishing you good fortune', font: F.serif, italic: true }] },
-  }),
+  }, { holiday: 'Chinese New Year' }),
 
   // ---------- Birthdays and children ----------
   d('birthday-tag', 'Birthday gift tag', C, 'Balloon, a retro script greeting and lines for "to" and "from".', TAG_TALL, {

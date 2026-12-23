@@ -241,17 +241,20 @@ const TOOLS: Record<string, (args: Record<string, unknown>) => Promise<Result>> 
     const model = activeModel();
     const q = String(args.query ?? '').trim().toLowerCase();
     const category = String(args.category ?? '').trim().toLowerCase();
+    const holiday = String(args.holiday ?? '').trim().toLowerCase();
     const onlyFits = args.only_fits_printer !== false;
     const limit = Number(args.limit ?? 40);
     const out = DESIGNS.filter((d) => {
       if (args.decorative_only && !d.fonts?.length) return false;
       if (category && d.category.toLowerCase() !== category) return false;
-      return !q || `${d.id} ${d.name} ${d.description} ${d.category}`.toLowerCase().includes(q);
+      if (holiday && d.holiday?.toLowerCase() !== holiday) return false;
+      return !q || `${d.id} ${d.name} ${d.description} ${d.category} ${d.holiday ?? ''}`.toLowerCase().includes(q);
     })
       .map((d) => ({
         template_id: d.id,
         name: d.name,
         category: d.category,
+        holiday: d.holiday,
         description: d.description,
         fonts: d.fonts,
         sizes: d.sizes.filter(([w, h]) => !onlyFits || fitFor(w, h, model) !== 'no').map(([w, h]) => ({ width_mm: w, height_mm: h })),

@@ -60,6 +60,7 @@ The template library is in `src/renderer/templates/`.
 | `presets.ts` | Descriptions that many templates share: a symbol with lines of text, a heading with captions and values, a code with details, and signs. |
 | `catalogue.ts`, `creative.ts` | Templates with their own layout code. |
 | `practical.ts`, `makers.ts`, `occasions.ts` | Templates that use `compose.ts`. |
+| `festive.ts`, `festiveArt.ts` | Holiday templates with their own layout code, and their art: borders, pictures and Chinese characters drawn as vectors. |
 
 To add a template, add a `design(...)` entry to `practical.ts` (plain text), `makers.ts` or `occasions.ts` (fonts and ornaments). An entry has these parts:
 
@@ -69,6 +70,15 @@ To add a template, add a `design(...)` entry to `practical.ts` (plain text), `ma
 4. The description of the layout. Give `narrow`, `short`, `small`, `tall` or `round` descriptions if the label needs fewer rows at those sizes.
 
 A template that sets a font shows in the **Decorative** filter.
+
+A template with `holiday` shows in the **Festive** filter, in the group of that holiday. The holidays are in `HOLIDAYS` in `kit.ts`, in the order of the groups on the page. To add a holiday, add its name to that list and give `holiday` to its templates. The `list_templates` assistant tool has the same filter.
+
+Art for a template is an SVG image, so it cannot use the included fonts. Look at each new drawing at full size and as the printer prints it, at 8 dots for each millimetre in black and white. These rules keep art and text clear on the printer:
+
+- A pattern of small squares or lines (a knitted band, a border of square hooks) has `shape-rendering="crispEdges"` and coordinates in steps of 0.125 mm. Without them, the browser smooths the edges and the lines print with different widths.
+- Lines are at least 0.25 mm wide, which is 2 printer dots at 203 dpi.
+- Fonts with thin strokes (Great Vibes, Abril Fatface, Playfair Display italic, and Cinzel below 10 points) lose strokes at small sizes. Use bold for them, or a font with even strokes such as Montserrat bold.
+- A drawing that touches the edge of a round label gets a margin, because the edge does not always print.
 
 Text gets the largest font size that fits its row. Rows of plain text, dates, serial numbers, captions with values, tick boxes and the text in a row of columns share one size when they have the same weight and font. A bold line is not made smaller to match captions of the same weight. A row with less weight is never larger than a row with more weight, and detail lines are at most 0.8 times the size of the main line. If the sample text is long, the font is small on the smallest sizes. Remove those sizes from the list, or give a shorter description for them.
 

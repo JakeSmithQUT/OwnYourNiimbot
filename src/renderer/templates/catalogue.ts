@@ -55,8 +55,9 @@ import { CREATIVE } from './creative';
 import { PRACTICAL } from './practical';
 import { OCCASIONS } from './occasions';
 import { MAKERS } from './makers';
+import { FESTIVE } from './festive';
 
-export { CATEGORIES, type Category, type Size, type TemplateDesign } from './kit';
+export { CATEGORIES, HOLIDAYS, type Category, type Holiday, type Size, type TemplateDesign } from './kit';
 
 // ---------- IT and servers ----------
 
@@ -1172,7 +1173,7 @@ function uniqueSizes(design: TemplateDesign): TemplateDesign {
   return sizes.length === design.sizes.length ? design : { ...design, sizes };
 }
 
-export const DESIGNS: TemplateDesign[] = [...IT, ...NETWORK, ...OFFICE, ...HOME, ...FOOD, ...RETAIL, ...SHIPPING, ...WORKSHOP, ...LAB, ...SCHOOL, ...CREATIVE, ...PRACTICAL, ...MAKERS, ...OCCASIONS].map(uniqueSizes);
+export const DESIGNS: TemplateDesign[] = [...IT, ...NETWORK, ...OFFICE, ...HOME, ...FOOD, ...RETAIL, ...SHIPPING, ...WORKSHOP, ...LAB, ...SCHOOL, ...CREATIVE, ...PRACTICAL, ...MAKERS, ...FESTIVE, ...OCCASIONS].map(uniqueSizes);
 
 // The assistant tools and the thumbnail cache find a design by its ID, so two designs must not share one.
 if (import.meta.env.DEV) {

@@ -1931,6 +1931,26 @@ kbd {
   margin: 2px 4px;
 }
 
+/* One group of templates for each holiday, when the Festive filter is on. */
+.library-group + .library-group {
+  margin-top: 24px;
+}
+
+.library-group h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.library-group h3 .count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .category-chips .chip svg {
   vertical-align: -1px;
 }

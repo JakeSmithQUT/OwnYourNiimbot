@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Database, Search, Sparkles } from 'lucide-react';
-import { CATEGORIES, DESIGNS, isRoundSize, type Category, type Size, type TemplateDesign } from '../templates/catalogue';
+import { Database, Gift, Search, Sparkles } from 'lucide-react';
+import { CATEGORIES, DESIGNS, HOLIDAYS, isRoundSize, type Category, type Size, type TemplateDesign } from '../templates/catalogue';
 import { buildTemplate, fitFor, thumbnail, type Fit } from '../templates/materialise';
 import { appStore, openInTab, toast } from '../state/app';
 import { activeModel, usePrinter } from '../state/printer';
@@ -109,6 +109,7 @@ export function LibraryView() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | 'all'>('all');
   const [decorative, setDecorative] = useState(false);
+  const [festive, setFestive] = useState(false);
   const [compat, setCompat] = useState<Compat>(p.connected ? (rollSize ? 'loaded' : 'rolls') : 'all');
   const [sizeFilter, setSizeFilter] = useState('any');
 
@@ -130,11 +131,14 @@ export function LibraryView() {
       const textOk = !q || `${design.name} ${design.description} ${design.category} ${(design.fonts ?? []).join(' ')}`.toLowerCase().includes(q);
       const catOk = category === 'all' || design.category === category;
       const styleOk = !decorative || Boolean(design.fonts?.length);
-      return { design, sizes: shown, ok: textOk && catOk && styleOk && shown.length > 0 };
+      const festiveOk = !festive || Boolean(design.holiday);
+      return { design, sizes: shown, ok: textOk && catOk && styleOk && festiveOk && shown.length > 0 };
     });
-  }, [query, category, decorative, compat, sizeFilter, model, rollSize?.widthMm, rollSize?.heightMm]);
+  }, [query, category, decorative, festive, compat, sizeFilter, model, rollSize?.widthMm, rollSize?.heightMm]);
 
   const visible = rows.filter((r) => r.ok);
+  // The Festive filter shows one group for each holiday, in the order of the holiday list.
+  const groups = festive ? HOLIDAYS.map((holiday) => ({ holiday, list: visible.filter((r) => r.design.holiday === holiday) })).filter((g) => g.list.length) : [];
   const counts = new Map<string, number>();
   for (const r of rows) if (r.sizes.length) counts.set(r.design.category, (counts.get(r.design.category) ?? 0) + 1);
   const allSizes = [...new Set(DESIGNS.flatMap((d) => d.sizes.map(sizeText)))].sort((a, b) => {
@@ -186,6 +190,9 @@ export function LibraryView() {
         <button className={`chip${decorative ? ' on' : ''}`} title={t('templates.decorativeTitle')} onClick={() => setDecorative(!decorative)}>
           <Sparkles size={11} /> {t('templates.decorative')}
         </button>
+        <button className={`chip${festive ? ' on' : ''}`} title={t('templates.festiveTitle')} onClick={() => setFestive(!festive)}>
+          <Gift size={11} /> {t('templates.festive')}
+        </button>
         <span className="chip-sep" />
         <button className={`chip${category === 'all' ? ' on' : ''}`} onClick={() => setCategory('all')}>
           {t('templates.allCategories')}
@@ -214,6 +221,19 @@ export function LibraryView() {
             </div>
           )}
         </div>
+      ) : festive ? (
+        groups.map((g) => (
+          <section key={g.holiday} className="library-group">
+            <h3>
+              {g.holiday} <span className="count">{g.list.length}</span>
+            </h3>
+            <div className="template-grid library-grid">
+              {g.list.map((r) => (
+                <DesignCard key={r.design.id} design={r.design} sizes={r.sizes} model={model} onOpen={(d, s) => void open(d, s)} />
+              ))}
+            </div>
+          </section>
+        ))
       ) : (
         <div className="template-grid library-grid">
           {visible.map((r) => (

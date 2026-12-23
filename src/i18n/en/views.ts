@@ -43,6 +43,8 @@ export const views = {
   'templates.anySize': 'Any size',
   'templates.decorative': 'Decorative',
   'templates.decorativeTitle': 'Designs with the included fonts and ornaments',
+  'templates.festive': 'Festive',
+  'templates.festiveTitle': 'Designs for holidays, in groups by holiday',
   'templates.allCategories': 'All',
   'templates.notConnected': 'Sizes are checked against the {model}, the model in Settings. Connect a printer to check against your printer and its loaded roll.',
   'templates.empty': 'No templates match these filters.',

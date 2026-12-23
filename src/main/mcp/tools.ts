@@ -243,6 +243,7 @@ export function registerTools(server: McpServer, bridge: ToolBridge): void {
         query: z.string().max(100).optional().describe('Words to search for, for example "server", "jam", "price".'),
         category: z.string().max(60).optional(),
         decorative_only: z.boolean().optional(),
+        holiday: z.string().max(60).optional().describe('Only designs for one holiday: "Christmas" or "Chinese New Year".'),
         only_fits_printer: z.boolean().optional().describe('Default true. Only sizes that fit the printer.'),
         limit: z.number().int().min(1).max(100).optional(),
       },

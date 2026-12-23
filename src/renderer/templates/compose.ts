@@ -8,7 +8,7 @@ import type { Dataset } from '../editor/template';
 import type { FabricObject } from 'fabric';
 import { formatDate, formatSerial } from '../editor/placeholders';
 import { art, barcode, box, chord, circle, circleArea, cols, datamatrix, date, extentX, extentY, fitPt, hline, icon, inset, onBaseline, pack, packMoves, qr, rect, rows, serial, shift, square, table, text, type Box, type Circle, type Part, type TextOptions } from './layout';
-import { centreX, ic, narrow, pad, ROUND, white, type Category, type Size, type TemplateDesign } from './kit';
+import { centreX, ic, narrow, pad, ROUND, white, type Category, type Holiday, type Size, type TemplateDesign } from './kit';
 import * as orn from './ornaments';
 import * as mo from './motifs';
 
@@ -669,6 +669,7 @@ export interface Extra {
   round?: boolean;
   labelType?: number;
   sampleData?: Dataset;
+  holiday?: Holiday;
 }
 
 /** Makes a template design from a description, or from one description for each label shape. */
@@ -687,6 +688,7 @@ export function design(id: string, name: string, category: Category, description
     roundSizes: extra.round ? undefined : roundSizes.length ? roundSizes : undefined,
     labelType: extra.labelType,
     sampleData: extra.sampleData,
+    holiday: extra.holiday,
     fonts: fonts.length ? fonts : undefined,
     build: (w, h) => {
       if (isRound(w, h)) return compose(shapes.round ?? shapes.base, w, h, true);
