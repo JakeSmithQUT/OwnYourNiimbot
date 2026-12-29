@@ -871,5 +871,6 @@
   "changelog.1.15.5.festive": "Şablonlar sayfasında Özel günler filtresi var. Özel günlere ait tasarımları gruplar halinde gösterir; her özel gün için bir grup.",
   "changelog.1.15.5.christmas": "Noel için 16 yeni tasarım var: hediye etiketleri, yuvarlak mühürler ve dar şeritler. Tasarımlarda çobanpüskülü, ışık dizileri, baston şeker çizgileri, örgü şeritler, yılbaşı top süsleri ve Kuzey Kutbu'ndan gelen mektuplar bulunur.",
   "changelog.1.15.5.chineseNewYear": "Çin Yeni Yılı için 13 yeni tasarım var. Tasarımlarda fenerler, erik çiçekleri, kestane fişekleri, uğur mühürleri, kırmızı zarf ve Keçi Yılı bulunur.",
-  "changelog.1.15.5.assistant": "Yapay zekâ asistanları bir özel günün şablonlarını listeleyebilir."
+  "changelog.1.15.5.assistant": "Yapay zekâ asistanları bir özel günün şablonlarını listeleyebilir.",
+  "changelog.1.15.6.hono": "Uygulama, en son güvenlik düzeltmelerini içeren Hono 4.13.28 sürümünü kullanır."
 }

@@ -3,6 +3,7 @@
 // versions and their notes. The release workflow puts the English notes of a
 // version on its GitHub release.
 export const changelog = {
+  'changelog.1.15.6.hono': 'The app uses Hono 4.13.28, which has the latest security fixes.',
   'changelog.1.15.5.festive': 'The Templates page has a Festive filter. It shows the designs for holidays in groups, one group for each holiday.',
   'changelog.1.15.5.christmas': 'Christmas has 16 new designs for gift tags, round seals and narrow strips, with holly, fairy lights, candy cane stripes, knitted bands, baubles and mail from the North Pole.',
   'changelog.1.15.5.chineseNewYear': 'Chinese New Year has 13 new designs, with lanterns, plum blossom, firecrackers, good fortune seals, a red envelope and the Year of the Goat.',
