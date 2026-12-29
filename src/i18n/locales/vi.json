@@ -851,5 +851,6 @@
   "changelog.1.15.5.christmas": "Giáng sinh có 16 thiết kế mới cho thẻ quà tặng, tem niêm phong tròn và dải nhãn hẹp, với lá nhựa ruồi, dây đèn nhấp nháy, sọc kẹo gậy, dải đan len, quả châu và thư từ Bắc Cực.",
   "changelog.1.15.5.chineseNewYear": "Tết Trung Quốc có 13 thiết kế mới, với đèn lồng, hoa mận, pháo, tem may mắn, bao lì xì đỏ và năm Mùi.",
   "changelog.1.15.5.assistant": "Trợ lý AI có thể liệt kê các mẫu của một dịp lễ.",
-  "changelog.1.15.6.hono": "Ứng dụng sử dụng Hono 4.13.28, phiên bản có các bản sửa lỗi bảo mật mới nhất."
+  "changelog.1.15.6.hono": "Ứng dụng sử dụng Hono 4.13.28, phiên bản có các bản sửa lỗi bảo mật mới nhất.",
+  "changelog.1.15.7.m3Rows": "Trên M3, các đường kẻ và chữ không còn in kèm một bản sao của hàng cuối của chúng bên dưới. Cảm ơn LinoBarreca đã tìm ra nguyên nhân và gửi bản vá."
 }

@@ -893,5 +893,6 @@
   "changelog.1.15.5.christmas": "Natale ha 16 nuovi modelli per bigliettini regalo, sigilli rotondi e strisce strette, con agrifoglio, lucine, righe in stile bastoncino di zucchero, fasce a maglia, palline di Natale e posta dal Polo Nord.",
   "changelog.1.15.5.chineseNewYear": "Il Capodanno cinese ha 13 nuovi modelli, con lanterne, fiori di pruno, petardi, sigilli portafortuna, una busta rossa e l’anno della Capra.",
   "changelog.1.15.5.assistant": "Gli assistenti IA possono elencare i modelli di una festa.",
-  "changelog.1.15.6.hono": "L’app usa Hono 4.13.28, con le ultime correzioni di sicurezza."
+  "changelog.1.15.6.hono": "L’app usa Hono 4.13.28, con le ultime correzioni di sicurezza.",
+  "changelog.1.15.7.m3Rows": "Su M3, le linee e il testo non vengono più stampati con una copia della loro ultima riga al di sotto. Grazie a LinoBarreca per aver trovato la causa e inviato la correzione."
 }

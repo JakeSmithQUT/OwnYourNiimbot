@@ -893,5 +893,6 @@
   "changelog.1.15.5.christmas": "Božić ima 16 novih dizajna za etikete za darove, okrugle pečate i uske trake, s božikovinom, lampicama, prugama šećernog štapića, pletenim trakama, božićnim kuglicama i poštom sa Sjevernog pola.",
   "changelog.1.15.5.chineseNewYear": "Kineska nova godina ima 13 novih dizajna, s lampionima, šljivinim cvjetovima, petardama, pečatima za sreću, crvenom omotnicom i godinom Koze.",
   "changelog.1.15.5.assistant": "AI asistenti mogu prikazati popis predložaka za jedan blagdan.",
-  "changelog.1.15.6.hono": "Aplikacija koristi Hono 4.13.28 s najnovijim sigurnosnim ispravcima."
+  "changelog.1.15.6.hono": "Aplikacija koristi Hono 4.13.28 s najnovijim sigurnosnim ispravcima.",
+  "changelog.1.15.7.m3Rows": "Na M3 se linije i tekst više ne ispisuju s kopijom svojeg posljednjeg retka ispod njih. Hvala korisniku LinoBarreca na pronalasku uzroka i slanju ispravka."
 }

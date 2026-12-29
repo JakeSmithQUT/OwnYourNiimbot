@@ -914,5 +914,6 @@
   "changelog.1.15.5.christmas": "Pro Vánoce je tu 16 nových návrhů: dárkové jmenovky, kulaté pečeti a úzké pásky s cesmínou, světelnými řetězy, pruhy cukrové hůlky, pletenými vzory, vánočními baňkami a poštou ze Severního pólu.",
   "changelog.1.15.5.chineseNewYear": "Pro čínský Nový rok je tu 13 nových návrhů: lampiony, květy slivoně, petardy, pečeti štěstí, červená obálka a rok Kozy.",
   "changelog.1.15.5.assistant": "AI asistenti mohou vypsat šablony pro jeden svátek.",
-  "changelog.1.15.6.hono": "Aplikace používá Hono 4.13.28 s nejnovějšími bezpečnostními opravami."
+  "changelog.1.15.6.hono": "Aplikace používá Hono 4.13.28 s nejnovějšími bezpečnostními opravami.",
+  "changelog.1.15.7.m3Rows": "Na M3 se čáry a text už netisknou s kopií svého posledního řádku pod sebou. Děkujeme LinoBarreca za nalezení příčiny a zaslání opravy."
 }

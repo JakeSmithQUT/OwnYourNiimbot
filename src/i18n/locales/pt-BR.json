@@ -893,5 +893,6 @@
   "changelog.1.15.5.christmas": "O Natal tem 16 novos modelos para tags de presente, selos redondos e tiras estreitas, com azevinho, pisca-pisca, listras de bengala-doce, faixas de tricô, bolas de Natal e correio do Polo Norte.",
   "changelog.1.15.5.chineseNewYear": "O Ano-Novo chinês tem 13 novos modelos, com lanternas, flores de ameixeira, bombinhas, selos da boa sorte, um envelope vermelho e o Ano da Cabra.",
   "changelog.1.15.5.assistant": "Assistentes de IA podem listar os modelos de uma data comemorativa.",
-  "changelog.1.15.6.hono": "O aplicativo usa o Hono 4.13.28, com as correções de segurança mais recentes."
+  "changelog.1.15.6.hono": "O aplicativo usa o Hono 4.13.28, com as correções de segurança mais recentes.",
+  "changelog.1.15.7.m3Rows": "Na M3, as linhas e os textos não são mais impressos com uma cópia da última linha logo abaixo. Agradecemos a LinoBarreca por encontrar a causa e enviar a correção."
 }

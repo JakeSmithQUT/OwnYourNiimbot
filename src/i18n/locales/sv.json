@@ -872,5 +872,6 @@
   "changelog.1.15.5.christmas": "Till jul finns 16 nya designer för paketlappar, runda sigill och smala remsor, med järnek, ljusslingor, polkagrisränder, stickade bårder, julgranskulor och post från Nordpolen.",
   "changelog.1.15.5.chineseNewYear": "Till kinesiskt nyår finns 13 nya designer, med lyktor, plommonblom, smällare, lyckosigill, ett rött kuvert och Getens år.",
   "changelog.1.15.5.assistant": "AI-assistenter kan lista mallarna för en högtid.",
-  "changelog.1.15.6.hono": "Appen använder Hono 4.13.28, som innehåller de senaste säkerhetskorrigeringarna."
+  "changelog.1.15.6.hono": "Appen använder Hono 4.13.28, som innehåller de senaste säkerhetskorrigeringarna.",
+  "changelog.1.15.7.m3Rows": "På M3 skrivs inte längre linjer och text ut med en kopia av den sista raden nedanför. Tack till LinoBarreca som hittade orsaken och skickade in rättelsen."
 }
