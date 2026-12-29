@@ -172,6 +172,22 @@ function busyImage(rows: number): MonoImage {
   return rgbaToMono(rgba, w, rows);
 }
 
+/** An image with long runs of blank and identical rows, so that merging changes the packets. */
+function runsImage(): MonoImage {
+  const w = 40;
+  const h = 24;
+  const rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if ((y >= 5 && y < 8) || (y >= 14 && y < 20 && x >= 10 && x < 14)) {
+        const i = (y * w + x) * 4;
+        rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
+      }
+    }
+  }
+  return rgbaToMono(rgba, w, h);
+}
+
 async function runJob(variant: PrintVariant, modelId: number) {
   const fake = new FakePrinter(modelId);
   const client = new NiimbotClient();
@@ -245,6 +261,56 @@ describe('print job against a simulated printer', () => {
         expect(fake.pages[0].pixels.has(`${x},${y}`), `dot ${x},${y}`).toBe(getPixel(image, x, y));
       }
     }
+  });
+
+  it('still merges rows for a model that is not the M3', async () => {
+    const image = runsImage();
+    const fake = new FakePrinter(4096);
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image, copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
+    await client.disconnect();
+
+    expect(fake.pages).toHaveLength(1);
+    const bitmapRows = fake.packets.filter((p) => p.command === Req.PrintBitmapRow);
+    const merged = fake.commands.includes(Req.PrintEmptyRow) || bitmapRows.some((p) => p.data[5] > 1);
+    expect(merged).toBe(true);
+  });
+
+  it('keeps merged rows for the EP3M (model ID 6402), which is not confirmed', async () => {
+    const image = runsImage();
+    const fake = new FakePrinter(6402);
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    expect(client.info.model?.name).toBe('EP3M');
+    await client.print({ pages: [{ image, copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 850 });
+    await client.disconnect();
+
+    expect(fake.pages).toHaveLength(1);
+    const bitmapRows = fake.packets.filter((p) => p.command === Req.PrintBitmapRow);
+    const merged = fake.commands.includes(Req.PrintEmptyRow) || bitmapRows.some((p) => p.data[5] > 1);
+    expect(merged).toBe(true);
+  });
+
+  it('prints an all-blank image on the M3 as one bitmap row packet per row', async () => {
+    // Every pixel white, so every row is blank.
+    const w = 40;
+    const h = 12;
+    const image = rgbaToMono(new Uint8ClampedArray(w * h * 4).fill(255), w, h);
+    const fake = new FakePrinter(6400);
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image, copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 850 });
+    await client.disconnect();
+
+    expect(fake.pages).toHaveLength(1);
+    expect(fake.printed).toBe(1);
+    const rows = fake.packets.filter((p) => p.command === Req.PrintBitmapRow);
+    expect(rows.map((p) => (p.data[0] << 8) | p.data[1])).toEqual(Array.from({ length: h }, (_, y) => y));
+    expect(rows.every((p) => p.data[5] === 1)).toBe(true);
+    expect(fake.commands).not.toContain(Req.PrintEmptyRow);
+    // No black dot reaches the printed page.
+    expect(fake.pages[0].pixels.size).toBe(0);
   });
 
   it('uses the modern command set for the H1S', () => {
@@ -414,6 +480,19 @@ describe('print job against a simulated printer', () => {
     const client = new NiimbotClient();
     await client.connect(fake);
     await client.print({ pages: [{ image: busyImage(100), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 384 });
+    expect(fake.printed).toBe(1);
+    expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
+    await client.disconnect();
+  }, 20000);
+
+  it('finishes a long M3 label over Bluetooth without a Page end error', async () => {
+    // One packet per row on the M3: 2001 row packets over Bluetooth. The fake answers Page end
+    // at once, so this checks that the job finishes, not the deadline, which needs a slow link.
+    const fake = new FakePrinter(6400);
+    fake.kind = 'bluetooth';
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image: busyImage(2001), copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 850 });
     expect(fake.printed).toBe(1);
     expect(fake.commands.includes(Req.CancelPrint)).toBe(false);
     await client.disconnect();

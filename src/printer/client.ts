@@ -70,14 +70,15 @@ export interface PrintPage {
 /** Most labels in one print job. The modern command set sends the total as a 16-bit value. */
 export const MAX_LABELS_PER_JOB = 10000;
 
-/** Longest wait for Page end. A 500 mm label at 300 dpi takes about a minute to send over Bluetooth. */
+/** Base cap for the Page end wait; sendPage raises it with the row count. A 500 mm label at 300 dpi takes about a minute to send over Bluetooth. */
 const MAX_PAGE_END_MS = 90000;
 
 /** Models that ignore the first packet after Print start and Print end over Bluetooth. See sendDroppedPacket. */
 const DROPS_PACKET_AFTER_PRINT = new Set(['B21 Pro']);
 
-/** Models that print the row before a merged row packet instead of the row in it. See imageToRowPackets. */
-const REPEATS_WRONG_ROW = new Set(['M3']);
+/** Model IDs that print the row before a merged row packet instead of the row in it. See imageToRowPackets. */
+// The EP3M (6402) shares the M3 series but is not confirmed, so it keeps merged rows.
+const REPEATS_WRONG_ROW = new Set([6400]);
 
 /** Longest wait for the print status to stop changing after the last page. Measured: about 2.4 s. */
 const MAX_SETTLE_MS = 20000;
@@ -471,6 +472,8 @@ export class NiimbotClient {
     const started = Date.now();
     // The job settings only. The image is the content of the label.
     this.addLog('info', `Print job: ${job.pages.length} pages, ${total} labels, density ${job.density}, label type ${job.labelType}, variant ${job.variant}, head ${job.headDots} dots`);
+    // Once per job, not per page: without a known model the rows stay merged.
+    if (!this.info.model) this.addLog('info', 'The printer model is unknown, so rows are merged.');
     const checkAbort = () => {
       if (this.lastPrintError) throw this.lastPrintError;
       if (signal?.aborted) throw new DOMException('Print cancelled', 'AbortError');
@@ -578,14 +581,17 @@ export class NiimbotClient {
       await this.request(Req.PrintQuantity, u16(copies), [Res.PrintQuantity]);
     }
 
-    const rows = imageToRowPackets(image, job.headDots, !REPEATS_WRONG_ROW.has(this.info.model?.name ?? ''));
+    // An unknown model ID keeps merged rows; print() logs that once per job.
+    const mergeRows = this.info.modelId === undefined || !REPEATS_WRONG_ROW.has(this.info.modelId);
+    const rows = imageToRowPackets(image, job.headDots, mergeRows);
     await this.sendRaw(rows, signal, job.variant === 'b21s');
 
     // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
     // answers Page end only when it has all the rows. A link sends about one packet per connection
-    // event, which can be 30 ms or more, so allow time for each row. The deadline is for all the
-    // attempts together, and Cancel stops the wait.
-    const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, MAX_PAGE_END_MS);
+    // event, which can be 30 ms or more, so allow time for each row. One packet per row can need
+    // more than the cap, so the cap grows with the row count. The deadline is for all the attempts
+    // together, and Cancel stops the wait.
+    const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, Math.max(MAX_PAGE_END_MS, rows.length * 60));
     // One wait covers the whole deadline, so that a late answer always finds it. Page end is also
     // sent again every second over Bluetooth: the printer can answer only after a further packet.
     // The queue is held by the wait, so these packets go straight to the link, one at a time, and the

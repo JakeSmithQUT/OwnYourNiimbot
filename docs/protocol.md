@@ -147,7 +147,7 @@ For the black dot counts, the print head is divided into three equal parts. Each
 
 The app sends a row once with a repeat count when the next rows are the same. It sends blank rows with the empty row packet (`84`).
 
-The M3 is different (issue #10). For a repeat count of n, it prints the row that it already holds n − 1 times, and then the row in the packet once. Merged rows then show the row before them: a thin line becomes a thick bar and the last row of a letter runs down into the blank rows. For the M3, the app sends every row, blank rows too, as a bitmap row packet (`85`) with repeat count 1.
+The M3 (model ID 6400) is different (issue #10). For a repeat count of n, it prints the row that it already holds n − 1 times, and then the row in the packet once. Merged rows then show the row before them: a thin line becomes a thick bar and the last row of a letter runs down into the blank rows. For the M3, the app sends every row, blank rows too, as a bitmap row packet (`85`) with repeat count 1. The EP3M (model ID 6402) shares the M3 series but is not confirmed to print the wrong row, so it keeps merged rows. One packet for every row makes a page roughly one bitmap packet per row, which is slower over Bluetooth.
 
 ### Image orientation
 
@@ -157,7 +157,7 @@ The image width must not be more than the print head width. The app crops a wide
 
 ## Label size
 
-Newer firmware (protocol version 4 and later) answers the paper information request (`59`) with the size of the loaded roll. Older firmware sends `00` or no response. The app then does not send the request again on that connection.
+Newer firmware (protocol version 4 and later) answers the paper information request (`59`) with the size of the loaded roll. Older firmware sends `00` or no response. The app then does not send the request again on this connection.
 
 The response has 18 data bytes. All values are u16 except where the table shows u8.
 
