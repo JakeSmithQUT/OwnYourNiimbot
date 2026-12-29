@@ -70,8 +70,8 @@ export interface PrintPage {
 /** Most labels in one print job. The modern command set sends the total as a 16-bit value. */
 export const MAX_LABELS_PER_JOB = 10000;
 
-/** Base cap for the Page end wait; sendPage raises it with the row count. A 500 mm label at 300 dpi takes about a minute to send over Bluetooth. */
-const MAX_PAGE_END_MS = 90000;
+/** Longest wait for Page end. On the M3 every row is its own packet, so a 500 mm label at 300 dpi can take minutes over Bluetooth. */
+const MAX_PAGE_END_MS = 300000;
 
 /** Models that ignore the first packet after Print start and Print end over Bluetooth. See sendDroppedPacket. */
 const DROPS_PACKET_AFTER_PRINT = new Set(['B21 Pro']);
@@ -581,17 +581,17 @@ export class NiimbotClient {
       await this.request(Req.PrintQuantity, u16(copies), [Res.PrintQuantity]);
     }
 
-    // An unknown model ID keeps merged rows; print() logs that once per job.
-    const mergeRows = this.info.modelId === undefined || !REPEATS_WRONG_ROW.has(this.info.modelId);
+    // A model found from the Bluetooth name has no model ID, so its IDs count too. An unknown model keeps merged rows; print() logs that once per job.
+    const ids = this.info.modelId !== undefined ? [this.info.modelId] : (this.info.model?.ids ?? []);
+    const mergeRows = !ids.some((id) => REPEATS_WRONG_ROW.has(id));
     const rows = imageToRowPackets(image, job.headDots, mergeRows);
     await this.sendRaw(rows, signal, job.variant === 'b21s');
 
     // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
     // answers Page end only when it has all the rows. A link sends about one packet per connection
-    // event, which can be 30 ms or more, so allow time for each row. One packet per row can need
-    // more than the cap, so the cap grows with the row count. The deadline is for all the attempts
-    // together, and Cancel stops the wait.
-    const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, Math.max(MAX_PAGE_END_MS, rows.length * 60));
+    // event, which can be 30 ms or more, so allow time for each row. The deadline is for all the
+    // attempts together, and Cancel stops the wait.
+    const pageEndDeadline = Date.now() + Math.min(5000 + rows.length * 50, MAX_PAGE_END_MS);
     // One wait covers the whole deadline, so that a late answer always finds it. Page end is also
     // sent again every second over Bluetooth: the printer can answer only after a further packet.
     // The queue is held by the wait, so these packets go straight to the link, one at a time, and the
