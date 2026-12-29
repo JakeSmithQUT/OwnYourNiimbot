@@ -121,19 +121,22 @@ function isEmpty(row: Uint8Array): boolean {
 /**
  * Converts an image into row packets. Identical rows next to each other are
  * sent once with a repeat count. Blank rows use the shorter empty-row packet.
+ *
+ * With `mergeRows` false every row, blank rows too, is a bitmap row packet with
+ * repeat count 1. The M3 needs this: refer to "Image rows" in docs/protocol.md.
  */
-export function imageToRowPackets(img: MonoImage, headDots: number): Uint8Array[] {
+export function imageToRowPackets(img: MonoImage, headDots: number, mergeRows = true): Uint8Array[] {
   const packets: Uint8Array[] = [];
   let y = 0;
   while (y < img.rows) {
     const row = img.data.subarray(y * img.bytesPerRow, (y + 1) * img.bytesPerRow);
     let repeat = 1;
-    while (y + repeat < img.rows && repeat < 0xff) {
+    while (mergeRows && y + repeat < img.rows && repeat < 0xff) {
       const next = img.data.subarray((y + repeat) * img.bytesPerRow, (y + repeat + 1) * img.bytesPerRow);
       if (!rowsEqual(row, next)) break;
       repeat++;
     }
-    if (isEmpty(row)) {
+    if (mergeRows && isEmpty(row)) {
       packets.push(encodePacket(Req.PrintEmptyRow, [...u16(y), repeat]));
     } else {
       const counts = rowDotCounts(row, headDots);

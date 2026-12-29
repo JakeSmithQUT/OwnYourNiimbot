@@ -42,6 +42,12 @@ class FakePrinter implements Transport {
   pageEndNeedsNudge = false;
   /** Answers to Print start, one for each request. 0 means that the printer did not start the job. Then 1. */
   printStartAnswers: number[] = [];
+  /**
+   * Behaves like the M3: a row packet with repeat count n prints the line that
+   * the printer already holds n - 1 times, and then its own line once.
+   */
+  repeatsHeldRow = false;
+  private heldRow: number[] = [];
   private pageEndCount = 0;
   private running = false;
 
@@ -85,14 +91,10 @@ class FakePrinter implements Transport {
           const row = readU16(d, 0);
           const repeat = d[5];
           const bits = d.slice(6);
-          for (let r = 0; r < repeat; r++) {
-            for (let x = 0; x < bits.length * 8; x++) {
-              if (bits[x >> 3] & (0x80 >> (x & 7))) this.current?.pixels.add(`${x},${row + r}`);
-            }
-          }
+          this.printRows(row, repeat, Array.from(bits));
           break;
         }
-        case Req.PrintEmptyRow: break;
+        case Req.PrintEmptyRow: this.printRows(readU16(d, 0), d[2], []); break;
         case Req.PageEnd:
           this.pageEndCount++;
           if (this.current) {
@@ -127,6 +129,16 @@ class FakePrinter implements Transport {
         default: this.reply(0x00, [0]);
       }
     }
+  }
+
+  private printRows(row: number, repeat: number, own: number[]) {
+    for (let r = 0; r < repeat; r++) {
+      const bits = this.repeatsHeldRow && r < repeat - 1 ? this.heldRow : own;
+      for (let x = 0; x < bits.length * 8; x++) {
+        if (bits[x >> 3] & (0x80 >> (x & 7))) this.current?.pixels.add(`${x},${row + r}`);
+      }
+    }
+    this.heldRow = own;
   }
 
   async close(): Promise<void> {
@@ -202,6 +214,38 @@ describe('print job against a simulated printer', () => {
       expect(fake.commands[fake.commands.length - 1]).toBe(Req.PrintEnd);
     });
   }
+
+  it('sends every row on its own to the M3, which repeats the wrong row', async () => {
+    // Blank rows, a rule of 3 rows, blank rows, and a bar of 6 rows: all of them have equal neighbours.
+    const w = 40;
+    const h = 24;
+    const rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if ((y >= 5 && y < 8) || (y >= 14 && y < 20 && x >= 10 && x < 14)) {
+          const i = (y * w + x) * 4;
+          rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
+        }
+      }
+    }
+    const image = rgbaToMono(rgba, w, h);
+    const fake = new FakePrinter(6400);
+    fake.repeatsHeldRow = true;
+    const client = new NiimbotClient();
+    await client.connect(fake);
+    await client.print({ pages: [{ image, copies: 1 }], density: 3, labelType: 1, variant: 'modern', headDots: 850 });
+    await client.disconnect();
+
+    const rows = fake.packets.filter((p) => p.command === Req.PrintBitmapRow);
+    expect(rows.map((p) => (p.data[0] << 8) | p.data[1])).toEqual(Array.from({ length: h }, (_, y) => y));
+    expect(rows.every((p) => p.data[5] === 1)).toBe(true);
+    expect(fake.commands).not.toContain(Req.PrintEmptyRow);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        expect(fake.pages[0].pixels.has(`${x},${y}`), `dot ${x},${y}`).toBe(getPixel(image, x, y));
+      }
+    }
+  });
 
   it('uses the modern command set for the H1S', () => {
     expect(defaultVariant(findModelByName('H1S'))).toBe('modern');

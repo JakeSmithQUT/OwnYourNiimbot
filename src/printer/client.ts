@@ -76,6 +76,9 @@ const MAX_PAGE_END_MS = 90000;
 /** Models that ignore the first packet after Print start and Print end over Bluetooth. See sendDroppedPacket. */
 const DROPS_PACKET_AFTER_PRINT = new Set(['B21 Pro']);
 
+/** Models that print the row before a merged row packet instead of the row in it. See imageToRowPackets. */
+const REPEATS_WRONG_ROW = new Set(['M3']);
+
 /** Longest wait for the print status to stop changing after the last page. Measured: about 2.4 s. */
 const MAX_SETTLE_MS = 20000;
 
@@ -575,7 +578,7 @@ export class NiimbotClient {
       await this.request(Req.PrintQuantity, u16(copies), [Res.PrintQuantity]);
     }
 
-    const rows = imageToRowPackets(image, job.headDots);
+    const rows = imageToRowPackets(image, job.headDots, !REPEATS_WRONG_ROW.has(this.info.model?.name ?? ''));
     await this.sendRaw(rows, signal, job.variant === 'b21s');
 
     // Over Bluetooth the system queues the rows and sends them after write() returns, so the printer
